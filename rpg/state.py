@@ -1,6 +1,7 @@
 """
 Streamlit session state management, atomic multi-slot manual saves, continuous auto-save
-with previous-turn undo backup, intraday bloat digestion, and multi-week time skips.
+with previous-turn undo backup, non-repeating Leo speech/animal-fact deck memory,
+intraday bloat digestion, and multi-week time skips.
 """
 
 from datetime import datetime
@@ -21,6 +22,11 @@ from rpg.data import (
     DAYS_PER_WEEK,
     SEMESTER_WEEKS,
     SEMESTER_MILESTONES,
+)
+from rpg.leo_persona import (
+    ensure_leo_speech_memory,
+    draw_fresh_animal_note,
+    draw_leo_cadence,
 )
 from rpg.metabolism import (
     init_character_state,
@@ -63,7 +69,6 @@ def _build_save_metadata(game: Dict[str, Any], label: str, reason: str = "") -> 
     slot_label = SLOTS_PER_DAY[min(game.get("slot_idx", 0), len(SLOTS_PER_DAY) - 1)]
     loc_name = LOCATIONS.get(game.get("location_id", "gilded_finch"), {}).get("name", "Campus")
 
-    # Summarize top 3 gainers for quick preview on save cards
     highlights: List[str] = []
     char_map = game.get("characters", {})
     scored = []
@@ -202,6 +207,17 @@ def delete_saved_file(filename: str) -> bool:
     return False
 
 
+def flip_leo_flashcard(game: Dict[str, Any], preferred_id: str = "") -> Dict[str, Any]:
+    """Cycles Leo's open 'Animals Are Cute Studies' binder flashcard & speech cadence without repeating!"""
+    mem = ensure_leo_speech_memory(game)
+    rng = random.SystemRandom()
+    new_animal = draw_fresh_animal_note(rng, speech_memory=mem, preferred_id=preferred_id)
+    new_cadence = draw_leo_cadence(rng, speech_memory=mem)
+    game["current_scene"]["animal_note"] = new_animal
+    game["current_scene"]["leo_cadence"] = new_cadence
+    return new_animal
+
+
 def _recent_story_snippets(story_log: List[Dict[str, Any]]) -> List[str]:
     """Extracts last 2 turns of narrative context for slice-of-life continuity."""
     snippets: List[str] = []
@@ -221,11 +237,12 @@ def create_new_game(
     seed: int = 2026,
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Creates a clean initial RPG game state with Leo as protagonist and writes an initial autosave."""
+    """Creates a clean initial RPG game state with Leo, shuffled 56-animal deck memory, and initial autosave."""
     player_name = "Leo"
     rng = random.Random(seed)
     char_states = {cid: init_character_state(cid) for cid in CHARACTERS}
     secrets_known = {"bet": False, "heartbreaker": False, "lantern_dice": False}
+    speech_memory = {"used_animal_ids": [], "used_lines": {}, "last_cadence_id": ""}
 
     week = 1
     day = 1
@@ -243,6 +260,7 @@ def create_new_game(
         char_states=char_states,
         secrets_known=secrets_known,
         rng=rng,
+        speech_memory=speech_memory,
     )
 
     llm_error = None
@@ -259,6 +277,7 @@ def create_new_game(
             secrets_known=secrets_known,
             animal_note=current_scene["animal_note"],
             recent_history=[],
+            leo_cadence=current_scene.get("leo_cadence"),
         )
         if claude_text:
             current_scene["full_narrative"] = claude_text
@@ -276,6 +295,7 @@ def create_new_game(
         "location_id": location_id,
         "characters": char_states,
         "secrets_known": secrets_known,
+        "leo_speech_memory": speech_memory,
         "fed_at_cafe_today": [],
         "current_scene": current_scene,
         "last_timeskip_report": None,
@@ -300,11 +320,7 @@ def create_new_game(
 
 
 def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """
-    Initializes st.session_state['rpg_state']:
-    - Automatically resumes from saves/autosave.save.json on fresh browser session/refresh if present!
-    - Otherwise starts a clean new game.
-    """
+    """Initializes st.session_state['rpg_state'], auto-resuming from latest autosave and upgrading legacy fields."""
     if "rpg_state" not in st.session_state:
         auto_file = get_saves_directory() / AUTOSAVE_FILENAME
         if st.session_state.get("autoload_autosave", True) and auto_file.is_file():
@@ -322,6 +338,7 @@ def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, 
 
     game = st.session_state["rpg_state"]
     game["player_name"] = "Leo"
+    mem = ensure_leo_speech_memory(game)
 
     for cstate in game.get("characters", {}).values():
         _upgrade_legacy_char_state(cstate)
@@ -329,6 +346,11 @@ def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, 
     sc = game.get("current_scene", {})
     if "full_narrative" not in sc:
         sc["full_narrative"] = f"{sc.get('intro', '')}\n\n{sc.get('interaction_hook', '')}".strip()
+    if "animal_note" not in sc or "foam_art" not in sc.get("animal_note", {}):
+        sc["animal_note"] = draw_fresh_animal_note(random.SystemRandom(), speech_memory=mem)
+    if "leo_cadence" not in sc:
+        sc["leo_cadence"] = draw_leo_cadence(random.SystemRandom(), speech_memory=mem)
+
     game.setdefault("last_action_ledger", "")
     game.setdefault("last_outcome_generated_by", "")
     game.setdefault("last_timeskip_report", None)
@@ -341,8 +363,9 @@ def advance_to_next_slot(
     preferred_girl: str = "auto",
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """Advances time by one slot, updates bloat/metabolism, opens next scene, and auto-saves."""
+    """Advances time by one slot, updates bloat/metabolism, opens next scene with fresh Leo trivia, and auto-saves."""
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
+    mem = ensure_leo_speech_memory(game)
 
     for cstate in game["characters"].values():
         decay_intraday_bloat(cstate, overnight=False)
@@ -394,6 +417,7 @@ def advance_to_next_slot(
         char_states=game["characters"],
         secrets_known=game["secrets_known"],
         rng=rng,
+        speech_memory=mem,
     )
 
     if llm_config and llm_config.get("enabled"):
@@ -410,6 +434,7 @@ def advance_to_next_slot(
             secrets_known=game["secrets_known"],
             animal_note=scene["animal_note"],
             recent_history=prior_hist,
+            leo_cadence=scene.get("leo_cadence"),
         )
         if claude_text:
             scene["full_narrative"] = claude_text
@@ -450,6 +475,7 @@ def execute_multiweek_timeskip(
 ) -> Dict[str, Any]:
     """Runs a multi-week to 1-month+ physiological time skip and auto-saves immediately."""
     rng = random.Random(game["seed"] + game["turn_count"] * 4253 + days_to_skip)
+    mem = ensure_leo_speech_memory(game)
 
     report = simulate_timeskip(
         all_char_states=game["characters"],
@@ -499,6 +525,7 @@ def execute_multiweek_timeskip(
         secrets_known=game["secrets_known"],
         rng=rng,
         timeskip_report=report,
+        speech_memory=mem,
     )
 
     if llm_config and llm_config.get("enabled"):
@@ -516,6 +543,7 @@ def execute_multiweek_timeskip(
             animal_note=scene["animal_note"],
             recent_history=prior_hist,
             timeskip_report=report,
+            leo_cadence=scene.get("leo_cadence"),
         )
         if claude_text:
             scene["full_narrative"] = claude_text
@@ -554,6 +582,7 @@ def import_save_json(raw_json: str) -> Dict[str, Any]:
         raise ValueError("Invalid Caldemere RPG save file format.")
     for cstate in loaded.get("characters", {}).values():
         _upgrade_legacy_char_state(cstate)
+    ensure_leo_speech_memory(loaded)
     sc = loaded.get("current_scene", {})
     if "full_narrative" not in sc:
         sc["full_narrative"] = f"{sc.get('intro', '')}\n\n{sc.get('interaction_hook', '')}".strip()

@@ -1,6 +1,7 @@
 """
 Slice-of-life multi-girl scene generation, time-skip montages, and player turn resolution
-with explicit distinction between TEMPORARY BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
+with diversified Leo speech cadences, 56+ cute-animal fun facts, heroine-tailored banter,
+and explicit distinction between TEMPORARY BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
 import random
@@ -9,7 +10,18 @@ from rpg.data import (
     CHARACTERS,
     CAFE_MENU,
     LOCATIONS,
-    CUTE_ANIMAL_FACTS,
+)
+from rpg.leo_persona import (
+    LEO_SERVE_EXTRA_SPEECH,
+    LEO_SERVE_STANDARD_SPEECH,
+    LEO_TEA_AND_WALK_SPEECH,
+    LEO_SINCERE_MOMENT_SPEECH,
+    LEO_SCENE_OPENING_VIGNETTES,
+    draw_fresh_animal_note,
+    draw_leo_cadence,
+    draw_from_speech_pool,
+    pick_girl_tailored_leo_remark,
+    match_animal_from_text,
 )
 from rpg.metabolism import get_character_metrics, apply_cafe_treat
 from rpg.appearance import describe_female_character, get_character_micro_action
@@ -154,6 +166,7 @@ def build_timeskip_montage_prose(
     char_states: Dict[str, Dict[str, Any]],
     location_id: str,
     week: int,
+    animal_note: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Builds a multi-week / 1-month time-skip montage explicitly contrasting permanent gain vs. temporary holiday bloat."""
     days = timeskip_report["days_skipped"]
@@ -169,12 +182,14 @@ def build_timeskip_montage_prose(
         if tg_days > 0
         else "—"
     )
+    animal_str = animal_note["animal"] if animal_note else "round winter mammals"
+    foam_str = animal_note.get("foam_art", "chubby foam critters") if animal_note else "chubby foam critters"
 
     report_lookup = {row["id"]: row for row in timeskip_report["per_girl"]}
     paragraphs: List[str] = [
         f"⏳ **Time Skip ({days} Days Elapsed):** Almost before you (**{player_name}**) even realize the calendar pages turned, "
-        f"**{span_label}** slip by in a cozy blur{tg_clause}while you peacefully pull espresso shots, hand out warm pastries, "
-        f"and fill two more notebooks with *Animals Are Cute Studies* sketches."
+        f"**{span_label}** slip by in a cozy blur{tg_clause}while you peacefully pull espresso shots, perfect **{foam_str}**, "
+        f"and fill another *Animals Are Cute Studies* notebook with sketches of **{animal_str}**."
     ]
 
     for cid in present_ids:
@@ -223,10 +238,12 @@ def build_scene_opening(
     secrets_known: Dict[str, bool],
     rng: random.Random,
     timeskip_report: Optional[Dict[str, Any]] = None,
+    speech_memory: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Constructs a slice-of-life opening scene explicitly distinguishing bloat vs. permanent curves for EVERY girl."""
+    """Constructs a slice-of-life opening scene using non-repeating cute-animal notes and varied Leo vignettes."""
     loc = LOCATIONS[location_id]
-    animal_note = rng.choice(CUTE_ANIMAL_FACTS)
+    animal_note = draw_fresh_animal_note(rng, speech_memory=speech_memory)
+    leo_cadence = draw_leo_cadence(rng, speech_memory=speech_memory)
     spotlights = [describe_female_character(char_states[cid], location_id, week) for cid in present_ids]
     spot_map = {s["id"]: s for s in spotlights}
 
@@ -238,29 +255,39 @@ def build_scene_opening(
             char_states=char_states,
             location_id=location_id,
             week=week,
+            animal_note=animal_note,
         )
         return {
             "full_narrative": full_text,
             "spotlights": spotlights,
             "animal_note": animal_note,
+            "leo_cadence": leo_cadence,
             "present_ids": present_ids,
             "timeskip_report": timeskip_report,
         }
 
     paragraphs: List[str] = []
+    foam_art = animal_note.get("foam_art", "a round little foam animal")
 
     if loc["is_cafe"]:
+        tpl = draw_from_speech_pool("open_cafe", LEO_SCENE_OPENING_VIGNETTES["cafe"], rng, speech_memory)
         paragraphs.append(
-            f"Afternoon light filters through the amber glass of **{loc['name']}**, catching motes of cinnamon sugar and "
-            f"warm espresso steam. Behind the counter, you (**{player_name}**) wipe down a milk pitcher in a flour-dusted apron, "
-            f"your *Animals Are Cute Studies* (*ETHO-204*) notebook propped open to a hand-drawn margin sketch of **{animal_note['animal']}**—quietly "
-            f"handsome, unassuming, and blissfully lost in your own cozy world."
+            tpl.format(
+                loc_name=loc["name"],
+                player_name=player_name,
+                animal=animal_note["animal"],
+                foam_art=foam_art,
+            )
         )
     elif location_id == "lantern_dice":
+        tpl = draw_from_speech_pool("open_ld", LEO_SCENE_OPENING_VIGNETTES["lantern_dice"], rng, speech_memory)
         paragraphs.append(
-            f"The quiet bell above **{loc['name']}** chimes softly as you wander down the aisles of miniature paint pots and "
-            f"felt-topped gaming tables, hunting for tiny woodland badger models to use as visual props for your *Animals Are Cute Studies* "
-            f"seminar on **{animal_note['animal']}**."
+            tpl.format(
+                loc_name=loc["name"],
+                player_name=player_name,
+                animal=animal_note["animal"],
+                foam_art=foam_art,
+            )
         )
     elif location_id == "valecourt_house" and week in (7, 11, 14, 32):
         event_map = {
@@ -270,16 +297,26 @@ def build_scene_opening(
             32: "The Grand Spring Garden Reception",
         }
         event_name = event_map.get(week, "Formal Reception")
+        tpl = draw_from_speech_pool("open_valecourt", LEO_SCENE_OPENING_VIGNETTES["valecourt_formal"], rng, speech_memory)
         paragraphs.append(
-            f"Warm chandelier glow spills across the marble ballroom of **{loc['name']}** during **{event_name}**. Tucked behind "
-            f"the Gilded Finch artisan pastry and spiced-pie table in a neat dress shirt—with **{animal_note['animal']}** flashcards "
-            f"still poking out of your breast pocket—you watch guests drift toward the sweet aroma of browned butter and maple."
+            tpl.format(
+                loc_name=loc["name"],
+                event_name=event_name,
+                player_name=player_name,
+                animal=animal_note["animal"],
+                foam_art=foam_art,
+            )
         )
     else:
+        tpl = draw_from_speech_pool("open_campus", LEO_SCENE_OPENING_VIGNETTES["campus"], rng, speech_memory)
         paragraphs.append(
-            f"Crisp campus breeze drifts across **{loc['name']}**. {loc['desc']} You sit on a quiet corner bench with your "
-            f"*Animals Are Cute Studies* binder open to **{animal_note['animal']}** and a warm bakery box of leftover Gilded Finch "
-            f"test-batch pastries resting beside you."
+            tpl.format(
+                loc_name=loc["name"],
+                loc_desc=loc["desc"],
+                player_name=player_name,
+                animal=animal_note["animal"],
+                foam_art=foam_art,
+            )
         )
 
     env_key = "cafe" if loc["is_cafe"] else "campus"
@@ -373,6 +410,7 @@ def build_scene_opening(
         "full_narrative": "\n\n".join(paragraphs),
         "spotlights": spotlights,
         "animal_note": animal_note,
+        "leo_cadence": leo_cadence,
         "present_ids": present_ids,
         "timeskip_report": None,
     }
@@ -414,34 +452,55 @@ def resolve_player_choice(
     secrets_known: Dict[str, bool],
     rng: random.Random,
     custom_text: str = "",
+    speech_memory: Optional[Dict[str, Any]] = None,
+    active_animal_note: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str, List[Dict[str, Any]], List[str]]:
-    """Executes player interaction, distinguishing immediate stomach bloat from permanent adipose curves."""
+    """Executes player interaction with richly diversified Leo speech, animal fun facts, and bloat-vs-gain mechanics."""
     menu_lookup = {m["id"]: m for m in CAFE_MENU}
     chosen_item = menu_lookup.get(menu_item_id, CAFE_MENU[0])
-    animal_note = rng.choice(CUTE_ANIMAL_FACTS)
+
+    # Honor the active binder flashcard if present (or rotate a fresh non-repeating animal!)
+    if active_animal_note is not None:
+        animal_note = dict(active_animal_note)
+        lines = animal_note.get("oblivious_lines") or [animal_note["oblivious_line"]]
+        animal_note["oblivious_line"] = draw_from_speech_pool(
+            f"act_line_{animal_note.get('id', 'default')}",
+            lines,
+            rng,
+            speech_memory,
+        )
+    else:
+        animal_note = draw_fresh_animal_note(rng, speech_memory=speech_memory)
+
+    leo_cadence = draw_leo_cadence(rng, speech_memory=speech_memory)
+    foam_art = animal_note.get("foam_art", "a chubby sculpted foam animal")
     fed_today: List[str] = []
     paragraphs: List[str] = []
-    ledger_lines: List[str] = []
+    ledger_lines: List[str] = [
+        f"Leo Active Vocal Cadence & Mannerism ({leo_cadence['label']}): {player_name} {leo_cadence['mannerism']}."
+    ]
 
     if choice_type == "serve_rich_treat":
-        action_desc = (
-            f"{player_name} spacily and earnestly prepares '{chosen_item['name']}' "
-            + (
-                "with an extra-generous 'winter mammal insulation' swirl of heavy breve whipped cream and a warm complimentary test-batch scone."
-                if extra_portion
-                else "finished with a chubby sculpted foam animal on top."
-            )
+        if extra_portion:
+            serve_tpl = draw_from_speech_pool("serve_extra", LEO_SERVE_EXTRA_SPEECH, rng, speech_memory)
+        else:
+            serve_tpl = draw_from_speech_pool("serve_std", LEO_SERVE_STANDARD_SPEECH, rng, speech_memory)
+
+        leo_serve_prose = serve_tpl.format(
+            item_name=chosen_item["name"],
+            animal=animal_note["animal"],
+            foam_art=foam_art,
         )
-        ledger_lines.append(f"Player Action: {action_desc}")
-        paragraphs.append(
-            f"With spacey, wholehearted care, you set down freshly made **{chosen_item['name']}** "
-            + (
-                "alongside an extra swirl of heavy whipped cream and a warm complimentary test-batch scone—murmuring earnestly "
-                "that autumn mammals always feel happier with proper winter insulation."
-                if extra_portion
-                else "topped with a meticulously sculpted, round little foam animal that wobbles gently on the cream."
-            )
+        paragraphs.append(leo_serve_prose)
+        ledger_lines.append(
+            f"Player Action: {leo_serve_prose} (Cute-animal tie-in: {animal_note['animal']} — {animal_note['fact']})"
         )
+
+        # Weave in a heroine-tailored Leo aside 60% of the time for extra conversational flavor!
+        tailored_aside = pick_girl_tailored_leo_remark(present_ids, rng, speech_memory) if rng.random() < 0.65 else None
+        if tailored_aside:
+            paragraphs.append(tailored_aside)
+            ledger_lines.append(f"Leo Heroine-Tailored Remark: {tailored_aside}")
 
         for cid in present_ids:
             spec = CHARACTERS[cid]
@@ -466,18 +525,38 @@ def resolve_player_choice(
                 f"Micro-action: {spot['micro_actions']['fit_action']}."
             )
 
-    elif choice_type == "oblivious_animal_comment":
-        ledger_lines.append(
-            f"Player Action: {player_name} looks up innocently from his 'Animals Are Cute Studies' notes on {animal_note['animal']} "
-            f"and says: {animal_note['oblivious_line']}"
-        )
-        paragraphs.append(animal_note["oblivious_line"])
+    elif choice_type in ("oblivious_animal_comment", "heroine_animal_parallel"):
+        bonus_animal = draw_fresh_animal_note(rng, speech_memory=speech_memory)
+        tailored_remark = pick_girl_tailored_leo_remark(present_ids, rng, speech_memory)
+
+        if choice_type == "heroine_animal_parallel" and tailored_remark:
+            opening_leo_speech = f"{tailored_remark}\n\n{bonus_animal['oblivious_line']}"
+            ledger_lines.append(
+                f"Player Action: {player_name} makes an earnest heroine-specific cute-animal comparison: {tailored_remark} "
+                f"and adds a second fun fact about {bonus_animal['animal']} ({bonus_animal['fact']}): {bonus_animal['oblivious_line']}"
+            )
+            featured_animal_name = bonus_animal["animal"]
+        else:
+            opening_leo_speech = (
+                f"As you {leo_cadence['mannerism'].replace('his ', 'your ').replace('he ', 'you ')}, "
+                f"{animal_note['oblivious_line']}"
+            )
+            if tailored_remark and rng.random() < 0.55:
+                opening_leo_speech += f"\n\n{tailored_remark}"
+            ledger_lines.append(
+                f"Player Action: {player_name} looks up innocently from his 'Animals Are Cute Studies' notes on {animal_note['animal']} "
+                f"({animal_note['fact']}) and says: {animal_note['oblivious_line']}"
+                + (f" Follow-up remark: {tailored_remark}" if tailored_remark else "")
+            )
+            featured_animal_name = animal_note["animal"]
+
+        paragraphs.append(opening_leo_speech)
 
         for cid in present_ids:
             spec = CHARACTERS[cid]
             cstate = char_states[cid]
-            cstate["flustered"] = min(100, cstate["flustered"] + 11)
-            cstate["affection"] = min(100, cstate["affection"] + 6)
+            cstate["flustered"] = min(100, cstate["flustered"] + 12)
+            cstate["affection"] = min(100, cstate["affection"] + 7)
 
             ate_stress_snack = ""
             ledger_snack = "Did not order extra pastry."
@@ -489,7 +568,9 @@ def resolve_player_choice(
                     f" Flustered pink, she absentmindedly stress-eats an entire **{snack['name']}** "
                     f"(+{res['kcal_added']} kcal, adding +{res['bolus_kg_added']:.2f} kg of fresh stomach fullness) while protesting!"
                 )
-                ledger_snack = f"Flustered stress-eating: enjoyed {snack['name']} (+{res['kcal_added']} kcal, +{res['bolus_kg_added']:.2f} kg immediate stomach volume)."
+                ledger_snack = (
+                    f"Flustered stress-eating: enjoyed {snack['name']} (+{res['kcal_added']} kcal, +{res['bolus_kg_added']:.2f} kg immediate stomach volume)."
+                )
 
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
@@ -498,7 +579,7 @@ def resolve_player_choice(
             if m["bloat_vs_gain_state"] == "baseline_clean":
                 paragraphs.append(
                     f"**{spec['name']}** blinks at your serene, handsome face in disbelief as she {sol['fit_action']}, "
-                    f"wondering how your entire worldview revolves around round woodland critters.{ate_stress_snack} *{spot['denial_quote']}*"
+                    f"wondering how your entire worldview revolves around round critters like **{featured_animal_name}**.{ate_stress_snack} *{spot['denial_quote']}*"
                 )
             elif m["bloat_vs_gain_state"] == "bloat_only":
                 paragraphs.append(
@@ -510,8 +591,8 @@ def resolve_player_choice(
                 paragraphs.append(
                     f"**{spec['name']}** flushes crimson, pressing a self-conscious hand to her {m['fit_status'].lower()} {spot['outfit']} "
                     f"(+{m['true_gain_kg']:.1f} kg of permanent curves at {m['body_fat_pct']:.1f}% BF, plus +{m['bloat_waist_cm']:.1f} cm "
-                    f"active bloat) as she {sol['fit_action']}—desperately hoping you didn't just compare her to a plump autumn "
-                    f"{animal_note['animal'].lower()}!{ate_stress_snack} *{spot['denial_quote']}*"
+                    f"active bloat) as she {sol['fit_action']}—desperately hoping you didn't just compare her to a cozy, well-fed "
+                    f"{featured_animal_name.lower()}!{ate_stress_snack} *{spot['denial_quote']}*"
                 )
             ledger_lines.append(
                 f"- {spec['name']}: {ledger_snack} State: {m['bloat_vs_gain_badge']} | True Weight {m['true_weight_kg']:.1f} kg "
@@ -519,26 +600,23 @@ def resolve_player_choice(
             )
 
     elif choice_type == "light_tea_and_walk":
-        tea = menu_lookup["herbal_tea"]
+        walk_tpl = draw_from_speech_pool("tea_walk", LEO_TEA_AND_WALK_SPEECH, rng, speech_memory)
+        walk_prose = walk_tpl.format(animal=animal_note["animal"])
         ledger_lines.append(
-            f"Player Action: {player_name} brews zero-surplus Chamomile & Lemon Balm tea (+15 kcal) and goes for a walk, "
-            f"helping temporary bloat settle while exposing any real permanent curves underneath."
+            f"Player Action: {walk_prose} (Cute-animal walking tangent: {animal_note['animal']} — {animal_note['fact']}). "
+            f"Helps temporary bloat settle while exposing any real permanent curves underneath."
         )
-        paragraphs.append(
-            "You steep soothing chamomile-and-lemon-balm cups (+15 kcal)—helping any heavy café bloat gently settle while "
-            "you stroll along the breezy campus path pointing out chipmunks gathering acorns."
-        )
+        paragraphs.append(walk_prose)
+
         for cid in present_ids:
             spec = CHARACTERS[cid]
             cstate = char_states[cid]
-            # Warm herbal walk gently relieves a bit of stomach/water bloat!
             cstate["stomach_food_kg"] = round(max(0.0, cstate.get("stomach_food_kg", 0.0) * 0.55), 3)
             cstate["glycogen_water_kg"] = round(max(0.0, cstate.get("glycogen_water_kg", 0.0) * 0.85), 3)
             cstate["affection"] = min(100, cstate["affection"] + 5)
 
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
-            sol = spot["micro_actions"]
 
             if m["stage"] >= 2:
                 paragraphs.append(
@@ -557,14 +635,13 @@ def resolve_player_choice(
             )
 
     elif choice_type == "sincere_moment":
+        sincere_tpl = draw_from_speech_pool("sincere_leo", LEO_SINCERE_MOMENT_SPEECH, rng, speech_memory)
+        sincere_prose = sincere_tpl.format(animal=animal_note["animal"])
         ledger_lines.append(
-            f"Player Action: {player_name} sets his animal flashcards aside, looks up with quiet, handsome, unguarded warmth, "
-            f"and admits having them spend time around his counter genuinely brightens his week."
+            f"Player Action: {sincere_prose} (Animal anchor: {animal_note['animal']} — {animal_note['fact']})"
         )
-        paragraphs.append(
-            "Setting your animal flashcards down, you rub the back of your neck with a quiet, unguarded smile—admitting softly "
-            "that big campus crowds overwhelm you, so having familiar company stop by your corner genuinely makes your day."
-        )
+        paragraphs.append(sincere_prose)
+
         for cid in present_ids:
             spec = CHARACTERS[cid]
             cstate = char_states[cid]
@@ -608,6 +685,10 @@ def resolve_player_choice(
     else:  # Custom freeform player action / dialogue
         clean_action = custom_text.strip() or "smile dreamily and slide over a plate of warm house pastries"
         lowered = clean_action.lower()
+        matched_aid = match_animal_from_text(clean_action)
+        if matched_aid:
+            animal_note = draw_fresh_animal_note(rng, speech_memory=speech_memory, preferred_id=matched_aid)
+
         serves_food = any(
             kw in lowered
             for kw in [
@@ -623,8 +704,11 @@ def resolve_player_choice(
             ]
         )
 
-        paragraphs.append(f"**Your Action:** *{clean_action}*")
-        ledger_lines.append(f"Player Custom Action / Dialogue: {clean_action}")
+        paragraphs.append(f"**Your Action:** *{clean_action}*\n\n{animal_note['oblivious_line']}")
+        ledger_lines.append(
+            f"Player Custom Action / Dialogue: {clean_action} "
+            f"(Leo's cute-animal tangent on {animal_note['animal']}: {animal_note['fact']})"
+        )
 
         for cid in present_ids:
             spec = CHARACTERS[cid]

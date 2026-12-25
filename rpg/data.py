@@ -1,6 +1,7 @@
-"""World lore, all-female cast metabolic/consumption profiles, Thanksgiving feasts, café menu, and trivia."""
+"""World lore, all-female cast metabolic/consumption profiles, Thanksgiving feasts, café menu, and 56-species trivia."""
 
 from typing import Dict, List, Any
+from rpg.leo_persona import CUTE_ANIMAL_FACTS
 
 SEMESTER_WEEKS = 32          # Full 32-week academic year so multi-week / 1-month time skips never hit an artificial cap
 AUTUMN_BET_DEADLINE_WEEK = 14
@@ -30,15 +31,14 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
             "casual": "an oversized vintage slate hoodie, soft relaxed jeans, and minimal makeup",
             "formal": "a couture sapphire-silk mermaid gown tailored precisely to every millimeter of her frame",
         },
-        # Physiological, Body Fat %, Metabolic & Consumption Baseline
         "base_weight_kg": 60.5,
-        "base_bf_pct": 24.2,              # Baseline hourglass body fat %
-        "metabolic_rate_factor": 0.99,    # Normal-slightly pampered resting metabolic efficiency
-        "neat_adaptation_rate": 0.08,     # Low fidgeting; poised & stationary at counter or painting miniatures
+        "base_bf_pct": 24.2,
+        "metabolic_rate_factor": 0.99,
+        "neat_adaptation_rate": 0.08,
         "activity_pal": 1.375,
-        "consumption_rate": 1.14,         # Intends 'one dainty bite' but finishes rich plates + orders extras to linger near Leo
-        "satiety_displacement": 0.19,     # Rich pastries barely reduce her upscale dinners
-        "thanksgiving_feast_kcal": 4350,  # Lavish Vauclair family multi-course Thanksgiving banquet + French pastry table
+        "consumption_rate": 1.14,
+        "satiety_displacement": 0.19,
+        "thanksgiving_feast_kcal": 4350,
         "non_cafe_balance_kcal": 15,
         "measurements_base_cm": {"bust": 92.0, "waist": 63.5, "hips": 95.0, "thigh": 55.5},
         "gain_cm_per_kg": {"bust": 0.82, "waist": 0.92, "hips": 1.08, "thigh": 0.62},
@@ -83,9 +83,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "metabolic_rate_factor": 0.98,
         "neat_adaptation_rate": 0.09,
         "activity_pal": 1.36,
-        "consumption_rate": 1.15,         # Cozy booth grazer—eats brioches like cinema popcorn while spectating Delphine
+        "consumption_rate": 1.15,
         "satiety_displacement": 0.20,
-        "thanksgiving_feast_kcal": 4450,  # Loves holiday seconds, stuffing, and pecan pie slices while gossiping
+        "thanksgiving_feast_kcal": 4450,
         "non_cafe_balance_kcal": 20,
         "measurements_base_cm": {"bust": 90.0, "waist": 66.0, "hips": 94.5, "thigh": 56.0},
         "gain_cm_per_kg": {"bust": 0.78, "waist": 0.96, "hips": 1.05, "thigh": 0.60},
@@ -121,13 +121,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
             "formal": "a sleek emerald halter dress that highlights her shoulders and curves",
         },
         "base_weight_kg": 61.5,
-        "base_bf_pct": 20.5,              # Athletic low-20s female body fat baseline
-        "metabolic_rate_factor": 1.08,    # Fast athletic resting metabolism from high lean muscle mass
+        "base_bf_pct": 20.5,
+        "metabolic_rate_factor": 1.08,
         "neat_adaptation_rate": 0.13,
         "activity_pal": 1.62,
-        "consumption_rate": 1.36,         # Huge post-workout appetite—demolishes double portions without blinking!
+        "consumption_rate": 1.36,
         "satiety_displacement": 0.18,
-        "thanksgiving_feast_kcal": 5250,  # Massive 'athlete recovery' Thanksgiving plates + three slices of pie while training pauses!
+        "thanksgiving_feast_kcal": 5250,
         "non_cafe_balance_kcal": -35,
         "measurements_base_cm": {"bust": 89.5, "waist": 65.0, "hips": 94.0, "thigh": 57.0},
         "gain_cm_per_kg": {"bust": 0.70, "waist": 0.88, "hips": 1.12, "thigh": 0.68},
@@ -163,12 +163,12 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         },
         "base_weight_kg": 54.5,
         "base_bf_pct": 21.8,
-        "metabolic_rate_factor": 0.93,    # Thrifty, slow sedentary metabolism—calories stick very easily
-        "neat_adaptation_rate": 0.06,     # Feline stillness; almost zero fidgeting burn
+        "metabolic_rate_factor": 0.93,
+        "neat_adaptation_rate": 0.06,
         "activity_pal": 1.30,
-        "consumption_rate": 0.94,         # Eats slower, smaller-looking portions, but prefers ultra-dense dark ganache & cream
+        "consumption_rate": 0.94,
         "satiety_displacement": 0.23,
-        "thanksgiving_feast_kcal": 3650,  # Wine, rich sauces, brie tarts, and chocolate silk pie at society receptions
+        "thanksgiving_feast_kcal": 3650,
         "non_cafe_balance_kcal": 10,
         "measurements_base_cm": {"bust": 84.5, "waist": 61.0, "hips": 89.5, "thigh": 51.5},
         "gain_cm_per_kg": {"bust": 0.74, "waist": 0.94, "hips": 1.06, "thigh": 0.58},
@@ -204,12 +204,12 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         },
         "base_weight_kg": 55.0,
         "base_bf_pct": 24.8,
-        "metabolic_rate_factor": 0.97,    # Petite frame = lower absolute daily calorie ceiling!
+        "metabolic_rate_factor": 0.97,
         "neat_adaptation_rate": 0.12,
         "activity_pal": 1.39,
-        "consumption_rate": 1.26,         # High sweet-tooth consumption—orders extra whipped cream & bonus tarts constantly
+        "consumption_rate": 1.26,
         "satiety_displacement": 0.16,
-        "thanksgiving_feast_kcal": 4650,  # Raids the Vauclair Thanksgiving dessert table with zero restraint!
+        "thanksgiving_feast_kcal": 4650,
         "non_cafe_balance_kcal": 25,
         "measurements_base_cm": {"bust": 88.5, "waist": 63.0, "hips": 92.0, "thigh": 54.5},
         "gain_cm_per_kg": {"bust": 0.85, "waist": 0.90, "hips": 1.06, "thigh": 0.62},
@@ -248,9 +248,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "metabolic_rate_factor": 1.01,
         "neat_adaptation_rate": 0.08,
         "activity_pal": 1.33,
-        "consumption_rate": 0.98,         # Methodical eater until late-night debate prep triggers 'cognitive glucose' refills
+        "consumption_rate": 0.98,
         "satiety_displacement": 0.25,
-        "thanksgiving_feast_kcal": 3850,  # Formal Marceau family Thanksgiving dinner with multiple puff-pastry courses
+        "thanksgiving_feast_kcal": 3850,
         "non_cafe_balance_kcal": -10,
         "measurements_base_cm": {"bust": 88.0, "waist": 62.0, "hips": 92.5, "thigh": 53.5},
         "gain_cm_per_kg": {"bust": 0.78, "waist": 0.91, "hips": 1.07, "thigh": 0.60},
@@ -286,12 +286,12 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         },
         "base_weight_kg": 53.5,
         "base_bf_pct": 25.8,
-        "metabolic_rate_factor": 0.92,    # Petite + very slow, sedentary stargazer metabolism
-        "neat_adaptation_rate": 0.05,     # Sits completely still for hours over telescope equations
+        "metabolic_rate_factor": 0.92,
+        "neat_adaptation_rate": 0.05,
         "activity_pal": 1.29,
-        "consumption_rate": 1.22,         # Absentminded autopilot grazer—finishes whole pastry baskets without looking down!
+        "consumption_rate": 1.22,
         "satiety_displacement": 0.15,
-        "thanksgiving_feast_kcal": 4550,  # Stays on campus / cozy home cooking + entire Gilded Finch holiday pie boxes with Leo!
+        "thanksgiving_feast_kcal": 4550,
         "non_cafe_balance_kcal": 15,
         "measurements_base_cm": {"bust": 86.5, "waist": 64.0, "hips": 91.0, "thigh": 54.0},
         "gain_cm_per_kg": {"bust": 0.84, "waist": 0.95, "hips": 1.04, "thigh": 0.63},
@@ -330,9 +330,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "metabolic_rate_factor": 1.03,
         "neat_adaptation_rate": 0.12,
         "activity_pal": 1.46,
-        "consumption_rate": 1.18,         # Fast stress-eater—inhales cinnamon brioches while auditing event budgets
+        "consumption_rate": 1.18,
         "satiety_displacement": 0.21,
-        "thanksgiving_feast_kcal": 4400,  # Coordinates the Campus Harvest Banquet AND stress-samples every caterer dessert tray!
+        "thanksgiving_feast_kcal": 4400,
         "non_cafe_balance_kcal": 5,
         "measurements_base_cm": {"bust": 90.5, "waist": 65.5, "hips": 95.5, "thigh": 56.5},
         "gain_cm_per_kg": {"bust": 0.76, "waist": 0.94, "hips": 1.09, "thigh": 0.63},
@@ -472,49 +472,6 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "desc": "Caldemere's crystal-chandeliered historic mansion hosting the Founders' Masquerade, Thanksgiving Harvest Reception, and Winter Charity Gala.",
     },
 }
-
-CUTE_ANIMAL_FACTS: List[Dict[str, str]] = [
-    {
-        "animal": "Pallas's Cat (Manul)",
-        "fact": "Pallas's cats put on dense autumn reserves and ultra-thick belly fur so they look twice as round, and they warm their paws by standing on their own fluffy tails!",
-        "oblivious_line": "Leo blinks earnestly over his textbook. 'Did you know Pallas's cats get super round every autumn? Our professor says spherical contours maximize thermal happiness!'",
-    },
-    {
-        "animal": "Sea Otters",
-        "fact": "Sea otters eat up to 25% of their body weight every single day to keep warm and hold paws while floating so they don't drift apart.",
-        "oblivious_line": "Leo beams softly while wiping a milk pitcher. 'Sea otters eat a quarter of their whole weight every day! Having an extra pastry is basically responsible marine mammal behavior.'",
-    },
-    {
-        "animal": "Alpine Marmots",
-        "fact": "Alpine marmots spend all autumn sharing snacks with their best friends until their bellies jiggle when they trot across rocks.",
-        "oblivious_line": "Leo tilts his head, completely missing the tension in the room. 'We watched a video of alpine marmots today! When they get soft around the middle, it means they're winning at autumn!'",
-    },
-    {
-        "animal": "Harp Seal Pups",
-        "fact": "Harp seal pups drink milk that is nearly 50% rich butterfat, turning them into blissful little white marshmallows in under two weeks.",
-        "oblivious_line": "Leo slides an extra dollop of whipped breve cream across the counter. 'Seal milk is fifty percent butterfat, and baby seals have zero academic stress. I think there's a correlation.'",
-    },
-    {
-        "animal": "Bumblebees",
-        "fact": "Fuzzy bumblebees sometimes drink so much sweet flower nectar in the afternoon that they fall asleep right inside the petals with their little legs sticking out.",
-        "oblivious_line": "Leo nods sympathetically as she stifles a full-bellied sigh. 'Bumblebees take little post-nectar naps inside flowers when they're full too. Nature really endorses second desserts.'",
-    },
-    {
-        "animal": "Red Pandas",
-        "fact": "When red pandas try to look intimidating, they stand on their hind legs and raise their front paws, which only makes them look ten times softer and more huggable.",
-        "oblivious_line": "As she puffs up indignantly, Leo smiles with pure, spacey sincerity. 'Whoa... when red pandas stand up to look scary, it actually just shows off how plush their tummies are. That's so neat.'",
-    },
-    {
-        "animal": "Capybaras",
-        "fact": "Capybaras are so calm and pleasantly plump that birds, monkeys, and ducks use them as warm living armchairs.",
-        "oblivious_line": "Leo sketches a round oval in his margin. 'Capybaras never worry about sharp angles. Every animal in the rainforest wants to sit next to them because they look so cozy.'",
-    },
-    {
-        "animal": "Eurasian Harvest Mice",
-        "fact": "Tiny harvest mice eat sweet autumn berries until they barely squeeze into dried tulip bulbs to nap.",
-        "oblivious_line": "Leo glances innocently at the straining seam she's tugging down. 'Harvest mice get a snug fit in their tulip beds by late November too! It keeps the draft out!'",
-    },
-]
 
 SEMESTER_MILESTONES: Dict[int, Dict[str, str]] = {
     1: {

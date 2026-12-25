@@ -1,15 +1,22 @@
 """
 Main Slice-of-Life Narrative & Game Master Engine powered by Anthropic Claude Sonnet 5.6 (claude-sonnet-5-6),
-with explicit physiological grounding distinguishing TEMPORARY STOMACH BLOAT from ACTUAL PERMANENT WEIGHT GAIN.
+with diversified Leo vocal cadences, non-repeating cute-animal fun-fact packets, heroine-specific banter,
+and explicit physiological grounding distinguishing TEMPORARY STOMACH BLOAT from ACTUAL PERMANENT WEIGHT GAIN.
 """
 
 import os
 from pathlib import Path
+import random
 from typing import Dict, Any, List, Optional, Tuple
 import httpx
 import streamlit as st
 
 from rpg.data import CHARACTERS, LOCATIONS, SEMESTER_MILESTONES
+from rpg.leo_persona import (
+    LEO_SPEECH_CADENCES,
+    LEO_GIRL_SPECIFIC_BANTER,
+    draw_companion_animal_facts,
+)
 from rpg.metabolism import get_character_metrics
 from rpg.appearance import describe_female_character, get_character_micro_action
 
@@ -172,6 +179,54 @@ def _describe_stage_for_novelist(
     )
 
 
+def _build_leo_voice_variety_packet(
+    player_name: str,
+    present_ids: List[str],
+    primary_animal: Optional[Dict[str, Any]] = None,
+    leo_cadence: Optional[Dict[str, str]] = None,
+) -> str:
+    """
+    Constructs a fresh, non-repeating Leo Vocal Cadence + 3-Species Cute-Animal Trivia & Foam-Art Packet
+    so Claude Sonnet 5.6 dramatically diversifies Leo's speech, metaphors, and fun facts every single turn.
+    """
+    rng = random.SystemRandom()
+    cadence = leo_cadence or rng.choice(LEO_SPEECH_CADENCES)
+    excl = [primary_animal["id"]] if (primary_animal and "id" in primary_animal) else []
+    companions = draw_companion_animal_facts(rng, exclude_ids=excl, k=2)
+
+    animal_lines: List[str] = []
+    if primary_animal:
+        foam_str = primary_animal.get("foam_art", "a round foam critter")
+        animal_lines.append(
+            f"  * PRIMARY BINDER SPECIES: **{primary_animal['animal']}** — {primary_animal['fact']} "
+            f"(Custom Foam/Pastry Art Idea: {foam_str} | Sample Leo phrasing: {primary_animal['oblivious_line']})"
+        )
+    for idx, comp in enumerate(companions, start=1):
+        animal_lines.append(
+            f"  * BONUS FRESH ANIMAL FACT #{idx}: **{comp['animal']}** — {comp['fact']} "
+            f"(Foam Art Idea: {comp.get('foam_art', 'round milk foam')})"
+        )
+
+    heroine_hooks: List[str] = []
+    for cid in present_ids:
+        if cid in LEO_GIRL_SPECIFIC_BANTER:
+            sample_hook = rng.choice(LEO_GIRL_SPECIFIC_BANTER[cid])
+            heroine_hooks.append(f"  * How {player_name} talks to {CHARACTERS[cid]['name'].split()[0]}: {sample_hook}")
+
+    return (
+        f"LEO'S DYNAMIC VOICE, SPEECH CADENCE & CUTE-ANIMAL REPERTOIRE (ROTATE FRESHLY — NEVER REPEAT STOCK CATCHPHRASES):\n"
+        f"- **Active Conversational Cadence This Turn — {cadence['label']}:** {cadence['claude_directive']}\n"
+        f"- **Physical Barista/Student Micro-Habit:** {player_name} {cadence['mannerism']}.\n"
+        f"- **Anti-Repetition Speech Rule:** Vary {player_name}'s phrasing richly from turn to turn! Do NOT reuse generic stock phrases "
+        f"(like always saying 'winter mammal insulation'). Mix gentle half-sentences, baking/proofing comparisons, literal-minded "
+        f"comfort fixes for 'shrinking wool / stiff buttons', earnest pop-quiz questions from his flashcards, and quiet 'penguin-pebble' "
+        f"sincerity delivered with zero awareness of romantic subtext.\n"
+        f"- **Fresh ETHO-204 Cute-Animal Facts Available This Turn (weave 1 or 2 naturally into his speech or foam art without repeating prior turns):**\n"
+        + "\n".join(animal_lines)
+        + ("\n- **Heroine-Tailored Oblivious Banter Inspiration:**\n" + "\n".join(heroine_hooks) if heroine_hooks else "")
+    )
+
+
 def _build_slice_of_life_system_prompt(
     player_name: str,
     week: int,
@@ -181,9 +236,11 @@ def _build_slice_of_life_system_prompt(
     present_ids: List[str],
     char_states: Dict[str, Dict[str, Any]],
     secrets_known: Dict[str, bool],
+    primary_animal: Optional[Dict[str, Any]] = None,
+    leo_cadence: Optional[Dict[str, str]] = None,
     gentle_mode: bool = False,
 ) -> str:
-    """Builds a warm, literary slice-of-life light-novel System Prompt with strict Bloat vs. Actual Gain realism."""
+    """Builds a warm, literary slice-of-life light-novel System Prompt with rich Leo speech variety & Bloat-vs-Gain realism."""
     loc = LOCATIONS[location_id]
     milestone = SEMESTER_MILESTONES.get(week, {})
     ms_line = f"- Campus Season Note: {milestone.get('title')} — {milestone.get('summary')}" if milestone else ""
@@ -192,6 +249,12 @@ def _build_slice_of_life_system_prompt(
     cast_notes = "\n\n".join(
         _describe_stage_for_novelist(cid, char_states[cid], location_id, week, player_name=player_name)
         for cid in present_ids
+    )
+    leo_packet = _build_leo_voice_variety_packet(
+        player_name=player_name,
+        present_ids=present_ids,
+        primary_animal=primary_animal,
+        leo_cadence=leo_cadence,
     )
 
     secrets_rules = (
@@ -224,10 +287,13 @@ STORYTELLING & SCENE GUIDELINES:
    - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry, easing a wrap tie after a filling drink, smoothing a skirt hem, or blaming dry cleaners and laundry heat.
 3. **All-Female Campus Cast:**
    - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
-4. **The Oblivious Barista Protagonist ({player_name}):**
-   - {player_name} is a quietly handsome, soft-spoken, unassuming university student who majors in *"Animals Are Cute Studies"* (*ETHO-204*) and works part-time baking pastries and making foam animal latte art at **The Gilded Finch**. He is sweet-natured, very airheaded, not very social, and blissfully oblivious to both romantic schemes and why the girls get flustered over snug outfits.
+4. **The Oblivious Barista Protagonist ({player_name}) — Richly Varied Speech & Cute-Animal Trivia:**
+   - {player_name} is a quietly handsome, soft-spoken, unassuming university student who majors in *"Animals Are Cute Studies"* (*ETHO-204*) and works part-time baking pastries and sculpting chubby animal foam art at **The Gilded Finch**. He is sweet-natured, very airheaded, introverted, and blissfully oblivious to both romantic schemes and why the girls get flustered over snug outfits.
+   - Give {player_name} natural, memorable spoken dialogue in every scene using the rotating vocal cadence and fresh cute-animal trivia packet below!
 5. **Continuity & Secrets:**
 {secrets_rules}
+
+{leo_packet}
 
 CURRENT SCENE SETTING:
 - Academic Year Week {week}, Day {day} ({slot_name}) — **{loc['name']}** ({loc['desc']})
@@ -442,11 +508,12 @@ def generate_scene_opening_with_claude(
     present_ids: List[str],
     char_states: Dict[str, Dict[str, Any]],
     secrets_known: Dict[str, bool],
-    animal_note: Dict[str, str],
+    animal_note: Dict[str, Any],
     recent_history: Optional[List[str]] = None,
     timeskip_report: Optional[Dict[str, Any]] = None,
+    leo_cadence: Optional[Dict[str, str]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates a slice-of-life opening scene (or multi-week time-skip scene) distinguishing bloat vs. permanent gain."""
+    """Generates a slice-of-life opening scene with fresh Leo speech cadences & cute-animal trivia."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -456,6 +523,8 @@ def generate_scene_opening_with_claude(
         present_ids=present_ids,
         char_states=char_states,
         secrets_known=secrets_known,
+        primary_animal=animal_note,
+        leo_cadence=leo_cadence,
         gentle_mode=False,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
@@ -467,14 +536,19 @@ def generate_scene_opening_with_claude(
         present_ids=present_ids,
         char_states=char_states,
         secrets_known=secrets_known,
+        primary_animal=animal_note,
+        leo_cadence=leo_cadence,
         gentle_mode=True,
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
-        "Recent Continuity:\n" + "\n---\n".join(recent_history[-2:]) + "\n\n"
+        "Recent Continuity (do NOT repeat the same animal fact or Leo dialogue lines used here):\n"
+        + "\n---\n".join(recent_history[-2:])
+        + "\n\n"
         if recent_history
         else ""
     )
+    foam_hint = animal_note.get("foam_art", "a round foam animal")
 
     if timeskip_report is not None:
         days = timeskip_report["days_skipped"]
@@ -498,12 +572,12 @@ def generate_scene_opening_with_claude(
             + "\n".join(skip_lines)
             + f"\n\nWrite a vivid 4–5 paragraph slice-of-life 'weeks later' scene at **{LOCATIONS[location_id]['name']}** "
             f"(Week {week}, Day {day}, {slot_name}) where {player_name} is tending his spot with his 'Animals Are Cute Studies' "
-            f"notebook open to **{animal_note['animal']}**:\n"
+            f"notebook open to **{animal_note['animal']}** ({animal_note['fact']}) and sculpting **{foam_hint}**:\n"
             f"1. Evoke the cozy passage of those {days} days, making clear that any temporary meal fullness from earlier weeks "
             f"didn't all vanish—for frequent café visitors, real permanent softness stayed on their cheeks, hips, thighs, and waist "
             f"even before ordering anything today!\n"
-            f"2. Highlight the comedy of them still blaming 'lingering holiday bloat' or 'dry-cleaning shrinkage' when their clothes "
-            f"hug their hips and arms permanently closer, then end on a natural beat inviting {player_name}'s oblivious response."
+            f"2. Give {player_name} a fresh, distinctive spoken line sharing his **{animal_note['animal']}** trivia in this turn's "
+            f"active vocal cadence, while the girls blame 'lingering holiday bloat' or 'dry-cleaning shrinkage'."
         )
     else:
         user_prompt = (
@@ -511,12 +585,12 @@ def generate_scene_opening_with_claude(
             f"Write the slice-of-life opening scene for **Week {week}, Day {day} ({slot_name})** at "
             f"**{LOCATIONS[location_id]['name']}**.\n"
             f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
-            f"**{animal_note['animal']}** ({animal_note['fact']}).\n"
+            f"**{animal_note['animal']}** ({animal_note['fact']}) and practicing **{foam_hint}**.\n"
             f"- Characters in this scene: **{girl_names}**.\n"
             f"- Give **every** young woman present ({girl_names}) rich descriptions of her appearance, outfit fit, and small "
             f"everyday actions, accurately reflecting whether her outfit snugness (if any) is from **temporary post-treat bloat** "
             f"at the waist OR **actual permanent softness** that stays even on an empty stomach.\n"
-            f"- Pause naturally as they interact with or wait on {player_name}."
+            f"- Include a brief, warmly voiced greeting or cute-animal musing from {player_name} in his active cadence, pausing naturally for the player's next choice."
         )
 
     return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
@@ -535,8 +609,10 @@ def generate_turn_outcome_with_claude(
     opening_scene_text: str,
     action_ledger: str,
     recent_history: Optional[List[str]] = None,
+    animal_note: Optional[Dict[str, Any]] = None,
+    leo_cadence: Optional[Dict[str, str]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates the slice-of-life turn continuation distinguishing immediate meal bloat from permanent weight gain."""
+    """Generates the slice-of-life turn continuation with diversified Leo speech & Bloat-vs-Gain accuracy."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -546,6 +622,8 @@ def generate_turn_outcome_with_claude(
         present_ids=present_ids,
         char_states=char_states,
         secrets_known=secrets_known,
+        primary_animal=animal_note,
+        leo_cadence=leo_cadence,
         gentle_mode=False,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
@@ -557,11 +635,15 @@ def generate_turn_outcome_with_claude(
         present_ids=present_ids,
         char_states=char_states,
         secrets_known=secrets_known,
+        primary_animal=animal_note,
+        leo_cadence=leo_cadence,
         gentle_mode=True,
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
-        "Earlier Context:\n" + "\n---\n".join(recent_history[-2:]) + "\n\n"
+        "Earlier Context (keep Leo's spoken lines and animal facts fresh and non-repetitive):\n"
+        + "\n---\n".join(recent_history[-2:])
+        + "\n\n"
         if recent_history
         else ""
     )
@@ -574,14 +656,14 @@ def generate_turn_outcome_with_claude(
     user_prompt = (
         f"{prior_ctx}"
         f"OPENING SCENE JUST BEFORE THIS:\n{opening_scene_text}\n\n"
-        f"WHAT HAPPENS THIS TURN (INCLUDING BLOAT vs. PERMANENT GAIN STATE):\n{clean_ledger}\n\n"
+        f"WHAT HAPPENS THIS TURN (INCLUDING LEO'S CADENCE, ANIMAL TRIVIA & BLOAT vs. PERMANENT GAIN STATE):\n{clean_ledger}\n\n"
         f"Continue this slice-of-life scene in 3–5 vivid, unhurried paragraphs:\n"
-        f"1. Depict {player_name}'s action naturally in his quiet, spacey, animal-loving style.\n"
+        f"1. Give {player_name} expressive, fresh spoken dialogue matching his active vocal cadence and the cute-animal fun facts in the ledger—never repeating stock lines from earlier turns.\n"
         f"2. Focus heavily on the appearance, eating/drinking mannerisms, body language, and clothing fit of **every** "
         f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach fullness/bloat** "
         f"(warmly rounding the tummy and tightening a waistband tie or bottom button right after eating) from **actual "
         f"permanent curves** across her cheeks, hips, thighs, and sleeves.\n"
         f"3. Include natural, witty dialogue reflecting their playful unawareness or humorous excuses alongside "
-        f"{player_name}'s earnest obliviousness."
+        f"{player_name}'s earnest, endearing obliviousness."
     )
     return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)

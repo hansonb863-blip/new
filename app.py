@@ -1,4 +1,4 @@
-"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Save Slots, Auto-Save, Bloat vs. Gain, Body Fat % & Time Skips)."""
+"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Diversified Leo Speech & 56 Cute Animals, Save/Auto-Save, Bloat vs. Gain)."""
 
 import random
 import pandas as pd
@@ -14,7 +14,9 @@ from rpg.data import (
     AUTUMN_BET_DEADLINE_WEEK,
     THANKSGIVING_WEEK,
     SEMESTER_MILESTONES,
+    CUTE_ANIMAL_FACTS,
 )
+from rpg.leo_persona import ensure_leo_speech_memory
 from rpg.metabolism import (
     TIMESKIP_REGIMES,
     get_character_metrics,
@@ -42,6 +44,7 @@ from rpg.state import (
     list_saved_games,
     load_saved_file,
     delete_saved_file,
+    flip_leo_flashcard,
     export_save_json,
     import_save_json,
     _recent_story_snippets,
@@ -88,6 +91,15 @@ st.markdown(
         border-radius: 0.45rem;
         font-size: 0.9rem;
         margin-bottom: 0.75rem;
+    }
+    .leo-binder-card {
+        background-color: #F6F1E7;
+        border-left: 4px solid #8A6D46;
+        padding: 0.75rem 1.0rem;
+        border-radius: 0.45rem;
+        margin: 0.65rem 0;
+        font-size: 0.90rem;
+        color: #3D3122;
     }
     .autosave-banner {
         background-color: #EBF3EC;
@@ -169,7 +181,6 @@ with st.sidebar:
     game = ensure_game_state(llm_config=llm_config)
     game["player_name"] = "Leo"
 
-    # Live Auto-Save Status Pill + Quick Save / Undo Row right at top of sidebar!
     if st.session_state["autosave_enabled"]:
         st.markdown(
             f'<div class="autosave-banner">⚡ <b>Auto-Save ON:</b> {st.session_state["last_autosave_info"]}</div>',
@@ -195,11 +206,12 @@ with st.sidebar:
             st.session_state["save_toast_msg"] = "Restored previous turn auto-save!"
             st.rerun()
 
+    used_count = len(ensure_leo_speech_memory(game).get("used_animal_ids", []))
     st.markdown(
-        """
+        f"""
         <div class="protag-badge">
         <b>Leo</b> · Quietly Handsome & Unassuming<br/>
-        🐾 <b>Major:</b> Animals Are Cute Studies (<i>ETHO-204</i>)<br/>
+        🐾 <b>Major:</b> Animals Are Cute Studies (<i>ETHO-204</i> · {len(CUTE_ANIMAL_FACTS)} Flashcards, {used_count} studied)<br/>
         ☕ <b>Part-Time Job:</b> Barista & Baker at <i>The Gilded Finch</i><br/>
         💭 <b>Traits:</b> Very Airheaded · Introverted · 100% Oblivious
         </div>
@@ -220,9 +232,6 @@ with st.sidebar:
         st.info(f"**{ms['title']}**\n\n{ms['summary']}")
 
     st.divider()
-    # -----------------------------------------------------------------------
-    # DEDICATED SAVE SLOTS & AUTO-SAVE MANAGER
-    # -----------------------------------------------------------------------
     with st.expander("💾 Save Slots & Auto-Save Manager", expanded=True):
         st.session_state["autosave_enabled"] = st.toggle(
             "⚡ Automatic Save After Every Action & Skip",
@@ -403,11 +412,12 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # MAIN TABS
 # ---------------------------------------------------------------------------
-tab_play, tab_dossiers, tab_mechanics, tab_log = st.tabs(
+tab_play, tab_dossiers, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
         "👩‍🎓 All 8 Female Student Dossiers",
-        "⚖️ Bloat vs. Actual Gain, Body Fat % & Math",
+        f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
+        "⚖️ Bloat vs. Actual Gain & Body Fat %",
         "📖 Story Chronicle",
     ]
 )
@@ -482,6 +492,7 @@ with tab_play:
                             animal_note=scene["animal_note"],
                             recent_history=prior_hist,
                             timeskip_report=scene.get("timeskip_report"),
+                            leo_cadence=scene.get("leo_cadence"),
                         )
                         if claude_text:
                             scene["full_narrative"] = claude_text
@@ -497,9 +508,41 @@ with tab_play:
         st.markdown(scene["full_narrative"])
 
         animal = scene["animal_note"]
-        st.caption(
-            f"🐾 **Open in Leo's 'Animals Are Cute Studies' Binder:** *{animal['animal']}* — {animal['fact']}"
+        cadence_info = scene.get("leo_cadence", {})
+        foam_str = animal.get("foam_art", "a round foam critter")
+        cad_label = cadence_info.get("label", "Earnest Flashcard Muser")
+
+        st.markdown(
+            f"""
+            <div class="leo-binder-card">
+                🐾 <b>Open in Leo's <i>ETHO-204</i> Binder:</b> <b>{animal['animal']}</b> · <i>Speech Mode: {cad_label}</i><br/>
+                📖 <b>Fun Fact:</b> {animal['fact']}<br/>
+                ☕ <b>Today's Foam / Pastry Doodle:</b> <i>{foam_str}</i>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
+
+        fc_col1, fc_col2 = st.columns([0.42, 0.58])
+        with fc_col1:
+            if st.button("🎲 Flip Flashcard (New Animal & Cadence)", use_container_width=True):
+                picked = flip_leo_flashcard(game)
+                trigger_autosave(game, reason=f"Flipped flashcard to {picked['animal']}")
+                st.rerun()
+        with fc_col2:
+            animal_picker_opts = [""] + [a["id"] for a in CUTE_ANIMAL_FACTS]
+            animal_lookup = {a["id"]: a["animal"] for a in CUTE_ANIMAL_FACTS}
+            chosen_aid = st.selectbox(
+                "Or jump to a specific cute animal:",
+                options=animal_picker_opts,
+                index=0,
+                label_visibility="collapsed",
+                format_func=lambda aid: f"🔍 Pick from all {len(CUTE_ANIMAL_FACTS)} cute animals..." if not aid else f"🐾 {animal_lookup[aid]}",
+            )
+            if chosen_aid and chosen_aid != animal.get("id"):
+                picked = flip_leo_flashcard(game, preferred_id=chosen_aid)
+                trigger_autosave(game, reason=f"Selected flashcard {picked['animal']}")
+                st.rerun()
 
         if not game["awaiting_next_slot"]:
             st.divider()
@@ -524,21 +567,23 @@ with tab_play:
             custom_text = ""
 
             with c1:
-                if st.button("🥐 Serve Specialty & Foam Animal Art", use_container_width=True, type="primary"):
+                if st.button("🥐 Serve Specialty & Custom Foam Animal", use_container_width=True, type="primary"):
                     action_triggered = "serve_rich_treat"
+                if st.button("🐾 Make Girl-Specific Cute-Animal Parallel", use_container_width=True):
+                    action_triggered = "heroine_animal_parallel"
                 if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat)", use_container_width=True):
                     action_triggered = "light_tea_and_walk"
 
             with c2:
-                if st.button("🦦 Share Oblivious Cute-Animal Fact", use_container_width=True):
+                if st.button(f"🦦 Share '{animal['animal'].split('(')[0].strip()}' Fun Fact", use_container_width=True):
                     action_triggered = "oblivious_animal_comment"
-                if st.button("✨ Quiet, Sincere Unassuming Smile", use_container_width=True):
+                if st.button("✨ Quiet, Sincere Penguin-Pebble Smile", use_container_width=True):
                     action_triggered = "sincere_moment"
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write custom dialogue / a time skip (e.g. 'A couple weeks pass through Thanksgiving...' or 'Ask why her wrap sweater is tight'):",
-                    placeholder="e.g., Skip ahead a month as Leo keeps baking extra cream tarts for the counter regulars...",
+                    "Or write custom dialogue, mention any animal, or type a time skip (e.g. 'Tell her about sea bunnies' or 'Skip 1 month'):",
+                    placeholder="e.g., Show them my Shima Enaga doodle while sliding over warm tarts, or 'A couple weeks pass...'",
                 )
                 submitted = st.form_submit_button("Act / Speak / Time-Skip")
                 if submitted and typed_action.strip():
@@ -563,7 +608,8 @@ with tab_play:
                         custom_text = typed_action.strip()
 
             if action_triggered:
-                rng = random.Random(game["seed"] + game["turn_count"] * 313)
+                rng = random.Random(game["seed"] + game["turn_count"] * 313 + random.randint(1, 999))
+                mem = ensure_leo_speech_memory(game)
                 procedural_outcome, action_ledger, updated_spots, fed_ids = resolve_player_choice(
                     choice_type=action_triggered,
                     player_name="Leo",
@@ -576,6 +622,8 @@ with tab_play:
                     secrets_known=game["secrets_known"],
                     rng=rng,
                     custom_text=custom_text,
+                    speech_memory=mem,
+                    active_animal_note=scene["animal_note"],
                 )
                 for fid in fed_ids:
                     if fid not in game["fed_at_cafe_today"]:
@@ -602,6 +650,8 @@ with tab_play:
                             opening_scene_text=scene["full_narrative"],
                             action_ledger=action_ledger,
                             recent_history=prior_hist,
+                            animal_note=scene["animal_note"],
+                            leo_cadence=scene.get("leo_cadence"),
                         )
                         if claude_outcome:
                             outcome_text = claude_outcome
@@ -646,6 +696,8 @@ with tab_play:
                                 opening_scene_text=scene["full_narrative"],
                                 action_ledger=game["last_action_ledger"],
                                 recent_history=prior_hist,
+                                animal_note=scene["animal_note"],
+                                leo_cadence=scene.get("leo_cadence"),
                             )
                             if claude_outcome:
                                 game["last_outcome_text"] = claude_outcome
@@ -689,7 +741,7 @@ with tab_play:
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
                 with st.spinner(
-                    f"Digesting stomach bloat, auto-saving & writing next scene with {llm_config['model_id']}..."
+                    f"Digesting stomach bloat, rotating Leo's flashcards & writing next scene with {llm_config['model_id']}..."
                     if llm_config["enabled"]
                     else "Advancing to next time slot & auto-saving..."
                 ):
@@ -777,14 +829,52 @@ with tab_dossiers:
             )
 
 # ===========================================================================
-# TAB 3: BLOAT VS. ACTUAL GAIN, BODY FAT % & THANKSGIVING MECHANICS
+# TAB 3: LEO'S ETHO-204 CUTE-ANIMAL COMPENDIUM & SPEECH REPERTOIRE
+# ===========================================================================
+with tab_animals:
+    st.subheader(f"🐾 Leo's 'Animals Are Cute Studies' (ETHO-204) Binder — {len(CUTE_ANIMAL_FACTS)} Species")
+    st.caption(
+        "Browse Leo's full non-repeating flashcard deck, custom Gilded Finch foam-art designs, and multiple oblivious dialogue lines per species."
+    )
+    cat_filter = st.selectbox(
+        "Filter by Ethology Seminar Theme:",
+        options=[
+            "all",
+            "winter_fluff",
+            "round_proportions",
+            "snack_sharing",
+            "post_meal_nap",
+            "cozy_nesting",
+            "cheek_pouches",
+            "shy_sweetheart",
+            "happy_waddle",
+            "protective_fluff",
+        ],
+        format_func=lambda c: "🌟 All Seminar Themes" if c == "all" else c.replace("_", " ").title(),
+    )
+    filtered_animals = [
+        a for a in CUTE_ANIMAL_FACTS if (cat_filter == "all" or a.get("category") == cat_filter)
+    ]
+    for idx, entry in enumerate(filtered_animals, start=1):
+        with st.expander(f"#{idx}. {entry['animal']} — ☕ Foam Art: {entry.get('foam_art', '')}"):
+            st.markdown(f"**Real Ethology Fun Fact:** {entry['fact']}")
+            st.markdown("**Leo's Varied Oblivious Lines for This Species:**")
+            for line in entry.get("oblivious_lines", [entry["oblivious_line"]]):
+                st.markdown(f"- *{line}*")
+            if st.button(f"📌 Open '{entry['animal']}' in Leo's Active Binder", key=f"pin_{entry['id']}"):
+                flip_leo_flashcard(game, preferred_id=entry["id"])
+                trigger_autosave(game, reason=f"Pinned {entry['animal']} flashcard")
+                st.rerun()
+
+# ===========================================================================
+# TAB 4: BLOAT VS. ACTUAL GAIN, BODY FAT % & THANKSGIVING MECHANICS
 # ===========================================================================
 with tab_mechanics:
     st.subheader("⚖️ Physiological Separation: Temporary Bloat vs. Actual Permanent Weight Gain")
     st.markdown(
         """
         The engine tracks **temporary bloat** and **actual permanent weight gain** in strictly separate physiological compartments:
-        - **Temporary Bloat (`stomach_food_kg + glycogen_water_kg`):** Eating pastries or drinking heavy-cream mochas immediately adds `0.24–0.65+ kg` of physical food/liquid mass into the stomach plus `0.1–1.5 kg` of carbohydrate-bound water. This distends **only** the live waistline (`+1 to +6 cm` post-meal tummy roundness), making a wrap tie or bottom cardigan button snug for the afternoon—then **stomach fullness digests 100% overnight** (and glycogen water sheds on herbal-tea / non-café days).
+        - **Temporary Bloat (`stomach_food_kg + glycogen_water_kg`):** Eating pastries or drinking heavy-cream mochas immediately adds `0.24–0.68+ kg` of physical food/liquid mass into the stomach plus `0.1–1.5 kg` of carbohydrate-bound water. This distends **only** the live waistline (`+1 to +6 cm` post-meal tummy roundness), making a wrap tie or bottom cardigan button snug for the afternoon—then **stomach fullness digests 100% overnight** (and glycogen water sheds on herbal-tea / non-café days).
         - **Actual Permanent Weight Gain (`fat_gain_kg + lean_gain_kg`):** Synthesizes overnight from true net caloric surplus above individual $\\text{TDEE}$ ($9,400\\text{ kcal/kg}$ Adipose Fat, $1,800\\text{ kcal/kg}$ Lean Mass). Permanent gain raises **True Body Fat %** and expands cheeks, arms, bust, hips, thighs, AND empty-stomach resting waist—meaning her skirt and blazer STILL strain at 9:00 AM before breakfast even when she tries to blame "temporary coffee bloat"!
         """
     )
@@ -796,7 +886,7 @@ with tab_mechanics:
         metric_view = st.radio(
             "Trajectory View:",
             [
-                "True Permanent Weight vs. Scale Weight (w/ Bloat)",
+                "True Permanent Weight vs. Morning Scale Weight",
                 "Both True Weight & Body Fat %",
                 "Body Fat % Only",
             ],
@@ -807,59 +897,26 @@ with tab_mechanics:
     unit_str = "kg" if factor == 1.0 else "lbs"
 
     history_rows = []
-    compare_rows = []
     for cid, cstate in game["characters"].items():
         cname = CHARACTERS[cid]["name"]
-        wh = cstate["weight_history"]
-        twh = cstate.get("true_weight_history", wh)
-        bfh = cstate.get("bf_history", [CHARACTERS[cid]["base_bf_pct"]] * len(wh))
-        for day_idx, scale_kg in enumerate(wh):
-            true_kg = twh[min(day_idx, len(twh) - 1)]
+        twh = cstate.get("true_weight_history", cstate["weight_history"])
+        swh = cstate["weight_history"]
+        bfh = cstate.get("bf_history", [CHARACTERS[cid]["base_bf_pct"]] * len(twh))
+        for day_idx, tw_kg in enumerate(twh):
+            sw_kg = swh[min(day_idx, len(swh) - 1)]
             bf_val = bfh[min(day_idx, len(bfh) - 1)]
-            bloat_kg = max(0.0, scale_kg - true_kg)
             history_rows.append(
                 {
                     "Day": day_idx,
                     "Character": cname,
-                    "TrueWeight": round(true_kg * factor, 2),
-                    "ScaleWeight": round(scale_kg * factor, 2),
-                    "BloatMass": round(bloat_kg * factor, 2),
+                    "TrueWeight": round(tw_kg * factor, 2),
+                    "ScaleWeight": round(sw_kg * factor, 2),
                     "BodyFatPct": round(bf_val, 2),
                 }
             )
-            compare_rows.append(
-                {"Day": day_idx, "Character": cname, "Kind": "True Permanent Tissue", "Weight": round(true_kg * factor, 2)}
-            )
-            compare_rows.append(
-                {"Day": day_idx, "Character": cname, "Kind": "Scale Weight (incl. Water Bloat)", "Weight": round(scale_kg * factor, 2)}
-            )
-
     df_hist = pd.DataFrame(history_rows)
-    df_comp = pd.DataFrame(compare_rows)
 
-    if metric_view == "True Permanent Weight vs. Scale Weight (w/ Bloat)":
-        comp_chart = (
-            alt.Chart(df_comp)
-            .mark_line(strokeWidth=2.3)
-            .encode(
-                x=alt.X("Day:Q", title="Elapsed Academic Days"),
-                y=alt.Y("Weight:Q", title=f"Weight ({unit_str})", scale=alt.Scale(zero=False)),
-                color=alt.Color("Character:N", title="Student"),
-                strokeDash=alt.StrokeDash(
-                    "Kind:N",
-                    title="Compartment",
-                    scale=alt.Scale(
-                        domain=["True Permanent Tissue", "Scale Weight (incl. Water Bloat)"],
-                        range=[[1, 0], [5, 4]],
-                    ),
-                ),
-                tooltip=["Character", "Day", "Kind", "Weight"],
-            )
-            .properties(height=370, title=f"True Permanent Tissue (Solid) vs. Bloated Scale Weight (Dashed) [{unit_str}]")
-        )
-        st.altair_chart(comp_chart, use_container_width=True)
-
-    if metric_view == "Both True Weight & Body Fat %":
+    if metric_view in ("True Permanent Weight vs. Morning Scale Weight", "Both True Weight & Body Fat %"):
         w_chart = (
             alt.Chart(df_hist)
             .mark_line(point=len(df_hist) <= 240, strokeWidth=2.4)
@@ -867,9 +924,9 @@ with tab_mechanics:
                 x=alt.X("Day:Q", title="Elapsed Academic Days"),
                 y=alt.Y("TrueWeight:Q", title=f"True Permanent Weight ({unit_str})", scale=alt.Scale(zero=False)),
                 color=alt.Color("Character:N", title="Student"),
-                tooltip=["Character", "Day", "TrueWeight", "ScaleWeight", "BloatMass", "BodyFatPct"],
+                tooltip=["Character", "Day", "TrueWeight", "ScaleWeight", "BodyFatPct"],
             )
-            .properties(height=330, title=f"True Permanent Tissue Weight Trajectory ({unit_str})")
+            .properties(height=340, title=f"True Permanent Tissue Weight Trajectory ({unit_str})")
         )
         st.altair_chart(w_chart, use_container_width=True)
 
@@ -881,9 +938,9 @@ with tab_mechanics:
                 x=alt.X("Day:Q", title="Elapsed Academic Days"),
                 y=alt.Y("BodyFatPct:Q", title="True Body Fat Percentage (%)", scale=alt.Scale(zero=False)),
                 color=alt.Color("Character:N", title="Student"),
-                tooltip=["Character", "Day", "BodyFatPct", "TrueWeight", "BloatMass"],
+                tooltip=["Character", "Day", "BodyFatPct", "TrueWeight"],
             )
-            .properties(height=330, title="True Body Fat Percentage (BF%) Trajectory")
+            .properties(height=340, title="True Body Fat Percentage (BF%) Trajectory")
         )
         st.altair_chart(bf_chart, use_container_width=True)
 
@@ -894,22 +951,22 @@ with tab_mechanics:
         rows.append(
             {
                 "Student": spec["name"],
-                "State": m["bloat_vs_gain_badge"],
+                "Status": m["bloat_vs_gain_badge"],
                 "Start (kg)": m["base_weight_kg"],
-                "True Tissue (kg)": m["true_weight_kg"],
-                "Permanent Δ (kg)": f"{m['true_gain_kg']:+.2f}",
+                "True Tissue (kg)": f"{m['true_weight_kg']:.1f} ({m['true_gain_kg']:+.2f})",
                 "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f}",
                 "Scale Total (kg)": m["total_weight_kg"],
                 "True BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
                 "Waist (Rest→Live)": f"{m['resting_waist_cm']:.1f} → {m['waist_cm']:.1f} cm",
-                "Resting Fit": m["resting_fit_status"],
+                "Empty-Stomach Fit": m["resting_fit_status"],
                 "Live Bloated Fit": m["fit_status"],
+                "Café Visits": cstate["cafe_visits"],
             }
         )
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
 # ===========================================================================
-# TAB 4: STORY CHRONICLE
+# TAB 5: STORY CHRONICLE
 # ===========================================================================
 with tab_log:
     st.subheader("📖 Academic Year Story Chronicle")
