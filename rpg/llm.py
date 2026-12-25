@@ -81,7 +81,13 @@ def resolve_api_config(
     }
 
 
-def _describe_stage_for_novelist(cid: str, char_state: Dict[str, Any], location_id: str, week: int) -> str:
+def _describe_stage_for_novelist(
+    cid: str,
+    char_state: Dict[str, Any],
+    location_id: str,
+    week: int,
+    player_name: str = "Leo",
+) -> str:
     """
     Translates live Python anthropometric & metabolic numbers into rich, tasteful literary visual notes
     so Claude Sonnet 5.6 writes vivid appearance & clothing-fit prose without tripping false-positive classifiers.
@@ -141,7 +147,7 @@ def _describe_stage_for_novelist(cid: str, char_state: Dict[str, Any], location_
         f"- Everyday Slice-of-Life Body Language: She {sol['idle_habit']}; when eating, she {sol['eating_habit']}; "
         f"physically right now, she {sol['fit_action']}.\n"
         f"- Playful Denial Habit (she doesn't realize or refuses to admit pastries are softening her figure): {spot['denial_quote']}\n"
-        f"- Warmth/Fondness toward {player_name}: {cstate['affection']}/100 | Flustered/Blushing Level: {cstate['flustered']}/100."
+        f"- Warmth/Fondness toward {player_name}: {char_state['affection']}/100 | Flustered/Blushing Level: {char_state['flustered']}/100."
     )
 
 
@@ -163,7 +169,7 @@ def _build_slice_of_life_system_prompt(
     present_names_str = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
 
     cast_notes = "\n\n".join(
-        _describe_stage_for_novelist(cid, char_states[cid], location_id, week)
+        _describe_stage_for_novelist(cid, char_states[cid], location_id, week, player_name=player_name)
         for cid in present_ids
     )
 

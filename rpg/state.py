@@ -239,4 +239,5 @@ def import_save_json(raw_json: str) -> Dict[str, Any]:
     sc = loaded.get("current_scene", {})
     if "full_narrative" not in sc:
         sc["full_narrative"] = f"{sc.get('intro', '')}\n\n{sc.get('interaction_hook', '')}".strip()
+    loaded["player_name"] = "Leo"
     return loaded

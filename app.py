@@ -128,15 +128,12 @@ with st.sidebar:
             )
 
     game = ensure_game_state(llm_config=llm_config)
-
-    new_name = st.text_input("Protagonist Name", value=game["player_name"], max_chars=28)
-    if new_name.strip() and new_name.strip() != game["player_name"]:
-        game["player_name"] = new_name.strip()
+    game["player_name"] = "Leo"
 
     st.markdown(
-        f"""
+        """
         <div class="protag-badge">
-        <b>{game['player_name']}</b> · Quietly Handsome & Unassuming<br/>
+        <b>Leo</b> · Quietly Handsome & Unassuming<br/>
         🐾 <b>Major:</b> Animals Are Cute Studies (<i>ETHO-204</i>)<br/>
         ☕ <b>Part-Time Job:</b> Barista & Baker at <i>The Gilded Finch</i><br/>
         💭 <b>Traits:</b> Very Airheaded · Introverted · 100% Oblivious
