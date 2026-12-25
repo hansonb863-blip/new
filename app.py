@@ -1,4 +1,4 @@
-"""Caldemere Café Chronicles — Streamlit Scenario RPG."""
+"""Caldemere Café Chronicles — Streamlit Scenario RPG powered by Claude Sonnet 5.6."""
 
 import random
 import pandas as pd
@@ -16,6 +16,13 @@ from rpg.data import (
 from rpg.metabolism import get_character_metrics, simulate_end_of_day_metabolism
 from rpg.appearance import describe_female_character
 from rpg.narrative import resolve_player_choice
+from rpg.llm import (
+    DEFAULT_CLAUDE_MODEL,
+    VALID_EFFORT_LEVELS,
+    resolve_api_config,
+    generate_scene_opening_with_claude,
+    generate_turn_outcome_with_claude,
+)
 from rpg.state import (
     ensure_game_state,
     create_new_game,
@@ -25,12 +32,11 @@ from rpg.state import (
 )
 
 st.set_page_config(
-    page_title="Caldemere Café Chronicles — Scenario RPG",
+    page_title="Caldemere Café Chronicles — Claude Sonnet 5.6 RPG",
     page_icon="🥐",
     layout="wide",
 )
 
-# Custom subtle editorial styling
 st.markdown(
     """
     <style>
@@ -62,14 +68,74 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-game = ensure_game_state()
-
 # ---------------------------------------------------------------------------
-# SIDEBAR: Protagonist Profile, Semester Clock, Save/Load, & Quick Sim
+# SIDEBAR: Claude Sonnet 5.6 Config, Protagonist Profile, Clock, Save/Load
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🥐 Caldemere Café RPG")
-    st.caption("An Oblivious Barista, Cute Animal Studies & Unintentional Autumn Curves")
+    st.caption("Main Narrative Model: **Claude Sonnet 5.6** (`claude-sonnet-5-6`)")
+
+    with st.expander("🤖 Claude Sonnet 5.6 Engine Settings", expanded=True):
+        api_key_input = st.text_input(
+            "Anthropic (or OpenRouter) API Key",
+            type="password",
+            placeholder="sk-ant-... (or set in Streamlit Secrets)",
+            help="Reads ANTHROPIC_API_KEY automatically from Streamlit Secrets / environment, or paste here.",
+        )
+        provider_choice = st.selectbox(
+            "API Endpoint",
+            options=["auto", "anthropic", "openrouter"],
+            format_func=lambda p: {
+                "auto": "Auto-Detect (claude-sonnet-5-6)",
+                "anthropic": "Anthropic Direct (claude-sonnet-5-6)",
+                "openrouter": "OpenRouter (anthropic/claude-sonnet-5.6)",
+            }[p],
+        )
+        effort_choice = st.select_slider(
+            "Adaptive Thinking Effort",
+            options=VALID_EFFORT_LEVELS,
+            value="medium",
+            help="Claude Sonnet 5.6 uses always-on adaptive thinking; 'medium' is the official default.",
+        )
+        llm_config = resolve_api_config(
+            sidebar_key=api_key_input,
+            sidebar_effort=effort_choice,
+            sidebar_provider=provider_choice,
+        )
+        if llm_config["enabled"]:
+            st.success(f"🟢 Live GM Active: `{llm_config['model_id']}` (effort: `{llm_config['effort']}`)")
+        else:
+            st.warning(
+                "🟡 Waiting for `ANTHROPIC_API_KEY` (using built-in procedural narrative fallback until key is entered)."
+            )
+
+    game = ensure_game_state(llm_config=llm_config)
+
+    if llm_config["enabled"] and game["current_scene"].get("generated_by") != llm_config["model_id"]:
+        if st.button("✨ Generate Current Scene with Claude Sonnet 5.6", use_container_width=True):
+            with st.spinner(f"Claude Sonnet 5.6 ({llm_config['model_id']}) is writing scene..."):
+                sc = game["current_scene"]
+                claude_text, err = generate_scene_opening_with_claude(
+                    config=llm_config,
+                    player_name=game["player_name"],
+                    location_id=game["location_id"],
+                    week=game["week"],
+                    day=game["day"],
+                    slot_name=SLOTS_PER_DAY[game["slot_idx"]],
+                    present_ids=sc["present_ids"],
+                    char_states=game["characters"],
+                    secrets_known=game["secrets_known"],
+                    animal_note=sc["animal_note"],
+                )
+                if claude_text:
+                    sc["interaction_hook"] = claude_text
+                    sc["generated_by"] = llm_config["model_id"]
+                    if game["story_log"]:
+                        game["story_log"][-1]["hook"] = claude_text
+                    game["last_llm_error"] = None
+                else:
+                    game["last_llm_error"] = err
+            st.rerun()
 
     new_name = st.text_input("Protagonist Name", value=game["player_name"], max_chars=28)
     if new_name.strip() and new_name.strip() != game["player_name"]:
@@ -118,8 +184,8 @@ with st.sidebar:
     st.divider()
     with st.expander("⏩ Quick-Simulate Routine Café Days"):
         st.caption(
-            "Want to observe accurate multi-day metabolic changes? Simulate 3 routine days where "
-            "girls visit The Gilded Finch based on their current café habit."
+            "Simulate 3 routine days where girls visit The Gilded Finch according to their café habit, "
+            "then open the next scene with Claude Sonnet 5.6."
         )
         if st.button("Simulate +3 Autumn Days", use_container_width=True):
             rng = random.Random(game["seed"] + game["turn_count"] * 101)
@@ -136,7 +202,8 @@ with st.sidebar:
                 if game["day"] > 7:
                     game["day"] = 1
                     game["week"] = min(SEMESTER_WEEKS, game["week"] + 1)
-            advance_to_next_slot(game, next_location_id="gilded_finch")
+            with st.spinner("Advancing calendar and generating scene with Claude Sonnet 5.6..."):
+                advance_to_next_slot(game, next_location_id="gilded_finch", llm_config=llm_config)
             game["daily_metabolism_notes"] = all_notes
             st.rerun()
 
@@ -156,10 +223,12 @@ with st.sidebar:
                 st.rerun()
 
         if st.button("🔄 Start Fresh Semester", use_container_width=True):
-            st.session_state["rpg_state"] = create_new_game(
-                player_name=game["player_name"],
-                seed=random.randint(1000, 99999),
-            )
+            with st.spinner("Starting new semester..."):
+                st.session_state["rpg_state"] = create_new_game(
+                    player_name=game["player_name"],
+                    seed=random.randint(1000, 99999),
+                    llm_config=llm_config,
+                )
             st.rerun()
 
 # ---------------------------------------------------------------------------
@@ -181,6 +250,9 @@ with tab_play:
     scene = game["current_scene"]
     present_ids = scene["present_ids"]
 
+    if game.get("last_llm_error"):
+        st.error(f"Claude Sonnet 5.6 API Note (used procedural fallback): {game['last_llm_error']}")
+
     if game["daily_metabolism_notes"]:
         for note in game["daily_metabolism_notes"]:
             st.warning(f"👗 **Wardrobe Denial Update:** {note}")
@@ -188,7 +260,9 @@ with tab_play:
     col_story, col_spotlights = st.columns([1.15, 1.0], gap="large")
 
     with col_story:
+        model_badge = scene.get("generated_by", f"{DEFAULT_CLAUDE_MODEL} (fallback mode — add API key for live GM)")
         st.subheader("📜 Current Campus Interaction")
+        st.caption(f"Narrative Engine: `{model_badge}`")
         st.markdown(scene["intro"])
         st.markdown(scene["interaction_hook"])
 
@@ -233,7 +307,7 @@ with tab_play:
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write your own oblivious action / dialogue:",
+                    "Or write your own oblivious action / dialogue for Claude Sonnet 5.6:",
                     placeholder="e.g., Innocently slide over a warm box of cream puffs while asking why her cardigan button popped...",
                 )
                 submitted = st.form_submit_button("Act / Speak")
@@ -243,7 +317,8 @@ with tab_play:
 
             if action_triggered:
                 rng = random.Random(game["seed"] + game["turn_count"] * 313)
-                outcome_text, updated_spots, fed_ids = resolve_player_choice(
+                # First apply deterministic metabolic, calorie, & state mechanics
+                procedural_outcome, updated_spots, fed_ids = resolve_player_choice(
                     choice_type=action_triggered,
                     player_name=game["player_name"],
                     location_id=game["location_id"],
@@ -259,6 +334,32 @@ with tab_play:
                 for fid in fed_ids:
                     if fid not in game["fed_at_cafe_today"]:
                         game["fed_at_cafe_today"].append(fid)
+
+                outcome_text = procedural_outcome
+                if llm_config["enabled"]:
+                    recent_hist = [
+                        f"{e['header']}\n{e['hook']}\n{e['outcome'] or ''}"
+                        for e in game["story_log"][-2:]
+                    ]
+                    with st.spinner(f"Claude Sonnet 5.6 (`{llm_config['model_id']}`) is narrating outcome..."):
+                        claude_outcome, err = generate_turn_outcome_with_claude(
+                            config=llm_config,
+                            player_name=game["player_name"],
+                            location_id=game["location_id"],
+                            week=game["week"],
+                            day=game["day"],
+                            slot_name=SLOTS_PER_DAY[game["slot_idx"]],
+                            present_ids=present_ids,
+                            char_states=game["characters"],
+                            secrets_known=game["secrets_known"],
+                            action_summary=procedural_outcome,
+                            recent_history=recent_hist,
+                        )
+                        if claude_outcome:
+                            outcome_text = claude_outcome
+                            game["last_llm_error"] = None
+                        else:
+                            game["last_llm_error"] = err
 
                 game["last_outcome_text"] = outcome_text
                 game["current_scene"]["spotlights"] = updated_spots
@@ -287,23 +388,38 @@ with tab_play:
                 f"Where will you be for **{next_slot_label}**?",
                 options=loc_keys,
                 index=loc_keys.index(default_loc),
-                format_func=lambda lid: f"{LOCATIONS[lid]['name']}" + (" ☕ [Your Shift — High Pastry Traffic]" if LOCATIONS[lid]["is_cafe"] else ""),
+                format_func=lambda lid: f"{LOCATIONS[lid]['name']}"
+                + (" ☕ [Your Shift — High Pastry Traffic]" if LOCATIONS[lid]["is_cafe"] else ""),
             )
 
             girl_opts = ["auto"] + list(CHARACTERS.keys())
             pref_girl = st.selectbox(
                 "Focus encounter on a particular girl (optional):",
                 options=girl_opts,
-                format_func=lambda gid: "🎲 Natural Campus Schedule (1–3 Girls)" if gid == "auto" else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
+                format_func=lambda gid: "🎲 Natural Campus Schedule (1–3 Girls)"
+                if gid == "auto"
+                else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
             )
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
-                advance_to_next_slot(game, next_location_id=next_loc, preferred_girl=pref_girl)
+                with st.spinner(
+                    f"Simulating metabolism & writing next scene with {llm_config['model_id']}..."
+                    if llm_config["enabled"]
+                    else "Advancing to next time slot..."
+                ):
+                    advance_to_next_slot(
+                        game,
+                        next_location_id=next_loc,
+                        preferred_girl=pref_girl,
+                        llm_config=llm_config,
+                    )
                 st.rerun()
 
     with col_spotlights:
         st.subheader("👗 Appearance & Wardrobe Fit of All Present Girls")
-        st.caption("Updated dynamically every interaction from anthropometric measurements, BMR/TDEE balance, and immediate meal fullness.")
+        st.caption(
+            "Updated dynamically every interaction from anthropometric measurements, BMR/TDEE balance, and immediate meal fullness."
+        )
 
         for spot in scene["spotlights"]:
             m = spot["metrics"]
@@ -335,7 +451,9 @@ with tab_play:
 # ===========================================================================
 with tab_dossiers:
     st.subheader("👩‍🎓 Caldemere Female Cast — Live Appearance, Denial & Café Habits")
-    st.caption("All 8 female characters lead independent campus lives; only those who linger around your café counter steadily rack up caloric surpluses.")
+    st.caption(
+        "All 8 female characters lead independent campus lives; only those who linger around your café counter steadily rack up caloric surpluses."
+    )
 
     for cid, spec in CHARACTERS.items():
         cstate = game["characters"][cid]
@@ -378,7 +496,6 @@ with tab_mechanics:
     factor = 1.0 if "kg" in unit_choice else 2.20462
     unit_str = "kg" if factor == 1.0 else "lbs"
 
-    # Build time-series DataFrame
     history_rows = []
     for cid, cstate in game["characters"].items():
         cname = CHARACTERS[cid]["name"]
@@ -405,7 +522,6 @@ with tab_mechanics:
     )
     st.altair_chart(chart, use_container_width=True)
 
-    # Summary physiology table
     rows = []
     for cid, spec in CHARACTERS.items():
         cstate = game["characters"][cid]

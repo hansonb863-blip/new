@@ -1,8 +1,8 @@
-"""Streamlit session state management, time advancement, and JSON save/load."""
+"""Streamlit session state management, Claude Sonnet 5.6 hooks, time advancement, and JSON save/load."""
 
 import json
 import random
-from typing import Dict, Any, List
+from typing import Dict, Any, Optional
 import streamlit as st
 
 from rpg.data import (
@@ -14,15 +14,19 @@ from rpg.data import (
 )
 from rpg.metabolism import init_character_state, simulate_end_of_day_metabolism
 from rpg.narrative import select_present_girls, build_scene_opening
+from rpg.llm import generate_scene_opening_with_claude
 
 
-def create_new_game(player_name: str = "Leo", seed: int = 2026) -> Dict[str, Any]:
-    """Creates a clean initial RPG game state."""
+def create_new_game(
+    player_name: str = "Leo",
+    seed: int = 2026,
+    llm_config: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Creates a clean initial RPG game state, using Claude Sonnet 5.6 when API key is present."""
     rng = random.Random(seed)
     char_states = {cid: init_character_state(cid) for cid in CHARACTERS}
     secrets_known = {"bet": False, "heartbreaker": False, "lantern_dice": False}
 
-    # Start on Week 1, Day 1, Afternoon Café Shift at The Gilded Finch!
     week = 1
     day = 1
     slot_idx = 1  # Afternoon Café Shift
@@ -41,6 +45,26 @@ def create_new_game(player_name: str = "Leo", seed: int = 2026) -> Dict[str, Any
         rng=rng,
     )
 
+    llm_error = None
+    if llm_config and llm_config.get("enabled"):
+        claude_text, err = generate_scene_opening_with_claude(
+            config=llm_config,
+            player_name=player_name,
+            location_id=location_id,
+            week=week,
+            day=day,
+            slot_name=SLOTS_PER_DAY[slot_idx],
+            present_ids=present_ids,
+            char_states=char_states,
+            secrets_known=secrets_known,
+            animal_note=current_scene["animal_note"],
+        )
+        if claude_text:
+            current_scene["interaction_hook"] = claude_text
+            current_scene["generated_by"] = llm_config["model_id"]
+        else:
+            llm_error = err
+
     return {
         "player_name": player_name,
         "seed": seed,
@@ -55,6 +79,7 @@ def create_new_game(player_name: str = "Leo", seed: int = 2026) -> Dict[str, Any
         "current_scene": current_scene,
         "awaiting_next_slot": False,
         "last_outcome_text": "",
+        "last_llm_error": llm_error,
         "daily_metabolism_notes": [],
         "story_log": [
             {
@@ -69,10 +94,10 @@ def create_new_game(player_name: str = "Leo", seed: int = 2026) -> Dict[str, Any
     }
 
 
-def ensure_game_state() -> Dict[str, Any]:
+def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Initializes st.session_state['rpg_state'] if absent."""
     if "rpg_state" not in st.session_state:
-        st.session_state["rpg_state"] = create_new_game()
+        st.session_state["rpg_state"] = create_new_game(llm_config=llm_config)
     return st.session_state["rpg_state"]
 
 
@@ -80,19 +105,19 @@ def advance_to_next_slot(
     game: Dict[str, Any],
     next_location_id: str,
     preferred_girl: str = "auto",
+    llm_config: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """Advances time by one slot, runs accurate end-of-day metabolism on night transitions, and opens next scene."""
+    """Advances time by one slot, runs end-of-day metabolism on night transitions, and calls Claude Sonnet 5.6."""
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
 
-    # Clear immediate stomach fullness between slots (digested into daily balance)
     for cstate in game["characters"].values():
         cstate["current_meal_kcal"] = max(0.0, cstate["current_meal_kcal"] * 0.35)
 
     game["slot_idx"] += 1
     game["daily_metabolism_notes"] = []
+    game["last_llm_error"] = None
 
     if game["slot_idx"] >= len(SLOTS_PER_DAY):
-        # End of Day -> Run physiological energy balance across all 8 girls!
         notes = simulate_end_of_day_metabolism(
             all_char_states=game["characters"],
             week=game["week"],
@@ -107,7 +132,6 @@ def advance_to_next_slot(
             game["day"] = 1
             game["week"] = min(SEMESTER_WEEKS, game["week"] + 1)
 
-    # Default Afternoon slot to The Gilded Finch unless player specifically picked elsewhere
     game["location_id"] = next_location_id
     game["turn_count"] += 1
     game["awaiting_next_slot"] = False
@@ -133,10 +157,34 @@ def advance_to_next_slot(
         secrets_known=game["secrets_known"],
         rng=rng,
     )
+
+    if llm_config and llm_config.get("enabled"):
+        claude_text, err = generate_scene_opening_with_claude(
+            config=llm_config,
+            player_name=game["player_name"],
+            location_id=game["location_id"],
+            week=game["week"],
+            day=game["day"],
+            slot_name=SLOTS_PER_DAY[game["slot_idx"]],
+            present_ids=present_ids,
+            char_states=game["characters"],
+            secrets_known=game["secrets_known"],
+            animal_note=scene["animal_note"],
+        )
+        if claude_text:
+            scene["interaction_hook"] = claude_text
+            scene["generated_by"] = llm_config["model_id"]
+        else:
+            game["last_llm_error"] = err
+
     game["current_scene"] = scene
 
     milestone = SEMESTER_MILESTONES.get(game["week"])
-    milestone_prefix = f"📌 **{milestone['title']}** — *{milestone['summary']}*\n\n" if (milestone and game["day"] == 1 and game["slot_idx"] == 0) else ""
+    milestone_prefix = (
+        f"📌 **{milestone['title']}** — *{milestone['summary']}*\n\n"
+        if (milestone and game["day"] == 1 and game["slot_idx"] == 0)
+        else ""
+    )
 
     game["story_log"].append(
         {
