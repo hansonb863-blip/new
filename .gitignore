@@ -9,8 +9,9 @@ venv/
 ENV/
 env/
 
-# Streamlit secrets
+# Streamlit & local environment secrets
 .streamlit/secrets.toml
+.env
 
 # Local saves & OS files
 saves/

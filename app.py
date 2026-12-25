@@ -1,4 +1,4 @@
-"""Caldemere Café Chronicles — Streamlit Scenario RPG powered by Claude Sonnet 5.6."""
+"""Caldemere Café Chronicles — Slice-of-Life Streamlit Scenario RPG powered by Claude Sonnet 5.6."""
 
 import random
 import pandas as pd
@@ -29,10 +29,11 @@ from rpg.state import (
     advance_to_next_slot,
     export_save_json,
     import_save_json,
+    _recent_story_snippets,
 )
 
 st.set_page_config(
-    page_title="Caldemere Café Chronicles — Claude Sonnet 5.6 RPG",
+    page_title="Caldemere Café Chronicles — Claude Sonnet 5.6 Slice-of-Life RPG",
     page_icon="🥐",
     layout="wide",
 )
@@ -68,20 +69,28 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+# Persist API settings reliably across Streamlit button reruns
+st.session_state.setdefault("saved_api_key", "")
+st.session_state.setdefault("saved_model_override", "")
+
 # ---------------------------------------------------------------------------
 # SIDEBAR: Claude Sonnet 5.6 Config, Protagonist Profile, Clock, Save/Load
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🥐 Caldemere Café RPG")
-    st.caption("Main Narrative Model: **Claude Sonnet 5.6** (`claude-sonnet-5-6`)")
+    st.caption("Slice-of-Life GM: **Claude Sonnet 5.6** (`claude-sonnet-5-6`)")
 
     with st.expander("🤖 Claude Sonnet 5.6 Engine Settings", expanded=True):
         api_key_input = st.text_input(
             "Anthropic (or OpenRouter) API Key",
+            value=st.session_state["saved_api_key"],
             type="password",
-            placeholder="sk-ant-... (or set in Streamlit Secrets)",
-            help="Reads ANTHROPIC_API_KEY automatically from Streamlit Secrets / environment, or paste here.",
+            placeholder="sk-ant-... (or set in .env / Streamlit Secrets)",
+            help="Automatically checks Streamlit Secrets, environment variables, and local .env, or paste here.",
         )
+        if api_key_input != st.session_state["saved_api_key"]:
+            st.session_state["saved_api_key"] = api_key_input
+
         provider_choice = st.selectbox(
             "API Endpoint",
             options=["auto", "anthropic", "openrouter"],
@@ -95,47 +104,30 @@ with st.sidebar:
             "Adaptive Thinking Effort",
             options=VALID_EFFORT_LEVELS,
             value="medium",
-            help="Claude Sonnet 5.6 uses always-on adaptive thinking; 'medium' is the official default.",
+            help="Claude Sonnet 5.6 runs always-on adaptive thinking; 'medium' is the official default.",
         )
+        model_override = st.text_input(
+            "Model ID Override (optional)",
+            value=st.session_state["saved_model_override"],
+            placeholder="Leave blank for claude-sonnet-5-6",
+        )
+        if model_override != st.session_state["saved_model_override"]:
+            st.session_state["saved_model_override"] = model_override
+
         llm_config = resolve_api_config(
-            sidebar_key=api_key_input,
+            sidebar_key=st.session_state["saved_api_key"],
             sidebar_effort=effort_choice,
             sidebar_provider=provider_choice,
+            custom_model_override=st.session_state["saved_model_override"],
         )
         if llm_config["enabled"]:
             st.success(f"🟢 Live GM Active: `{llm_config['model_id']}` (effort: `{llm_config['effort']}`)")
         else:
             st.warning(
-                "🟡 Waiting for `ANTHROPIC_API_KEY` (using built-in procedural narrative fallback until key is entered)."
+                "🟡 No API key entered yet — running built-in slice-of-life engine until key is added."
             )
 
     game = ensure_game_state(llm_config=llm_config)
-
-    if llm_config["enabled"] and game["current_scene"].get("generated_by") != llm_config["model_id"]:
-        if st.button("✨ Generate Current Scene with Claude Sonnet 5.6", use_container_width=True):
-            with st.spinner(f"Claude Sonnet 5.6 ({llm_config['model_id']}) is writing scene..."):
-                sc = game["current_scene"]
-                claude_text, err = generate_scene_opening_with_claude(
-                    config=llm_config,
-                    player_name=game["player_name"],
-                    location_id=game["location_id"],
-                    week=game["week"],
-                    day=game["day"],
-                    slot_name=SLOTS_PER_DAY[game["slot_idx"]],
-                    present_ids=sc["present_ids"],
-                    char_states=game["characters"],
-                    secrets_known=game["secrets_known"],
-                    animal_note=sc["animal_note"],
-                )
-                if claude_text:
-                    sc["interaction_hook"] = claude_text
-                    sc["generated_by"] = llm_config["model_id"]
-                    if game["story_log"]:
-                        game["story_log"][-1]["hook"] = claude_text
-                    game["last_llm_error"] = None
-                else:
-                    game["last_llm_error"] = err
-            st.rerun()
 
     new_name = st.text_input("Protagonist Name", value=game["player_name"], max_chars=28)
     if new_name.strip() and new_name.strip() != game["player_name"]:
@@ -185,7 +177,7 @@ with st.sidebar:
     with st.expander("⏩ Quick-Simulate Routine Café Days"):
         st.caption(
             "Simulate 3 routine days where girls visit The Gilded Finch according to their café habit, "
-            "then open the next scene with Claude Sonnet 5.6."
+            "then open the next slice-of-life scene with Claude Sonnet 5.6."
         )
         if st.button("Simulate +3 Autumn Days", use_container_width=True):
             rng = random.Random(game["seed"] + game["turn_count"] * 101)
@@ -202,7 +194,7 @@ with st.sidebar:
                 if game["day"] > 7:
                     game["day"] = 1
                     game["week"] = min(SEMESTER_WEEKS, game["week"] + 1)
-            with st.spinner("Advancing calendar and generating scene with Claude Sonnet 5.6..."):
+            with st.spinner("Advancing calendar and writing slice-of-life scene..."):
                 advance_to_next_slot(game, next_location_id="gilded_finch", llm_config=llm_config)
             game["daily_metabolism_notes"] = all_notes
             st.rerun()
@@ -236,7 +228,7 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 tab_play, tab_dossiers, tab_mechanics, tab_log = st.tabs(
     [
-        "☕ Play Scenario RPG",
+        "☕ Play Slice-of-Life RPG",
         "👩‍🎓 All 8 Female Student Dossiers",
         "⚖️ Weight-Gain & Metabolic Mechanics",
         "📖 Story Chronicle",
@@ -244,27 +236,59 @@ tab_play, tab_dossiers, tab_mechanics, tab_log = st.tabs(
 )
 
 # ===========================================================================
-# TAB 1: PLAY SCENARIO RPG
+# TAB 1: PLAY SLICE-OF-LIFE RPG
 # ===========================================================================
 with tab_play:
     scene = game["current_scene"]
     present_ids = scene["present_ids"]
 
     if game.get("last_llm_error"):
-        st.error(f"Claude Sonnet 5.6 API Note (used procedural fallback): {game['last_llm_error']}")
+        st.error(f"Claude Sonnet 5.6 API Note (used built-in slice-of-life fallback): {game['last_llm_error']}")
 
     if game["daily_metabolism_notes"]:
         for note in game["daily_metabolism_notes"]:
             st.warning(f"👗 **Wardrobe Denial Update:** {note}")
 
-    col_story, col_spotlights = st.columns([1.15, 1.0], gap="large")
+    col_story, col_spotlights = st.columns([1.18, 1.0], gap="large")
 
     with col_story:
-        model_badge = scene.get("generated_by", f"{DEFAULT_CLAUDE_MODEL} (fallback mode — add API key for live GM)")
-        st.subheader("📜 Current Campus Interaction")
-        st.caption(f"Narrative Engine: `{model_badge}`")
-        st.markdown(scene["intro"])
-        st.markdown(scene["interaction_hook"])
+        hdr_col, regen_col = st.columns([0.68, 0.32])
+        with hdr_col:
+            st.subheader(f"📜 Week {game['week']}, Day {game['day']} — {SLOTS_PER_DAY[game['slot_idx']]}")
+            model_badge = scene.get(
+                "generated_by",
+                f"Built-in Slice-of-Life Engine (connect API key for live {DEFAULT_CLAUDE_MODEL})",
+            )
+            st.caption(f"📍 **{LOCATIONS[game['location_id']]['name']}** · Narrative: `{model_badge}`")
+        with regen_col:
+            if llm_config["enabled"] and not game["awaiting_next_slot"]:
+                if st.button("✨ Rewrite Scene (Sonnet 5.6)", use_container_width=True):
+                    with st.spinner(f"Claude Sonnet 5.6 (`{llm_config['model_id']}`) is rewriting scene..."):
+                        prior_hist = _recent_story_snippets(game["story_log"][:-1])
+                        claude_text, err = generate_scene_opening_with_claude(
+                            config=llm_config,
+                            player_name=game["player_name"],
+                            location_id=game["location_id"],
+                            week=game["week"],
+                            day=game["day"],
+                            slot_name=SLOTS_PER_DAY[game["slot_idx"]],
+                            present_ids=present_ids,
+                            char_states=game["characters"],
+                            secrets_known=game["secrets_known"],
+                            animal_note=scene["animal_note"],
+                            recent_history=prior_hist,
+                        )
+                        if claude_text:
+                            scene["full_narrative"] = claude_text
+                            scene["generated_by"] = llm_config["model_id"]
+                            if game["story_log"]:
+                                game["story_log"][-1]["scene_text"] = claude_text
+                            game["last_llm_error"] = None
+                        else:
+                            game["last_llm_error"] = err
+                    st.rerun()
+
+        st.markdown(scene["full_narrative"])
 
         animal = scene["animal_note"]
         st.caption(
@@ -273,7 +297,7 @@ with tab_play:
 
         if not game["awaiting_next_slot"]:
             st.divider()
-            st.markdown("#### 🧁 Café Counter & Oblivious Interaction Options")
+            st.markdown("#### 🧁 Café Counter & Oblivious Slice-of-Life Actions")
 
             menu_options = {
                 m["id"]: f"{m['name']} ({m['kcal']} kcal | {m['carbs_g']}g C / {m['fat_g']}g F)"
@@ -307,8 +331,8 @@ with tab_play:
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write your own oblivious action / dialogue for Claude Sonnet 5.6:",
-                    placeholder="e.g., Innocently slide over a warm box of cream puffs while asking why her cardigan button popped...",
+                    "Or write your own oblivious slice-of-life action / dialogue:",
+                    placeholder="e.g., Set a warm plate of mascarpone tarts beside their notebooks while innocently asking if the café booth got narrower...",
                 )
                 submitted = st.form_submit_button("Act / Speak")
                 if submitted and typed_action.strip():
@@ -317,8 +341,7 @@ with tab_play:
 
             if action_triggered:
                 rng = random.Random(game["seed"] + game["turn_count"] * 313)
-                # First apply deterministic metabolic, calorie, & state mechanics
-                procedural_outcome, updated_spots, fed_ids = resolve_player_choice(
+                procedural_outcome, action_ledger, updated_spots, fed_ids = resolve_player_choice(
                     choice_type=action_triggered,
                     player_name=game["player_name"],
                     location_id=game["location_id"],
@@ -336,12 +359,13 @@ with tab_play:
                         game["fed_at_cafe_today"].append(fid)
 
                 outcome_text = procedural_outcome
+                outcome_model = "Built-in Slice-of-Life Engine"
+
                 if llm_config["enabled"]:
-                    recent_hist = [
-                        f"{e['header']}\n{e['hook']}\n{e['outcome'] or ''}"
-                        for e in game["story_log"][-2:]
-                    ]
-                    with st.spinner(f"Claude Sonnet 5.6 (`{llm_config['model_id']}`) is narrating outcome..."):
+                    prior_hist = _recent_story_snippets(game["story_log"][:-1])
+                    with st.spinner(
+                        f"Claude Sonnet 5.6 (`{llm_config['model_id']}`) is writing slice-of-life continuation..."
+                    ):
                         claude_outcome, err = generate_turn_outcome_with_claude(
                             config=llm_config,
                             player_name=game["player_name"],
@@ -352,16 +376,20 @@ with tab_play:
                             present_ids=present_ids,
                             char_states=game["characters"],
                             secrets_known=game["secrets_known"],
-                            action_summary=procedural_outcome,
-                            recent_history=recent_hist,
+                            opening_scene_text=scene["full_narrative"],
+                            action_ledger=action_ledger,
+                            recent_history=prior_hist,
                         )
                         if claude_outcome:
                             outcome_text = claude_outcome
+                            outcome_model = llm_config["model_id"]
                             game["last_llm_error"] = None
                         else:
                             game["last_llm_error"] = err
 
                 game["last_outcome_text"] = outcome_text
+                game["last_action_ledger"] = action_ledger
+                game["last_outcome_generated_by"] = outcome_model
                 game["current_scene"]["spotlights"] = updated_spots
                 game["awaiting_next_slot"] = True
                 if game["story_log"]:
@@ -371,7 +399,40 @@ with tab_play:
 
         else:
             st.divider()
-            st.markdown("#### 💬 Interaction Outcome")
+            out_hdr, out_regen = st.columns([0.68, 0.32])
+            with out_hdr:
+                st.markdown("#### 💬 Slice-of-Life Scene Continuation")
+                if game.get("last_outcome_generated_by"):
+                    st.caption(f"Narrated by: `{game['last_outcome_generated_by']}`")
+            with out_regen:
+                if llm_config["enabled"] and game.get("last_action_ledger"):
+                    if st.button("🔄 Rewrite Outcome (Sonnet 5.6)", use_container_width=True):
+                        prior_hist = _recent_story_snippets(game["story_log"][:-1])
+                        with st.spinner(f"Claude Sonnet 5.6 (`{llm_config['model_id']}`) is rewriting outcome..."):
+                            claude_outcome, err = generate_turn_outcome_with_claude(
+                                config=llm_config,
+                                player_name=game["player_name"],
+                                location_id=game["location_id"],
+                                week=game["week"],
+                                day=game["day"],
+                                slot_name=SLOTS_PER_DAY[game["slot_idx"]],
+                                present_ids=present_ids,
+                                char_states=game["characters"],
+                                secrets_known=game["secrets_known"],
+                                opening_scene_text=scene["full_narrative"],
+                                action_ledger=game["last_action_ledger"],
+                                recent_history=prior_hist,
+                            )
+                            if claude_outcome:
+                                game["last_outcome_text"] = claude_outcome
+                                game["last_outcome_generated_by"] = llm_config["model_id"]
+                                if game["story_log"]:
+                                    game["story_log"][-1]["outcome"] = claude_outcome
+                                game["last_llm_error"] = None
+                            else:
+                                game["last_llm_error"] = err
+                        st.rerun()
+
             st.markdown(game["last_outcome_text"])
 
             st.divider()
@@ -403,7 +464,7 @@ with tab_play:
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
                 with st.spinner(
-                    f"Simulating metabolism & writing next scene with {llm_config['model_id']}..."
+                    f"Simulating metabolism & writing next slice-of-life scene with {llm_config['model_id']}..."
                     if llm_config["enabled"]
                     else "Advancing to next time slot..."
                 ):
@@ -416,9 +477,9 @@ with tab_play:
                 st.rerun()
 
     with col_spotlights:
-        st.subheader("👗 Appearance & Wardrobe Fit of All Present Girls")
+        st.subheader("👗 Live Appearance, Actions & Fit of Present Girls")
         st.caption(
-            "Updated dynamically every interaction from anthropometric measurements, BMR/TDEE balance, and immediate meal fullness."
+            "Every girl present in the scene is tracked down to exact measurements, clothing tension, slice-of-life mannerisms, and denial stage."
         )
 
         for spot in scene["spotlights"]:
@@ -450,7 +511,7 @@ with tab_play:
 # TAB 2: ALL 8 FEMALE STUDENT DOSSIERS
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — Live Appearance, Denial & Café Habits")
+    st.subheader("👩‍🎓 Caldemere Female Cast — Live Appearance, Actions, Denial & Café Habits")
     st.caption(
         "All 8 female characters lead independent campus lives; only those who linger around your café counter steadily rack up caloric surpluses."
     )
@@ -462,7 +523,7 @@ with tab_dossiers:
 
         with st.expander(
             f"{spec['emoji']} {spec['name']} ({spec['major']}) — {m['total_weight_kg']:.1f} kg ({'+' if m['gained_kg']>=0 else ''}{m['gained_kg']:.1f} kg) · {m['fit_status']}",
-            expanded=(cid in ("delphine", "nessa", "ione")),
+            expanded=(cid in ("delphine", "nessa", "elowen")),
         ):
             mc1, mc2, mc3, mc4, mc5 = st.columns(5)
             mc1.metric("Current Weight", f"{m['total_weight_kg']:.1f} kg", f"{m['gained_kg']:+.2f} kg ({m['gained_lbs']:+.1f} lbs)")
@@ -553,8 +614,10 @@ with tab_log:
     for entry in reversed(game["story_log"]):
         with st.container(border=True):
             st.markdown(f"### Turn {entry['turn']} — {entry['header']}")
-            st.markdown(entry["intro"])
-            st.markdown(entry["hook"])
-            if entry["outcome"]:
+            scene_body = entry.get("scene_text") or (
+                f"{entry.get('intro', '')}\n\n{entry.get('hook', '')}".strip()
+            )
+            st.markdown(scene_body)
+            if entry.get("outcome"):
                 st.divider()
                 st.markdown(entry["outcome"])
