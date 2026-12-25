@@ -19,6 +19,7 @@ from rpg.data import (
     CHARACTERS,
     LOCATIONS,
     SLOTS_PER_DAY,
+    INTRADAY_SLOT_HOURS,
     DAYS_PER_WEEK,
     SEMESTER_WEEKS,
     SEMESTER_MILESTONES,
@@ -374,6 +375,8 @@ def advance_to_next_slot(
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
     mem = ensure_leo_speech_memory(game)
 
+    prev_slot_idx = game["slot_idx"]
+    hrs_elapsed = INTRADAY_SLOT_HOURS.get(prev_slot_idx, 4.5)
     game["slot_idx"] += 1
     game["daily_metabolism_notes"] = []
     game["last_llm_error"] = None
@@ -396,7 +399,7 @@ def advance_to_next_slot(
             game["week"] = min(SEMESTER_WEEKS, game["week"] + 1)
     else:
         for cstate in game["characters"].values():
-            decay_intraday_bloat(cstate, overnight=False)
+            decay_intraday_bloat(cstate, overnight=False, hours_elapsed=hrs_elapsed)
 
     game["location_id"] = next_location_id
     game["turn_count"] += 1

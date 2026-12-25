@@ -8,6 +8,8 @@ AUTUMN_BET_DEADLINE_WEEK = 14
 THANKSGIVING_WEEK = 11       # Late-November 4-day Thanksgiving Break & Autumn Harvest Feast (Week 11, Days 4-7)
 DAYS_PER_WEEK = 7
 SLOTS_PER_DAY = ["Morning Lecture", "Afternoon Café Shift", "Evening Campus & Town"]
+# Elapsed hours between intraday slots: Morning (9:30 AM) -> Afternoon (2:00 PM) = 4.5h; Afternoon -> Evening (6:30 PM) = 4.5h; Overnight = 11.0h
+INTRADAY_SLOT_HOURS = {0: 4.5, 1: 4.5, 2: 11.0}
 
 # All 8 female characters from Caldemere University (all male NPCs excluded per scenario design).
 CHARACTERS: Dict[str, Dict[str, Any]] = {
@@ -38,6 +40,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.375,
         "consumption_rate": 1.14,
         "satiety_displacement": 0.19,
+        "hourly_stomach_digestion_rate": 0.160,  # 16.0%/hr — poised stationary posture + high-butterfat mascarpone/breve slows gastric emptying
+        "hourly_water_clearance_rate": 0.130,    # 13.0%/hr water bloat clearance
+        "digestion_label": "Pampered Rich-Cream Digestion",
         "thanksgiving_feast_kcal": 4350,
         "non_cafe_balance_kcal": 15,
         "measurements_base_cm": {"bust": 92.0, "waist": 63.5, "hips": 95.0, "thigh": 55.5},
@@ -85,6 +90,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.36,
         "consumption_rate": 1.15,
         "satiety_displacement": 0.20,
+        "hourly_stomach_digestion_rate": 0.155,  # 15.5%/hr — relaxed booth lounger grazing unhurriedly over hours
+        "hourly_water_clearance_rate": 0.125,
+        "digestion_label": "Relaxed Booth-Lounger Digestion",
         "thanksgiving_feast_kcal": 4450,
         "non_cafe_balance_kcal": 20,
         "measurements_base_cm": {"bust": 90.0, "waist": 66.0, "hips": 94.5, "thigh": 56.0},
@@ -127,6 +135,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.62,
         "consumption_rate": 1.36,
         "satiety_displacement": 0.18,
+        "hourly_stomach_digestion_rate": 0.250,  # 25.0%/hr — fastest in cast! Active kinesiology movement & muscle GLUT4 uptake clear bloat fast
+        "hourly_water_clearance_rate": 0.200,
+        "digestion_label": "Rapid Athletic Digestion",
         "thanksgiving_feast_kcal": 5250,
         "non_cafe_balance_kcal": -35,
         "measurements_base_cm": {"bust": 89.5, "waist": 65.0, "hips": 94.0, "thigh": 57.0},
@@ -168,6 +179,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.30,
         "consumption_rate": 0.94,
         "satiety_displacement": 0.23,
+        "hourly_stomach_digestion_rate": 0.135,  # 13.5%/hr — feline stillness + ultra-dense dark ganache fat slows pyloric emptying
+        "hourly_water_clearance_rate": 0.110,
+        "digestion_label": "Slow Feline-Stillness Digestion",
         "thanksgiving_feast_kcal": 3650,
         "non_cafe_balance_kcal": 10,
         "measurements_base_cm": {"bust": 84.5, "waist": 61.0, "hips": 89.5, "thigh": 51.5},
@@ -209,6 +223,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.39,
         "consumption_rate": 1.26,
         "satiety_displacement": 0.16,
+        "hourly_stomach_digestion_rate": 0.200,  # 20.0%/hr — bouncy energy & quick-digesting sweet carbs
+        "hourly_water_clearance_rate": 0.160,
+        "digestion_label": "Bouncy Sweet-Carb Digestion",
         "thanksgiving_feast_kcal": 4650,
         "non_cafe_balance_kcal": 25,
         "measurements_base_cm": {"bust": 88.5, "waist": 63.0, "hips": 92.0, "thigh": 54.5},
@@ -250,6 +267,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.33,
         "consumption_rate": 0.98,
         "satiety_displacement": 0.25,
+        "hourly_stomach_digestion_rate": 0.180,  # 18.0%/hr — upright aristocratic posture & methodical chewing
+        "hourly_water_clearance_rate": 0.145,
+        "digestion_label": "Steady Methodical Digestion",
         "thanksgiving_feast_kcal": 3850,
         "non_cafe_balance_kcal": -10,
         "measurements_base_cm": {"bust": 88.0, "waist": 62.0, "hips": 92.5, "thigh": 53.5},
@@ -291,6 +311,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.29,
         "consumption_rate": 1.22,
         "satiety_displacement": 0.15,
+        "hourly_stomach_digestion_rate": 0.125,  # 12.5%/hr — slowest in cast! Curled motionless for hours over star charts; bloat lingers all evening
+        "hourly_water_clearance_rate": 0.105,
+        "digestion_label": "Sleepy Stargazer Digestion",
         "thanksgiving_feast_kcal": 4550,
         "non_cafe_balance_kcal": 15,
         "measurements_base_cm": {"bust": 86.5, "waist": 64.0, "hips": 91.0, "thigh": 54.0},
@@ -332,6 +355,9 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.46,
         "consumption_rate": 1.18,
         "satiety_displacement": 0.21,
+        "hourly_stomach_digestion_rate": 0.220,  # 22.0%/hr — briskly power-walking across campus venues with clipboard
+        "hourly_water_clearance_rate": 0.175,
+        "digestion_label": "Brisk On-Her-Feet Digestion",
         "thanksgiving_feast_kcal": 4400,
         "non_cafe_balance_kcal": 5,
         "measurements_base_cm": {"bust": 90.5, "waist": 65.5, "hips": 95.5, "thigh": 56.5},

@@ -785,7 +785,8 @@ with tab_play:
                         <b>True Permanent Weight:</b> {m['true_weight_kg']:.1f} kg ({m['true_weight_lbs']:.1f} lbs | {true_sign}{m['true_gain_kg']:.2f} kg real tissue) ·
                         <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}%)<br/>
                         <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
-                        <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg{digestion_line}<br/>
+                        <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg<br/>
+                        <b>Intraday Digestion:</b> {m['hourly_stomach_rate_pct']:.1f}%/hr (<i>{m['digestion_label']}</i> · clears ~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h){digestion_line}<br/>
                         <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm<br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
@@ -824,10 +825,13 @@ with tab_dossiers:
             mc2.metric("Temporary Bloat", f"+{m['total_bloat_kg']:.2f} kg", f"+{m['bloat_waist_cm']:.1f} cm waist | Scale {m['total_weight_kg']:.1f} kg")
             mc3.metric("True Body Fat %", f"{m['body_fat_pct']:.1f}%", f"{m['delta_bf_pct']:+.1f}% (Start {m['base_bf_pct']:.1f}%)")
             mc4.metric("Resting vs Live Waist", f"{m['resting_waist_cm']:.0f} → {m['waist_cm']:.0f} cm", f"{m['bust_cm']:.0f}B / {m['hips_cm']:.0f}H cm")
-            mc5.metric("Metabolism / Appetite", f"{m['metabolic_factor']:.2f}x / {m['consumption_rate']:.2f}x", f"{m['tdee']} kcal TDEE")
-            mc6.metric("Resting → Live Fit", m["fit_status"], f"Empty stomach: {m['resting_fit_status']}")
+            mc5.metric("Hourly Digestion", f"{m['hourly_stomach_rate_pct']:.1f}%/hr", f"~{m['slot_digestion_pct']:.0f}%/slot · t½ {m['gastric_half_life_hrs']:.1f}h")
+            mc6.metric("Metabolism / Appetite", f"{m['metabolic_factor']:.2f}x / {m['consumption_rate']:.2f}x", f"{m['tdee']} kcal TDEE")
 
-            st.markdown(f"**Status:** `{m['bloat_vs_gain_badge']}` · **Lore:** {spec['bio']}")
+            st.markdown(
+                f"**Status:** `{m['bloat_vs_gain_badge']}` · **Digestion Profile:** *{m['digestion_label']}* "
+                f"(Empty-stomach fit: `{m['resting_fit_status']}` → Live fit: `{m['fit_status']}`) · **Lore:** {spec['bio']}"
+            )
             st.markdown(spot["full_description"])
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Current Denial Excuse:</b> {spot["denial_quote"]}</div>',
@@ -958,8 +962,8 @@ with tab_mechanics:
         rows.append(
             {
                 "Student": spec["name"],
+                "Hourly Digestion": f"{m['hourly_stomach_rate_pct']:.1f}%/hr (~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h)",
                 "Status": m["bloat_vs_gain_badge"],
-                "Start (kg)": m["base_weight_kg"],
                 "True Tissue (kg)": f"{m['true_weight_kg']:.1f} ({m['true_gain_kg']:+.2f})",
                 "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f}",
                 "Scale Total (kg)": m["total_weight_kg"],

@@ -4,6 +4,7 @@ realistic BLOAT DIGESTION (water/volume fading + surplus calorie conversion into
 Thanksgiving holiday feast calories, and multi-week / 1-month time-skip mechanics.
 """
 
+import math
 import re
 import random
 from typing import Dict, Any, List, Optional, Tuple
@@ -13,6 +14,7 @@ from rpg.data import (
     DAYS_PER_WEEK,
     SEMESTER_WEEKS,
     THANKSGIVING_WEEK,
+    INTRADAY_SLOT_HOURS,
 )
 
 RHO_FAT_KCAL_PER_KG = 9400.0   # Energy density of pure human adipose fat tissue
@@ -153,8 +155,9 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
         "fat_gain_kg": 0.0,                 # Permanent adipose fat delta (kg)
         "lean_gain_kg": 0.0,                # Permanent supporting lean tissue delta (kg)
         "tissue_gain_kg": 0.0,              # fat_gain_kg + lean_gain_kg (TRUE permanent gain)
-        "stomach_food_kg": 0.0,             # Physical food/liquid bolus in stomach (fades/digests across slots & overnight)
-        "glycogen_water_kg": 0.0,           # Transient carb/sodium water retention (fades across slots & drains overnight)
+        "stomach_food_kg": 0.0,             # Physical food/liquid bolus in stomach (fades/digests per girl's hourly rate)
+        "stomach_fat_g": 0.0,               # Undigested dietary fat in stomach (modulates live CCK gastric-emptying speed)
+        "glycogen_water_kg": 0.0,           # Transient carb/sodium water retention (drains per girl's hourly water rate)
         "current_meal_kcal": 0.0,           # Undigested calories currently sitting in stomach
         "unabsorbed_surplus_kcal": 0.0,     # Net surplus kcal in gut waiting to convert to tissue as bloat digests
         "converted_intraday_kcal": 0.0,     # Net surplus kcal already converted during intraday slot advances today
@@ -190,6 +193,7 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
         char_state["lean_gain_kg"] = tg * (1.0 - fat_share)
     char_state["tissue_gain_kg"] = float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0))
     char_state.setdefault("stomach_food_kg", 0.0)
+    char_state.setdefault("stomach_fat_g", 0.0)
     char_state.setdefault("glycogen_water_kg", 0.0)
     char_state.setdefault("current_meal_kcal", 0.0)
     char_state.setdefault("unabsorbed_surplus_kcal", 0.0)
@@ -222,15 +226,40 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
         ]
 
 
-def decay_intraday_bloat(char_state: Dict[str, Any], overnight: bool = False) -> Dict[str, float]:
+def get_effective_hourly_digestion_rates(char_state: Dict[str, Any]) -> Tuple[float, float]:
     """
-    Models what naturally happens to a bloat over hours (Morning -> Afternoon -> Evening) or overnight:
-      1. Physical water/fluid/fiber volume in the stomach & carb-bound water Excretes/Exhales -> BLOAT FADES.
-      2. Digested calories leave the stomach:
-         - Maintenance portion is burned as normal cellular energy (0g gain).
-         - Any true net caloric surplus above maintenance converts via Forbes/Hall partitioning
-           into actual permanent fat/lean tissue (~100-130g real tissue per 1,000 kcal surplus,
-           while the remaining 85-90% of physical drink/food bolus weight fades away completely!).
+    Returns (hourly_stomach_rate, hourly_water_rate) tailored to THIS girl's individual physiology
+    (from Saskia's 12.5%/hr sleepy stargazer digestion up to Ione's 25.0%/hr athletic digestion),
+    modulated dynamically by undigested butterfat/ganache in her stomach (real CCK pyloric slowing).
+    """
+    _upgrade_legacy_char_state(char_state)
+    spec = CHARACTERS[char_state["id"]]
+    base_stomach_hr = float(spec.get("hourly_stomach_digestion_rate", 0.175))
+    base_water_hr = float(spec.get("hourly_water_clearance_rate", 0.140))
+
+    # Heavy dietary butterfat/ganache (>25g fat sitting in stomach) gently slows hourly gastric emptying up to 12%
+    stomach_fat = max(0.0, float(char_state.get("stomach_fat_g", 0.0)))
+    cck_fat_slowdown = max(0.88, 1.0 - max(0.0, stomach_fat - 25.0) * 0.0022)
+
+    eff_stomach_hr = min(0.42, max(0.08, base_stomach_hr * cck_fat_slowdown))
+    eff_water_hr = min(0.36, max(0.07, base_water_hr))
+    return eff_stomach_hr, eff_water_hr
+
+
+def decay_intraday_bloat(
+    char_state: Dict[str, Any],
+    overnight: bool = False,
+    hours_elapsed: float = 4.5,
+) -> Dict[str, float]:
+    """
+    Models individualized hourly intraday digestion across `hours_elapsed` (or overnight):
+      1. Uses each girl's personal hourly stomach-emptying & water-clearance rates:
+         remaining_stomach = stomach * (1 - r_stomach_hr) ** hours_elapsed
+         remaining_water   = water   * (1 - r_water_hr)   ** hours_elapsed
+      2. Physical water/fluid volume excretes/exhales -> BLOAT FADES at her personal pace
+         (fast for Ione & Léonie, lingering into evening for Delphine, Maëlys & Saskia!).
+      3. The digested fraction of unabsorbed_surplus_kcal converts via Forbes/Hall partitioning
+         into actual permanent fat/lean tissue.
     """
     _upgrade_legacy_char_state(char_state)
     cid = char_state["id"]
@@ -239,11 +268,12 @@ def decay_intraday_bloat(char_state: Dict[str, Any], overnight: bool = False) ->
     base_fat_kg = base_w * (spec["base_bf_pct"] / 100.0)
     cur_fat_kg = max(5.0, base_fat_kg + char_state["fat_gain_kg"])
 
+    eff_stomach_hr, eff_water_hr = get_effective_hourly_digestion_rates(char_state)
     before_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
     converted_tissue_kg = 0.0
 
     if overnight:
-        # 100% of remaining stomach bolus empties overnight
+        sleep_hrs = max(9.0, hours_elapsed)
         absorbed_surplus = float(char_state.get("unabsorbed_surplus_kcal", 0.0))
         if absorbed_surplus > 1.0:
             d_fat, d_lean = partition_net_calories(
@@ -259,16 +289,19 @@ def decay_intraday_bloat(char_state: Dict[str, Any], overnight: bool = False) ->
 
         char_state["unabsorbed_surplus_kcal"] = 0.0
         char_state["stomach_food_kg"] = 0.0
+        char_state["stomach_fat_g"] = 0.0
         char_state["current_meal_kcal"] = 0.0
 
-        # Transient carb-bound water drains strongly during 8-9h of overnight sleep & morning kidney balance
-        new_water = round(float(char_state["glycogen_water_kg"]) * 0.22, 3)
+        new_water = round(float(char_state["glycogen_water_kg"]) * ((1.0 - eff_water_hr) ** sleep_hrs), 3)
         char_state["glycogen_water_kg"] = 0.0 if new_water < 0.08 else new_water
     else:
-        # ~4-5 hours between campus time slots: ~70% of stomach bolus empties & digests, ~55% of transient water drains
-        emptied_share = 0.70
+        hrs = max(0.5, float(hours_elapsed))
+        stomach_retained = (1.0 - eff_stomach_hr) ** hrs
+        emptied_share = 1.0 - stomach_retained
+        water_retained = (1.0 - eff_water_hr) ** hrs
+
         absorbed_surplus = float(char_state.get("unabsorbed_surplus_kcal", 0.0)) * emptied_share
-        if absorbed_surplus > 5.0:
+        if absorbed_surplus > 4.0:
             d_fat, d_lean = partition_net_calories(
                 net_kcal=absorbed_surplus,
                 current_fat_kg=cur_fat_kg,
@@ -282,20 +315,23 @@ def decay_intraday_bloat(char_state: Dict[str, Any], overnight: bool = False) ->
             )
             char_state["converted_intraday_kcal"] = float(char_state.get("converted_intraday_kcal", 0.0)) + absorbed_surplus
             converted_tissue_kg = d_fat + d_lean
-        elif float(char_state.get("unabsorbed_surplus_kcal", 0.0)) <= 5.0:
+        elif float(char_state.get("unabsorbed_surplus_kcal", 0.0)) <= 4.0:
             char_state["unabsorbed_surplus_kcal"] = 0.0
 
-        rem_stomach = round(float(char_state["stomach_food_kg"]) * (1.0 - emptied_share), 3)
-        rem_kcal = round(float(char_state["current_meal_kcal"]) * (1.0 - emptied_share), 1)
-        if rem_stomach < 0.06 or rem_kcal < 45.0:
+        rem_stomach = round(float(char_state["stomach_food_kg"]) * stomach_retained, 3)
+        rem_fat_g = round(float(char_state.get("stomach_fat_g", 0.0)) * stomach_retained, 1)
+        rem_kcal = round(float(char_state["current_meal_kcal"]) * stomach_retained, 1)
+        if rem_stomach < 0.05 or rem_kcal < 40.0:
             char_state["stomach_food_kg"] = 0.0
+            char_state["stomach_fat_g"] = 0.0
             char_state["current_meal_kcal"] = 0.0
             char_state["unabsorbed_surplus_kcal"] = 0.0
         else:
             char_state["stomach_food_kg"] = rem_stomach
+            char_state["stomach_fat_g"] = rem_fat_g
             char_state["current_meal_kcal"] = rem_kcal
 
-        rem_water = round(float(char_state["glycogen_water_kg"]) * 0.45, 3)
+        rem_water = round(float(char_state["glycogen_water_kg"]) * water_retained, 3)
         char_state["glycogen_water_kg"] = 0.0 if rem_water < 0.06 else rem_water
 
     after_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
@@ -310,32 +346,44 @@ def decay_intraday_bloat(char_state: Dict[str, Any], overnight: bool = False) ->
     return {
         "bloat_faded_kg": round(faded_kg, 3),
         "tissue_converted_kg": round(converted_tissue_kg, 4),
+        "hourly_rate_pct": round(eff_stomach_hr * 100.0, 1),
     }
 
 
-def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any]) -> Dict[str, float]:
+def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float = 1.75) -> Dict[str, float]:
     """
-    Warm herbal tea + brisk campus walk accelerates gastric emptying/water drainage AND burns ~135 kcal
-    of active walking energy before unabsorbed stomach calories can convert into body fat!
+    Warm herbal tea + brisk campus walk accelerates THIS girl's personal hourly digestion/water clearance
+    by 1.55x across `walk_hours` AND burns active walking kcal scaled by her body mass & PAL!
     """
     _upgrade_legacy_char_state(char_state)
+    spec = CHARACTERS[char_state["id"]]
+    eff_stomach_hr, eff_water_hr = get_effective_hourly_digestion_rates(char_state)
     before_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
 
-    # Active walking burns off up to 135 kcal of pending meal surplus directly as movement energy!
+    # Walking energy burn scales naturally with her weight & athletic stride (115 - 165 kcal)
+    walk_burn_cap = round(95.0 + (spec["activity_pal"] * 38.0), 1)
     pending = float(char_state.get("unabsorbed_surplus_kcal", 0.0))
-    burned_off = min(pending, 135.0)
+    burned_off = min(pending, walk_burn_cap)
     char_state["unabsorbed_surplus_kcal"] = round(max(0.0, pending - burned_off), 1)
 
-    rem_stomach = round(float(char_state["stomach_food_kg"]) * 0.38, 3)
-    rem_kcal = round(float(char_state["current_meal_kcal"]) * 0.38, 1)
-    if rem_stomach < 0.06 or rem_kcal < 45.0:
+    boosted_s_hr = min(0.55, eff_stomach_hr * 1.65)
+    boosted_w_hr = min(0.48, eff_water_hr * 1.70)
+    stomach_ret = (1.0 - boosted_s_hr) ** walk_hours
+    water_ret = (1.0 - boosted_w_hr) ** walk_hours
+
+    rem_stomach = round(float(char_state["stomach_food_kg"]) * stomach_ret, 3)
+    rem_fat_g = round(float(char_state.get("stomach_fat_g", 0.0)) * stomach_ret, 1)
+    rem_kcal = round(float(char_state["current_meal_kcal"]) * stomach_ret, 1)
+    if rem_stomach < 0.05 or rem_kcal < 40.0:
         char_state["stomach_food_kg"] = 0.0
+        char_state["stomach_fat_g"] = 0.0
         char_state["current_meal_kcal"] = 0.0
     else:
         char_state["stomach_food_kg"] = rem_stomach
+        char_state["stomach_fat_g"] = rem_fat_g
         char_state["current_meal_kcal"] = rem_kcal
 
-    rem_water = round(float(char_state["glycogen_water_kg"]) * 0.42, 3)
+    rem_water = round(float(char_state["glycogen_water_kg"]) * water_ret, 3)
     char_state["glycogen_water_kg"] = 0.0 if rem_water < 0.06 else rem_water
 
     after_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
@@ -437,6 +485,11 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     if cid == "delphine" and char_state["affection"] > 45:
         eff_consumption += min(0.16, (char_state["affection"] - 45) * 0.003)
 
+    eff_stomach_hr, eff_water_hr = get_effective_hourly_digestion_rates(char_state)
+    slot_hrs = INTRADAY_SLOT_HOURS.get(0, 4.5)
+    slot_digestion_pct = (1.0 - ((1.0 - eff_stomach_hr) ** slot_hrs)) * 100.0
+    gastric_half_life_hrs = math.log(0.5) / math.log(1.0 - eff_stomach_hr)
+
     return {
         "base_weight_kg": round(base_w, 1),
         "true_weight_kg": round(true_w, 2),
@@ -446,6 +499,11 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "stomach_bloat_kg": round(stomach_bloat_kg, 2),
         "glycogen_water_kg": round(water_bloat_kg, 2),
         "total_bloat_kg": round(total_bloat_kg, 2),
+        "hourly_stomach_rate_pct": round(eff_stomach_hr * 100.0, 1),
+        "hourly_water_rate_pct": round(eff_water_hr * 100.0, 1),
+        "slot_digestion_pct": round(slot_digestion_pct, 1),
+        "gastric_half_life_hrs": round(gastric_half_life_hrs, 1),
+        "digestion_label": spec.get("digestion_label", "Balanced Digestion"),
         "last_bloat_faded_kg": round(float(char_state.get("last_bloat_faded_kg", 0.0)), 2),
         "last_bloat_converted_kg": round(float(char_state.get("last_bloat_converted_kg", 0.0)), 3),
         "total_weight_kg": round(scale_total_w, 2),
@@ -501,11 +559,13 @@ def apply_cafe_treat(
 
     kcal = round(menu_item["kcal"] * total_mult)
     carbs = menu_item["carbs_g"] * total_mult
+    fat_g = menu_item.get("fat_g", 0.0) * total_mult
 
     base_bolus = 0.22 if menu_item["kcal"] <= 100 else (0.34 + menu_item["kcal"] / 3200.0)
     bolus_kg = round(base_bolus * (1.26 if extra_airheaded_portion else 1.0) * min(1.30, girl_rate), 2)
 
     char_state["stomach_food_kg"] = round(min(2.40, char_state["stomach_food_kg"] + bolus_kg), 3)
+    char_state["stomach_fat_g"] = round(min(160.0, float(char_state.get("stomach_fat_g", 0.0)) + fat_g), 1)
     char_state["current_meal_kcal"] += kcal
     char_state["last_cafe_kcal"] += kcal
     char_state["cafe_visits"] += 1
@@ -669,21 +729,28 @@ def simulate_end_of_day_metabolism(
         cstate["tissue_gain_kg"] = cstate["fat_gain_kg"] + cstate["lean_gain_kg"]
 
         # Clear 100% of physical stomach bolus & intraday conversion trackers overnight
+        _, eff_water_hr = get_effective_hourly_digestion_rates(cstate)
+        overnight_hrs = INTRADAY_SLOT_HOURS.get(2, 11.0)
+        overnight_water_ret = (1.0 - eff_water_hr) ** overnight_hrs
+
         cstate["stomach_food_kg"] = 0.0
+        cstate["stomach_fat_g"] = 0.0
         cstate["current_meal_kcal"] = 0.0
         cstate["unabsorbed_surplus_kcal"] = 0.0
         cstate["converted_intraday_kcal"] = 0.0
 
-        # Realistic overnight water-bloat resolution:
-        # Normal days drain down to 0.00 kg by morning; only massive Thanksgiving feasts or 1,500+ kcal late binges
-        # leave a slight 0.10-0.24 kg morning water puffiness (which then fades completely by afternoon).
+        # Overnight water-bloat drainage also respects each girl's personal hourly clearance rate:
+        # Fast clearers (Ione 20%/hr, Léonie 17.5%/hr) wake up flat; slower clearers (Saskia 10.5%/hr, Maëlys 11%/hr)
+        # hold slightly more morning puffiness after Thanksgiving feasts or late 1,500+ kcal pastry binges.
         if tg_day_index is not None:
-            cstate["glycogen_water_kg"] = round(min(0.26, max(0.12, float(cstate["glycogen_water_kg"]) * 0.35 + 0.14)), 3)
+            feast_puff = 0.08 + (1.0 - eff_water_hr * 3.2) * 0.16
+            rem_w = round(min(0.30, max(0.08, float(cstate["glycogen_water_kg"]) * overnight_water_ret + feast_puff)), 3)
+            cstate["glycogen_water_kg"] = 0.0 if rem_w < 0.08 else rem_w
         elif cafe_kcal_today >= 1500:
-            rem_w = round(float(cstate["glycogen_water_kg"]) * 0.25, 3)
-            cstate["glycogen_water_kg"] = 0.0 if rem_w < 0.08 else min(0.20, rem_w)
+            rem_w = round(float(cstate["glycogen_water_kg"]) * overnight_water_ret * 1.25, 3)
+            cstate["glycogen_water_kg"] = 0.0 if rem_w < 0.08 else min(0.22, rem_w)
         else:
-            rem_w = round(float(cstate["glycogen_water_kg"]) * 0.15, 3)
+            rem_w = round(float(cstate["glycogen_water_kg"]) * overnight_water_ret, 3)
             cstate["glycogen_water_kg"] = 0.0 if rem_w < 0.08 else rem_w
             if not visited_cafe_today or cafe_kcal_today < 150:
                 cstate["cafe_habit"] = max(spec["base_cafe_visit_prob"] * 0.72, cstate["cafe_habit"] - 0.008)

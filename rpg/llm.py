@@ -168,8 +168,10 @@ def _describe_stage_for_novelist(
     return (
         f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']})\n"
         f"- Hair, Eyes & Complexion: {spec['hair']}; {spec['eyes']}; {spec['skin']}.\n"
-        f"- Personality, Appetite & Metabolism: {', '.join(spec['personality_tags'])} "
-        f"(consumption pace {m['consumption_rate']:.2f}x, metabolic speed {m['metabolic_factor']:.2f}x). {spec['bio']}\n"
+        f"- Personality, Appetite, Metabolism & Hourly Intraday Digestion: {', '.join(spec['personality_tags'])} "
+        f"(consumption pace {m['consumption_rate']:.2f}x, metabolic speed {m['metabolic_factor']:.2f}x, "
+        f"hourly intraday digestion {m['hourly_stomach_rate_pct']:.1f}%/hr [{m['digestion_label']} — clears ~{m['slot_digestion_pct']:.0f}% "
+        f"of stomach bloat per 4.5h campus slot, half-life {m['gastric_half_life_hrs']:.1f}h]). {spec['bio']}\n"
         f"- {permanent_body_notes}\n"
         f"- {bloat_note}\n"
         f"- Everyday Slice-of-Life Body Language: She {sol['idle_habit']}; when eating, she {sol['eating_habit']}; "
