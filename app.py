@@ -1,4 +1,4 @@
-"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Time Skips, Body Fat %, Metabolism & Thanksgiving)."""
+"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Bloat vs. Actual Weight Gain, Time Skips, Body Fat % & Thanksgiving)."""
 
 import random
 import pandas as pd
@@ -54,6 +54,16 @@ st.markdown(
         padding: 1rem 1.2rem;
         border-radius: 0.5rem;
         margin-bottom: 0.9rem;
+    }
+    .bvg-pill {
+        display: inline-block;
+        background-color: #EAD8CE;
+        color: #4A2C31;
+        font-size: 0.80rem;
+        font-weight: 600;
+        padding: 0.2rem 0.55rem;
+        border-radius: 0.35rem;
+        margin-top: 0.3rem;
     }
     .denial-box {
         background-color: #FFFDFB;
@@ -161,8 +171,7 @@ with st.sidebar:
     st.divider()
     with st.expander("⏭️ Multi-Week / Monthly Time Skip & Thanksgiving", expanded=True):
         st.caption(
-            "Simulates every elapsed day using each girl's personal metabolism, consumption rate, "
-            "Forbes Body Fat % partitioning, and 4-day Thanksgiving Feast calories."
+            "Simulates every elapsed day: stomach bloat clears overnight while true calorie surpluses convert into permanent fat/lean tissue & Body Fat %."
         )
         preset_map = {
             "1_week": ("1 Week (7 Days)", 7),
@@ -189,7 +198,6 @@ with st.sidebar:
             format_func=lambda rk: TIMESKIP_REGIMES[rk]["label"],
         )
 
-        # Check whether the date range naturally crosses Week 11 Thanksgiving
         end_total_day = total_days_elapsed + skip_days
         crosses_week_11 = (total_days_elapsed <= THANKSGIVING_WEEK * 7) and (end_total_day >= (THANKSGIVING_WEEK - 1) * 7 + 4)
         include_tg = st.checkbox(
@@ -203,7 +211,7 @@ with st.sidebar:
             max_value=1.50,
             value=1.00,
             step=0.05,
-            help="Scales each girl's personal Thanksgiving banquet & pie calories (base: 3,650–5,250 kcal/day depending on her consumption rate).",
+            help="Scales each girl's personal Thanksgiving banquet & pie calories (base: 3,650–5,250 kcal/day).",
         )
         focus_girls_sel = st.multiselect(
             "Girls Spending Extra Study/Shift Time with Leo (optional)",
@@ -213,7 +221,7 @@ with st.sidebar:
         )
 
         if st.button(f"⏭️ Simulate +{skip_days} Days Now", type="primary", use_container_width=True):
-            with st.spinner(f"Simulating {skip_days} days of individual metabolism, Body Fat % & café habits..."):
+            with st.spinner(f"Simulating {skip_days} days of permanent tissue gain vs. transient bloat..."):
                 execute_multiweek_timeskip(
                     game=game,
                     days_to_skip=skip_days,
@@ -275,7 +283,7 @@ tab_play, tab_dossiers, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
         "👩‍🎓 All 8 Female Student Dossiers",
-        "⚖️ Body Fat %, Metabolism & Thanksgiving Math",
+        "⚖️ Bloat vs. Actual Gain, Body Fat % & Math",
         "📖 Story Chronicle",
     ]
 )
@@ -298,7 +306,7 @@ with tab_play:
             else ""
         )
         with st.expander(
-            f"📊 +{rep['days_skipped']}-Day Time-Skip Physiological & Body Fat % Report{tg_note}",
+            f"📊 +{rep['days_skipped']}-Day Time-Skip Report (Permanent Gain vs. Residual Bloat){tg_note}",
             expanded=True,
         ):
             rep_rows = []
@@ -306,13 +314,13 @@ with tab_play:
                 rep_rows.append(
                     {
                         "Student": f"{r['emoji']} {r['name']}",
-                        "Before → After (kg)": f"{r['start_kg']:.1f} → {r['end_kg']:.1f} kg",
-                        "Δ Weight": f"{r['delta_kg']:+.2f} kg ({r['delta_lbs']:+.1f} lbs)",
+                        "True Tissue (Before → After)": f"{r['start_kg']:.1f} → {r['end_kg']:.1f} kg",
+                        "Permanent Δ Gain": f"{r['delta_kg']:+.2f} kg ({r['delta_lbs']:+.1f} lbs)",
+                        "Residual Water Bloat": f"+{r['bloat_kg']:.2f} kg",
                         "Body Fat %": f"{r['start_bf_pct']:.1f}% → {r['end_bf_pct']:.1f}% ({r['delta_bf_pct']:+.1f}%)",
                         "Café Visits": r["visits_during_skip"],
-                        "Servings Eaten": r["pastries_during_skip"],
                         "Thanksgiving Kcal": f"{r['thanksgiving_kcal']:,}" if r["thanksgiving_kcal"] > 0 else "0",
-                        "Post-Skip Wardrobe Fit": r["fit_status"],
+                        "Empty-Stomach Wardrobe Fit": r["fit_status"],
                     }
                 )
             st.dataframe(pd.DataFrame(rep_rows), use_container_width=True, hide_index=True)
@@ -377,7 +385,7 @@ with tab_play:
                 for m in CAFE_MENU
             }
             selected_menu_id = st.selectbox(
-                "Select Gilded Finch Specialty on Hand (scaled by each girl's personal consumption rate):",
+                "Select Gilded Finch Specialty on Hand (adds immediate stomach fullness now; net surplus converts to permanent curves overnight):",
                 options=list(menu_options.keys()),
                 format_func=lambda k: menu_options[k],
             )
@@ -393,7 +401,7 @@ with tab_play:
             with c1:
                 if st.button("🥐 Serve Specialty & Foam Animal Art", use_container_width=True, type="primary"):
                     action_triggered = "serve_rich_treat"
-                if st.button("🍵 Brew Zero-Calorie Herbal Tea & Stroll", use_container_width=True):
+                if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat)", use_container_width=True):
                     action_triggered = "light_tea_and_walk"
 
             with c2:
@@ -404,7 +412,7 @@ with tab_play:
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write custom dialogue / a time skip (e.g. 'A couple weeks pass through Thanksgiving...' or 'Slide over another slice of pecan pie'):",
+                    "Or write custom dialogue / a time skip (e.g. 'A couple weeks pass through Thanksgiving...' or 'Ask why her wrap sweater is tight'):",
                     placeholder="e.g., Skip ahead a month as Leo keeps baking extra cream tarts for the counter regulars...",
                 )
                 submitted = st.form_submit_button("Act / Speak / Time-Skip")
@@ -412,7 +420,7 @@ with tab_play:
                     parsed_skip = parse_timeskip_from_text(typed_action)
                     if parsed_skip is not None:
                         with st.spinner(
-                            f"Detected +{parsed_skip['days']}-day time skip! Simulating daily metabolism & Body Fat %..."
+                            f"Detected +{parsed_skip['days']}-day time skip! Simulating daily permanent gain vs. bloat..."
                         ):
                             execute_multiweek_timeskip(
                                 game=game,
@@ -554,7 +562,7 @@ with tab_play:
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
                 with st.spinner(
-                    f"Simulating metabolism & writing next slice-of-life scene with {llm_config['model_id']}..."
+                    f"Digesting stomach bloat, updating metabolism & writing next scene with {llm_config['model_id']}..."
                     if llm_config["enabled"]
                     else "Advancing to next time slot..."
                 ):
@@ -567,28 +575,34 @@ with tab_play:
                 st.rerun()
 
     with col_spotlights:
-        st.subheader("👗 Live Appearance, Body Fat % & Fit of Present Girls")
+        st.subheader("👗 Live Appearance: Permanent Gain vs. Active Bloat")
         st.caption(
-            "Every girl present is tracked with exact weight, two-compartment Body Fat %, metabolism/consumption multipliers, and clothing tension."
+            "Strictly separates permanent adipose/lean weight & Body Fat % from temporary stomach fullness & water bloat."
         )
 
         for spot in scene["spotlights"]:
             m = spot["metrics"]
-            delta_sign = "+" if m["gained_kg"] >= 0 else ""
+            true_sign = "+" if m["true_gain_kg"] >= 0 else ""
             bf_sign = "+" if m["delta_bf_pct"] >= 0 else ""
+            waist_disp = (
+                f"{m['resting_waist_cm']:.0f}W → <b>{m['waist_cm']:.0f}W cm (+{m['bloat_waist_cm']:.1f} cm bloat)</b>"
+                if m["bloat_waist_cm"] >= 0.5
+                else f"{m['resting_waist_cm']:.0f}W cm (unbloated)"
+            )
             st.markdown(
                 f"""
                 <div class="spotlight-card">
-                    <div style="font-size:1.1rem; font-weight:700;">
+                    <div style="font-size:1.08rem; font-weight:700;">
                         {spot['emoji']} {spot['name']} — <span style="color:#9E3F52;">{m['stage_label']}</span>
                     </div>
-                    <div style="font-size:0.85rem; color:#5B4749; margin: 0.25rem 0 0.6rem 0;">
-                        <b>Weight:</b> {m['total_weight_kg']:.1f} kg ({m['total_weight_lbs']:.1f} lbs | {delta_sign}{m['gained_kg']:.1f} kg) ·
-                        <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}% BF) ·
-                        <b>Measurements:</b> {m['bust_cm']:.0f}B–{m['waist_cm']:.0f}W–{m['hips_cm']:.0f}H cm<br/>
-                        <b>Metabolism:</b> {m['metabolic_factor']:.2f}x ({m['tdee']} kcal TDEE) ·
-                        <b>Consumption Rate:</b> {m['consumption_rate']:.2f}x ·
-                        <b>Fit:</b> {m['fit_status']}
+                    <div class="bvg-pill">{m['bloat_vs_gain_badge']}</div>
+                    <div style="font-size:0.84rem; color:#5B4749; margin: 0.45rem 0 0.5rem 0; line-height:1.45;">
+                        <b>True Permanent Weight:</b> {m['true_weight_kg']:.1f} kg ({m['true_weight_lbs']:.1f} lbs | {true_sign}{m['true_gain_kg']:.2f} kg real tissue) ·
+                        <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}%)<br/>
+                        <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
+                        <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg<br/>
+                        <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm<br/>
+                        <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
                 </div>
                 """,
@@ -605,9 +619,9 @@ with tab_play:
 # TAB 2: ALL 8 FEMALE STUDENT DOSSIERS
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — Body Fat %, Metabolism, Consumption & Denial")
+    st.subheader("👩‍🎓 Caldemere Female Cast — Permanent Tissue Gain vs. Temporary Bloat")
     st.caption(
-        "Each girl's weight and Body Fat % evolve from her individual resting metabolism, consumption rate, café habit, and Thanksgiving feast intake."
+        "Check any student's empty-stomach permanent curves & Body Fat % separately from temporary post-pastry stomach fullness."
     )
 
     for cid, spec in CHARACTERS.items():
@@ -616,19 +630,19 @@ with tab_dossiers:
         m = spot["metrics"]
 
         with st.expander(
-            f"{spec['emoji']} {spec['name']} ({spec['major']}) — {m['total_weight_kg']:.1f} kg ({m['gained_kg']:+.1f} kg) · "
-            f"{m['body_fat_pct']:.1f}% BF ({m['delta_bf_pct']:+.1f}%) · {m['fit_status']}",
+            f"{spec['emoji']} {spec['name']} — True: {m['true_weight_kg']:.1f} kg ({m['true_gain_kg']:+.2f} kg) · "
+            f"Bloat: +{m['total_bloat_kg']:.2f} kg · {m['body_fat_pct']:.1f}% BF · {m['bloat_vs_gain_badge']}",
             expanded=(cid in ("delphine", "nessa", "elowen")),
         ):
             mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
-            mc1.metric("Current Weight", f"{m['total_weight_kg']:.1f} kg", f"{m['gained_kg']:+.2f} kg ({m['gained_lbs']:+.1f} lbs)")
-            mc2.metric("Body Fat %", f"{m['body_fat_pct']:.1f}%", f"{m['delta_bf_pct']:+.1f}% (Start {m['base_bf_pct']:.1f}%)")
-            mc3.metric("Bust–Waist–Hips", f"{m['bust_cm']:.0f}–{m['waist_cm']:.0f}–{m['hips_cm']:.0f} cm")
-            mc4.metric("Metabolism / TDEE", f"{m['metabolic_factor']:.2f}x", f"{m['tdee']} kcal/day")
-            mc5.metric("Consumption Rate", f"{m['consumption_rate']:.2f}x", f"🦃 {m['thanksgiving_feast_kcal']:,} kcal/feast")
-            mc6.metric("Café Habit", f"{cstate['cafe_habit']*100:.0f}%", f"{cstate['pastries_eaten']} servings")
+            mc1.metric("True Permanent Weight", f"{m['true_weight_kg']:.1f} kg", f"{m['true_gain_kg']:+.2f} kg real tissue")
+            mc2.metric("Temporary Bloat", f"+{m['total_bloat_kg']:.2f} kg", f"+{m['bloat_waist_cm']:.1f} cm waist | Scale {m['total_weight_kg']:.1f} kg")
+            mc3.metric("True Body Fat %", f"{m['body_fat_pct']:.1f}%", f"{m['delta_bf_pct']:+.1f}% (Start {m['base_bf_pct']:.1f}%)")
+            mc4.metric("Resting vs Live Waist", f"{m['resting_waist_cm']:.0f} → {m['waist_cm']:.0f} cm", f"{m['bust_cm']:.0f}B / {m['hips_cm']:.0f}H cm")
+            mc5.metric("Metabolism / Appetite", f"{m['metabolic_factor']:.2f}x / {m['consumption_rate']:.2f}x", f"{m['tdee']} kcal TDEE")
+            mc6.metric("Resting → Live Fit", m["fit_status"], f"Empty stomach: {m['resting_fit_status']}")
 
-            st.markdown(f"**Lore & Role:** {spec['bio']}")
+            st.markdown(f"**Status:** `{m['bloat_vs_gain_badge']}` · **Lore:** {spec['bio']}")
             st.markdown(spot["full_description"])
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Current Denial Excuse:</b> {spot["denial_quote"]}</div>',
@@ -636,71 +650,113 @@ with tab_dossiers:
             )
 
 # ===========================================================================
-# TAB 3: BODY FAT %, METABOLISM & THANKSGIVING MECHANICS
+# TAB 3: BLOAT VS. ACTUAL GAIN, BODY FAT % & THANKSGIVING MECHANICS
 # ===========================================================================
 with tab_mechanics:
-    st.subheader("⚖️ Two-Compartment Body Fat %, Individual Metabolism & Thanksgiving Mechanics")
+    st.subheader("⚖️ Physiological Separation: Temporary Bloat vs. Actual Permanent Weight Gain")
     st.markdown(
         """
-        Every student's trajectory is computed day-by-day across single turns and multi-week / 1-month time skips:
-        - **Individual Metabolism ($\\text{BMR} \\times \\text{Metabolic Factor} \\times \\text{PAL} + \\text{NEAT}$):** Blends Mifflin-St Jeor and Katch-McArdle lean-mass BMR ($21.6\\text{ kcal/kg}$ Lean Mass + $4.5\\text{ kcal/kg}$ gained Fat Mass) scaled by each girl's personal metabolic speed (`0.92x` thrifty stargazer **Saskia** up to `1.08x` athletic **Ione**) and personal fidgeting NEAT burn (`5%–13%`) plus `10%` Thermic Effect of Food.
-        - **Individual Consumption Rate & Satiety Displacement:** Scales every café pastry, study-booth refill, and holiday plate (`0.94x` slow ganache-savoring **Maëlys** up to `1.26x` sweet-tooth **Elowen** and `1.36x` post-practice **Ione**), while liquid cream & pastry calories only displace `15%–25%` of regular meals.
-        - **Thanksgiving Feast Calories (Week 11 Break or Holiday Time Skips):** Simulates a 4-day Thanksgiving banquet & pie weekend using each girl's personal feast intake (`3,650` to `5,250+ kcal` on Thanksgiving Thursday plus `78%–86%` leftover & pecan-pie days Friday–Sunday while campus workouts pause).
-        - **Forbes / Hall Body Fat Percentage (`BF%`) Partitioning:** Net surplus splits dynamically between pure Adipose Fat ($9,400\\text{ kcal/kg}$) and supporting Lean Tissue ($1,800\\text{ kcal/kg}$), tracking exact **Fat Mass**, **Lean Mass**, and **Body Fat %** ($\\text{BF\\%} = \\text{Fat Mass} / \\text{Total Weight}$).
+        The engine tracks **temporary bloat** and **actual permanent weight gain** in strictly separate physiological compartments:
+        - **Temporary Bloat (`stomach_food_kg + glycogen_water_kg`):** Eating pastries or drinking heavy-cream mochas immediately adds `0.24–0.65+ kg` of physical food/liquid mass into the stomach plus `0.1–1.5 kg` of carbohydrate-bound water. This distends **only** the live waistline (`+1 to +6 cm` post-meal tummy roundness), making a wrap tie or bottom cardigan button snug for the afternoon—then **stomach fullness digests 100% overnight** (and glycogen water sheds on herbal-tea / non-café days).
+        - **Actual Permanent Weight Gain (`fat_gain_kg + lean_gain_kg`):** Synthesizes overnight from true net caloric surplus above individual $\\text{TDEE}$ ($9,400\\text{ kcal/kg}$ Adipose Fat, $1,800\\text{ kcal/kg}$ Lean Mass). Permanent gain raises **True Body Fat %** and expands cheeks, arms, bust, hips, thighs, AND empty-stomach resting waist—meaning her skirt and blazer STILL strain at 9:00 AM before breakfast even when she tries to blame "temporary coffee bloat"!
         """
     )
 
-    chart_col1, chart_col2 = st.columns([0.5, 0.5])
+    chart_col1, chart_col2 = st.columns([0.45, 0.55])
     with chart_col1:
         unit_choice = st.radio("Weight Chart Unit:", ["Kilograms (kg)", "Pounds (lbs)"], horizontal=True)
     with chart_col2:
-        metric_view = st.radio("Trajectory View:", ["Both Weight & Body Fat %", "Body Fat % Only", "Weight Only"], horizontal=True)
+        metric_view = st.radio(
+            "Trajectory View:",
+            [
+                "True Permanent Weight vs. Scale Weight (w/ Bloat)",
+                "Both True Weight & Body Fat %",
+                "Body Fat % Only",
+            ],
+            horizontal=True,
+        )
 
     factor = 1.0 if "kg" in unit_choice else 2.20462
     unit_str = "kg" if factor == 1.0 else "lbs"
 
     history_rows = []
+    compare_rows = []
     for cid, cstate in game["characters"].items():
         cname = CHARACTERS[cid]["name"]
         wh = cstate["weight_history"]
+        twh = cstate.get("true_weight_history", wh)
         bfh = cstate.get("bf_history", [CHARACTERS[cid]["base_bf_pct"]] * len(wh))
-        for day_idx, w_kg in enumerate(wh):
+        for day_idx, scale_kg in enumerate(wh):
+            true_kg = twh[min(day_idx, len(twh) - 1)]
             bf_val = bfh[min(day_idx, len(bfh) - 1)]
+            bloat_kg = max(0.0, scale_kg - true_kg)
             history_rows.append(
                 {
                     "Day": day_idx,
                     "Character": cname,
-                    "Weight": round(w_kg * factor, 2),
+                    "TrueWeight": round(true_kg * factor, 2),
+                    "ScaleWeight": round(scale_kg * factor, 2),
+                    "BloatMass": round(bloat_kg * factor, 2),
                     "BodyFatPct": round(bf_val, 2),
                 }
             )
-    df_hist = pd.DataFrame(history_rows)
+            compare_rows.append(
+                {"Day": day_idx, "Character": cname, "Kind": "True Permanent Tissue", "Weight": round(true_kg * factor, 2)}
+            )
+            compare_rows.append(
+                {"Day": day_idx, "Character": cname, "Kind": "Scale Weight (incl. Water Bloat)", "Weight": round(scale_kg * factor, 2)}
+            )
 
-    if metric_view in ("Both Weight & Body Fat %", "Weight Only"):
+    df_hist = pd.DataFrame(history_rows)
+    df_comp = pd.DataFrame(compare_rows)
+
+    if metric_view == "True Permanent Weight vs. Scale Weight (w/ Bloat)":
+        comp_chart = (
+            alt.Chart(df_comp)
+            .mark_line(strokeWidth=2.3)
+            .encode(
+                x=alt.X("Day:Q", title="Elapsed Academic Days"),
+                y=alt.Y("Weight:Q", title=f"Weight ({unit_str})", scale=alt.Scale(zero=False)),
+                color=alt.Color("Character:N", title="Student"),
+                strokeDash=alt.StrokeDash(
+                    "Kind:N",
+                    title="Compartment",
+                    scale=alt.Scale(
+                        domain=["True Permanent Tissue", "Scale Weight (incl. Water Bloat)"],
+                        range=[[1, 0], [5, 4]],
+                    ),
+                ),
+                tooltip=["Character", "Day", "Kind", "Weight"],
+            )
+            .properties(height=370, title=f"True Permanent Tissue (Solid) vs. Bloated Scale Weight (Dashed) [{unit_str}]")
+        )
+        st.altair_chart(comp_chart, use_container_width=True)
+
+    if metric_view == "Both True Weight & Body Fat %":
         w_chart = (
             alt.Chart(df_hist)
             .mark_line(point=len(df_hist) <= 240, strokeWidth=2.4)
             .encode(
                 x=alt.X("Day:Q", title="Elapsed Academic Days"),
-                y=alt.Y("Weight:Q", title=f"Body Weight ({unit_str})", scale=alt.Scale(zero=False)),
+                y=alt.Y("TrueWeight:Q", title=f"True Permanent Weight ({unit_str})", scale=alt.Scale(zero=False)),
                 color=alt.Color("Character:N", title="Student"),
-                tooltip=["Character", "Day", "Weight", "BodyFatPct"],
+                tooltip=["Character", "Day", "TrueWeight", "ScaleWeight", "BloatMass", "BodyFatPct"],
             )
-            .properties(height=340, title=f"Body Weight Trajectory ({unit_str})")
+            .properties(height=330, title=f"True Permanent Tissue Weight Trajectory ({unit_str})")
         )
         st.altair_chart(w_chart, use_container_width=True)
 
-    if metric_view in ("Both Weight & Body Fat %", "Body Fat % Only"):
+    if metric_view in ("Both True Weight & Body Fat %", "Body Fat % Only"):
         bf_chart = (
             alt.Chart(df_hist)
             .mark_line(point=len(df_hist) <= 240, strokeWidth=2.4)
             .encode(
                 x=alt.X("Day:Q", title="Elapsed Academic Days"),
-                y=alt.Y("BodyFatPct:Q", title="Body Fat Percentage (%)", scale=alt.Scale(zero=False)),
+                y=alt.Y("BodyFatPct:Q", title="True Body Fat Percentage (%)", scale=alt.Scale(zero=False)),
                 color=alt.Color("Character:N", title="Student"),
-                tooltip=["Character", "Day", "BodyFatPct", "Weight"],
+                tooltip=["Character", "Day", "BodyFatPct", "TrueWeight", "BloatMass"],
             )
-            .properties(height=340, title="Body Fat Percentage (BF%) Trajectory")
+            .properties(height=330, title="True Body Fat Percentage (BF%) Trajectory")
         )
         st.altair_chart(bf_chart, use_container_width=True)
 
@@ -711,20 +767,16 @@ with tab_mechanics:
         rows.append(
             {
                 "Student": spec["name"],
+                "State": m["bloat_vs_gain_badge"],
                 "Start (kg)": m["base_weight_kg"],
-                "Current (kg)": m["total_weight_kg"],
-                "Current (lbs)": m["total_weight_lbs"],
-                "Start BF%": f"{m['base_bf_pct']:.1f}%",
-                "Current BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
-                "Fat Mass (kg)": m["fat_mass_kg"],
-                "Lean Mass (kg)": m["lean_mass_kg"],
-                "Metabolism": f"{m['metabolic_factor']:.2f}x",
-                "Consumption": f"{m['consumption_rate']:.2f}x",
-                "Thanksgiving Base": f"{m['thanksgiving_feast_kcal']:,} kcal",
-                "Total TG Kcal": f"{cstate['thanksgiving_kcal_total']:,}",
-                "TDEE (kcal)": m["tdee"],
-                "Café Visits": cstate["cafe_visits"],
-                "Wardrobe Fit": m["fit_status"],
+                "True Tissue (kg)": m["true_weight_kg"],
+                "Permanent Δ (kg)": f"{m['true_gain_kg']:+.2f}",
+                "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f}",
+                "Scale Total (kg)": m["total_weight_kg"],
+                "True BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
+                "Waist (Rest→Live)": f"{m['resting_waist_cm']:.1f} → {m['waist_cm']:.1f} cm",
+                "Resting Fit": m["resting_fit_status"],
+                "Live Bloated Fit": m["fit_status"],
             }
         )
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)

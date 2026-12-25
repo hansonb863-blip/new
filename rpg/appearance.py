@@ -1,4 +1,7 @@
-"""Dynamic multi-stage physical appearance, Body Fat %, clothing fit, slice-of-life micro-actions, and denial generator."""
+"""
+Dynamic multi-stage physical appearance, Body Fat %, clothing fit, slice-of-life micro-actions,
+and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
+"""
 
 from typing import Dict, Any
 from rpg.data import CHARACTERS
@@ -8,68 +11,81 @@ from rpg.metabolism import get_character_metrics
 DENIAL_QUOTES: Dict[str, Dict[int, str]] = {
     "aristocratic_blame": {  # Delphine
         0: "\"Honestly, the posture in these café booths is dreadful, though naturally I still look immaculate.\"",
-        1: "\"My dry cleaner clearly over-steamed this bouclé wool. One pays a fortune in Caldemere and they still shrink fine French seams!\"",
-        2: "\"I am *not* filling out! High-waisted tweed is supposed to sit snugly—it's called Parisian structure, darling, look it up.\"",
-        3: "\"Stop staring at my blouse buttons! The humidity in this café is warping the silk, and besides, softer lines are timelessly aristocratic!\"",
-        4: "\"Whoever tailored this zipper used substandard thread! It has nothing whatsoever to do with Thanksgiving banquets or mascarpone tarts!\"",
-        5: "\"I—it's simply winter cashmere layering and horrible lighting! A Vauclair does *not* get plump from coffee foam, that's scientifically absurd!\"",
+        1: "\"My dry cleaner clearly over-steamed this bouclé wool—or else espresso foam causes absurd afternoon bloating!\"",
+        2: "\"I am *not* filling out permanently! High-waisted tweed is supposed to sit snugly, and steamed milk always puffs one up temporarily!\"",
+        3: "\"Stop staring at my blouse buttons! It's merely lingering holiday water retention—and humid café air warping the silk!\"",
+        4: "\"Whoever tailored this zipper used substandard thread! Even if it's morning and I haven't eaten yet, water bloat can obviously last three weeks!\"",
+        5: "\"I—it's simply winter cashmere layering and horrible lighting! A Vauclair does *not* put on permanent weight from coffee foam!\"",
     },
     "psych_rationalizer": {  # Nessa
         0: "\"I'm only ordering a brioche so I have props while watching Della make a fool of herself.\"",
-        1: "\"Fun psychology fact: warm lighting creates an optical figure-ground illusion that makes cardigans look slightly rounder.\"",
-        2: "\"Okay, these jeans were definitely tumbled on high heat. Classic confirmation bias if anyone thinks my hips look wider.\"",
-        3: "\"Look, cortisol and late-November circadian shifts cause mild holiday water retention. It's basic biopsychology, not pecan pie!\"",
-        4: "\"I'm not getting chubby—I'm cultivating an approachable counselor presence! Why do these buttons keep popping open?!\"",
-        5: "\"Fine, this booth feels narrower than it did last month, which clearly means the café renovated the tables!\"",
+        1: "\"Fun psychology fact: warm lighting and a full cup of steamed milk create a temporary figure-ground illusion at the waist.\"",
+        2: "\"Okay, these jeans were tumbled on high heat—and half of this snugness is literally just temporary pastry bloat anyway.\"",
+        3: "\"Look, cortisol and late-November sodium cause prolonged water retention! Never mind that it's tight around my thighs too!\"",
+        4: "\"I'm not getting chubby—I'm cultivating an approachable counselor presence! Why is this waistband tight BEFORE breakfast?!\"",
+        5: "\"Fine, this booth feels narrower even on an empty stomach, which clearly means the café renovated the tables!\"",
     },
     "athlete_muscle_claim": {  # Ione
-        0: "\"Good thing I ran drills earlier—means I can demolish two scones guilt-free!\"",
-        1: "\"Huh, jeans feel tight around the quads and glutes. Must've really crushed leg day this month!\"",
-        2: "\"It's called a clean bulk, obviously! Kinesiology 101—glycogen supercompensation makes muscles look fuller and softer.\"",
-        3: "\"Weird, my track jacket zipper's catching across my stomach... must be core hypertrophy from Thanksgiving recovery. Totally pure muscle.\"",
-        4: "\"Okay, maybe off-season recovery mass is softer than usual, but athletes *need* energy reserves for winter intramurals!\"",
-        5: "\"Don't give me that innocent look, Leo! So I'm carrying extra cushion—it's powerlifter momentum, not all those maple brioches!\"",
+        0: "\"Good thing I ran drills earlier—means I can demolish two scones and sleep off the food baby by morning!\"",
+        1: "\"Huh, jeans feel tight around the quads and glutes even before lunch. Must've really crushed leg day this month!\"",
+        2: "\"It's called glycogen supercompensation, obviously! Kinesiology 101—intramuscular water makes everything look softer and fuller.\"",
+        3: "\"Weird, my track jacket zipper's catching across my stomach before I've even eaten today... must be deep core hypertrophy!\"",
+        4: "\"Okay, maybe off-season recovery mass doesn't flatten out overnight anymore, but athletes *need* winter reserves!\"",
+        5: "\"Don't give me that innocent look, Leo! So it stayed on permanently—it's powerlifter momentum, not all those maple brioches!\"",
     },
     "european_sizing_snob": {  # Maëlys
         0: "\"Just an espresso—well, and perhaps that little bat-stenciled cream puff since you already plated it.\"",
-        1: "\"American laundry detergents ruin fine rib-knit elasticity. That's the sole reason this turtleneck clings.\"",
-        2: "\"How tedious. Boutique designers have clearly cut their autumn skirts narrower this season without updating the labels.\"",
-        3: "\"I assure you, darling, dark monochrome fabrics merely catch shadows differently around the waist. I haven't changed a millimeter.\"",
-        4: "\"This waistband clasp is defective Milanese hardware. The notion that hot chocolate could alter my body fat percentage is laughable.\"",
-        5: "\"Say one word about how snug this velvet looks and I'll have The Caldemere Whisper preoccupied for a month. It's merely... plush couture.\"",
+        1: "\"Whole steamed milk causes tedious temporary fullness, and American detergents ruin fine rib-knit elasticity.\"",
+        2: "\"How tiresome. Boutique designers have clearly cut their autumn skirts narrower across the hips this season.\"",
+        3: "\"I assure you, darling, dark monochrome fabrics merely catch shadows—and café cocoa is notoriously high in sodium retention.\"",
+        4: "\"This clasp is defective Milanese hardware. How could one still be 'bloated' at nine in the morning before ordering anything?!\"",
+        5: "\"Say one word about how snug this velvet looks and I'll have The Caldemere Whisper preoccupied for a month. It's plush couture.\"",
     },
     "dorm_dryer_shrinkage": {  # Elowen
-        0: "\"Ooh, you drew a chubby baby seal on my mocha! Now I *have* to eat the tart too so he isn't lonely!\"",
-        1: "\"Ugh, the residence hall dryers are total monsters! My pleated skirt waistband feels half a size smaller after break!\"",
-        2: "\"Wait, why are my cheeks rosy and squishy in the window reflection? Must be the chilly November wind puffing my face up!\"",
-        3: "\"Big Sis tried to say my cardigan was stretching, which is rich coming from her! Clearly campus water shrinks wool!\"",
-        4: "\"Whoa—okay, maybe my tummy presses against the pleated waistband when I sit, ratify that under 'cozy studio-art posture'!\"",
-        5: "\"I'm not chubby, I'm just Baroque-proportioned! We literally studied Rubens in Art History last week!\"",
+        0: "\"Ooh, my tummy's super full from that mocha and seal tart! Good thing food babies vanish by tomorrow morning!\"",
+        1: "\"Ugh, the residence hall dryers are total monsters! My pleated skirt feels snug even *before* my afternoon pastry!\"",
+        2: "\"Wait, why are my cheeks rosy and squishy in the morning mirror too? Must be chilly November wind puffing my face up!\"",
+        3: "\"Big Sis tried to say you don't get 'pastry bloat' in your hips and cardigan sleeves! Clearly campus water shrinks wool!\"",
+        4: "\"Whoa—okay, maybe my tummy stays soft and round even when I wake up hungry now, ratify that under 'cozy studio-art curves'!\"",
+        5: "\"I'm not chubby, I'm just permanently Baroque-proportioned! We literally studied Rubens in Art History last week!\"",
     },
     "logical_fallacy_debater": {  # Yselle
-        0: "\"High-density pastries are merely efficient glucose delivery for four-hour constitutional debate prep.\"",
-        1: "\"Correlation is not causation. A tighter waistcoat button indicates wool fiber contraction, not adipose accumulation.\"",
-        2: "\"Premise one: the human brain consumes twenty percent of metabolic energy. Premise two: I debate daily. Conclusion: I cannot possibly gain fat.\"",
-        3: "\"To suggest my trousers are straining at the hips after Thanksgiving commits the post-hoc fallacy. The tailor mismeasured the seam.\"",
-        4: "\"I simply unbuttoned my blazer for ergonomic diaphragm expansion during rebuttals! Any perceived softness is rhetorical framing!\"",
-        5: "\"I refuse to concede this point! Even if my silhouette has acquired... substantial curvature, my calorie math was unimpeachable!\"",
+        0: "\"A temporary post-meal gastric volume increase is transient physics, wholly distinct from adipose storage.\"",
+        1: "\"Correlation is not causation. A tighter morning waistcoat button indicates wool contraction, not permanent fat gain.\"",
+        2: "\"Premise one: carbohydrate glycogen binds three parts water. Conclusion: any perceived hip fullness is merely hydration variance.\"",
+        3: "\"To suggest my trousers strain at nine a.m. due to actual weight gain commits a hasty generalization. The tailor mismeasured.\"",
+        4: "\"I simply unbuttoned my blazer for diaphragm expansion! Temporary bloat can empirically persist across fiscal quarters!\"",
+        5: "\"I refuse to concede this point! Even if this curvature no longer recedes overnight, my calorie math was unimpeachable!\"",
     },
     "absentminded_oversized_sweaters": {  # Saskia
-        0: "\"Oh! Did I finish the whole basket of chouquettes already? I was calculating orbital eccentricity...\"",
-        1: "\"Hm? My skirt hook took an extra tug this morning, I think I put it on twisted in the dark.\"",
-        2: "\"These oversized sweaters are supposed to drape loosely... wait, when did the hem start resting right on my hips like that?\"",
-        3: "\"Oh, um, my lap feels much softer when I balance my astrophysics binder on it... maybe the sweater knit puffed up over the holidays?\"",
-        4: "\"Wait—how did my biggest observatory sweatshirt become form-fitting?! Did gravitational lensing bend the mirror?!\"",
-        5: "\"I genuinely didn't notice! You just kept setting warm pies and pastries next to my star charts all month, and my hand kept reaching over!\"",
+        0: "\"Oh! Did I finish the whole basket of chouquettes? No wonder my stomach feels so warm and full right now...\"",
+        1: "\"Hm? My skirt hook was snug when I got dressed this morning too... maybe I slept funny and retained water?\"",
+        2: "\"These oversized sweaters used to hang loose before lunch... wait, when did my hips and lap get this soft permanently?\"",
+        3: "\"Oh, um, I haven't even ordered a pastry yet today and my cardigan buttons are already pulling... did the knit shrink?\"",
+        4: "\"Wait—how did my biggest observatory sweatshirt become form-fitting on an empty stomach?! Gravitational lensing?!\"",
+        5: "\"I genuinely thought it was just cozy afternoon pastry fullness until none of my winter skirts zipped up this morning!\"",
     },
     "stress_posture_excuse": {  # Léonie
-        0: "\"Hand me that cinnamon brioche—if I have to cut one more floral line item from Delphine's gala budget, I'll scream.\"",
-        1: "\"Sitting at budget meetings for weeks makes anyone's pencil skirt feel tight around the midsection. It's lumbar posture.\"",
-        2: "\"Ugh, my blazer lapels won't lie flat anymore. I must be tensing my upper back over the catering invoices.\"",
-        3: "\"This skirt vent isn't splitting—it's an athletic stride! I walked twelve thousand steps setting up the Harvest Banquet!\"",
-        4: "\"Why do I have to tug my blouse down every five minutes?! Stupid dry-clean-only poly-silk shrinking right before the gala!\"",
-        5: "\"Do *not* compare me to a well-fed winter marmot while I'm holding a clipboard! This pencil skirt was sewn wrong at the factory!\"",
+        0: "\"Whew, eating that brioche in ninety seconds gave me a bit of a full stomach—nothing a brisk venue walk won't settle.\"",
+        1: "\"Sitting at budget meetings makes anyone's pencil skirt feel tight—plus catering coffee has way too much sodium bloat.\"",
+        2: "\"Ugh, my blazer lapels won't lie flat even first thing in the morning. I must be tensing my upper back over invoices.\"",
+        3: "\"This skirt vent isn't splitting from real weight—it's just stubborn post-banquet water retention... around my hips?!\"",
+        4: "\"Why is this waistband pinching BEFORE I've even had my stress-brioche?! Stupid dry-clean-only poly-silk shrinking!\"",
+        5: "\"Do *not* compare me to a well-fed winter marmot while I'm holding a clipboard! This pencil skirt was sewn wrong!\"",
     },
+}
+
+
+# Special acute-bloat-only denial lines when a girl is still Stage 0 (trim) but stuffed/bloated right after eating!
+BLOAT_ONLY_QUOTES: Dict[str, str] = {
+    "aristocratic_blame": "\"Wrap styles are *meant* to be eased half an inch after steamed whole milk, darling—it's elementary tailoring, not gluttony.\"",
+    "psych_rationalizer": "\"Whew, okay, rich brioche plus a whole mug of breve definitely sits heavy for an hour—good thing temporary fullness isn't real weight.\"",
+    "athlete_muscle_claim": "\"Man, that pastry-and-breve combo hits like a brick! Totally just a post-meal food baby though—I'll burn it right off by tomorrow.\"",
+    "european_sizing_snob": "\"American baristas steam far too much air into whole milk; it creates the most inconvenient temporary waist pressure.\"",
+    "dorm_dryer_shrinkage": "\"That's just my 'post-tart breathing button'! Everyone unbuttons the bottom of their cardigan after hot chocolate, it flattens right out by morning!\"",
+    "logical_fallacy_debater": "\"Transient gastric distension from steamed cream has zero bearing on baseline body composition. It will equilibrate overnight.\"",
+    "absentminded_oversized_sweaters": "\"Oh... my stomach feels awfully round and warm under my sweater all of a sudden. Did I really drink that whole white mocha already?\"",
+    "stress_posture_excuse": "\"Ugh, drinking a heavy breve too fast while reading spreadsheets always makes my waistband feel tight for the afternoon.\"",
 }
 
 
@@ -84,9 +100,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "at the brown-butter richness until she absentmindedly clears the entire porcelain plate"
         ),
         "micro_early": "gracefully perches on the high wooden stool, crossing her ankles with practiced poise",
+        "micro_bloat_only": (
+            "slips two manicured fingers discreetly beneath her waistband or sweater tie to ease it half an inch looser "
+            "over her warm, temporarily full stomach while keeping her trim shoulders poised"
+        ),
         "micro_mid": (
-            "subtly smooths her palms down her tweed hips whenever she stands and discreetly shifts her wrap sweater "
-            "to disguise how tightly the waistband indents her softer middle"
+            "subtly smooths her palms down her permanently fuller tweed hips whenever she stands and shifts her wrap sweater "
+            "to disguise how snugly the waistband indents her softened middle"
         ),
         "micro_late": (
             "takes a careful breath before sitting so her straining pearl blouse buttons hold together, tugging her riding-up "
@@ -102,9 +122,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "dunks torn pieces of warm brioche straight into her steamed cream foam like cinema popcorn while people-watching"
         ),
         "micro_early": "tucks one ankle boot beneath her knee on the cushioned bench with effortless, cozy ease",
+        "micro_bloat_only": (
+            "leans back into the booth cushion with a contented, full-bellied sigh, subtly shifting her corduroy waistband "
+            "where today's warm brioche and cream press out beneath her sweater"
+        ),
         "micro_mid": (
-            "hooks a thumb casually into her corduroy waistband to give herself an extra centimeter of breathing room after "
-            "leaning forward, tugging her ribbed sweater cuffs over her wrists"
+            "hooks a thumb casually into her corduroy waistband after realizing it hugs her permanently wider hips and softer "
+            "waist even before her first pastry bite"
         ),
         "micro_late": (
             "uses her open psychology binder on her lap as strategic cover while secretly popping the top button of her tight "
@@ -121,9 +145,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "from her thumb with a bright, unbothered grin"
         ),
         "micro_early": "leans into the counter with easy athletic balance, her jacket hanging unzipped and relaxed",
+        "micro_bloat_only": (
+            "pats her taut, food-filled stomach cheerfully under her fitted tee after demolishing a double order, completely "
+            "confident the temporary fullness will vanish by morning drills"
+        ),
         "micro_mid": (
-            "tugs the hem of her fitted athletic tee back down after every stretch when it creeps up to expose a soft, "
-            "smooth curve around her waist"
+            "tugs the hem of her fitted athletic tee back down after every stretch when it creeps up over a layer of real, "
+            "lasting softness coating her waist and hips"
         ),
         "micro_late": (
             "tries to zip her Caldemere track jacket halfway up, pauses when the slider snags snugly against her plush stomach "
@@ -140,9 +168,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "while pretending she barely touches sweets"
         ),
         "micro_early": "crosses one slender leg smoothly over the other without disturbing a single fold of dark fabric",
+        "micro_bloat_only": (
+            "sits a touch straighter so her dark rib-knit top doesn't betray the slight, warm curve of a freshly finished "
+            "ganache mocha sitting in her otherwise slender midsection"
+        ),
         "micro_mid": (
-            "glides two fingers along the rib-knit seam at her waist where the dark mock-neck clings far more intimately "
-            "to her rounder hips and bust than it did last month"
+            "glides two fingers along the rib-knit seam at her waist where the dark mock-neck clings permanently to her "
+            "rounder hips and bust even on an empty stomach"
         ),
         "micro_late": (
             "shifts slowly in the wooden chair as her tailored waistband pinches her plush midsection, angling her designer "
@@ -159,9 +191,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "of her nose before giggling and asking what test-batch treat came out of the oven next"
         ),
         "micro_early": "bounces lightly on her toes beside the pastry display case, her pleated tartan skirt swishing freely",
+        "micro_bloat_only": (
+            "thoughtfully twiddles and unfastens the bottom button of her cardigan over her warm, tart-filled tummy while "
+            "her pleated skirt still swishes easily around her petite hips"
+        ),
         "micro_mid": (
-            "pauses mid-giggle to tug her cozy cream cable-knit sweater down over her pleated skirt waistband after noticing "
-            "the tartan pleats fanning noticeably wider across her rounder hips"
+            "pauses mid-giggle to tug her cozy cable-knit sweater down after realizing her tartan pleats fan noticeably wider "
+            "across her permanently rounder hips even first thing in the morning"
         ),
         "micro_late": (
             "presses both hands to her rosy, fuller cheeks when she laughs, shifting on the stool as her knee-high socks "
@@ -178,9 +214,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "contact with her constitutional brief—and unconsciously reaching for a second plate when it's empty"
         ),
         "micro_early": "folds her hands neatly over her tailored waistcoat without a crease out of place",
+        "micro_bloat_only": (
+            "draws a measured breath as a rich serving of custard puffs creates a temporary snugness behind her lower "
+            "waistcoat button while her tall frame remains otherwise trim"
+        ),
         "micro_mid": (
-            "clears her throat softly and adjusts her double-breasted waistcoat lapels when a sharp inhale pulls a small, "
-            "taut gap between the buttons over her fuller bust and softened waist"
+            "clears her throat softly and adjusts her double-breasted waistcoat lapels when a sharp inhale pulls a taut gap "
+            "over her permanently fuller bust and softened waist"
         ),
         "micro_late": (
             "quietly unfastens the bottom button of her structured blazer before sitting so it won't pull visibly across "
@@ -197,9 +237,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "with her right, blinking in shy surprise whenever her fingers touch an empty crumb-dusted saucer"
         ),
         "micro_early": "pulls her oversized sweater sleeves halfway over her hands in a shy, cozy cocoon",
+        "micro_bloat_only": (
+            "presses a surprised palm over her oversized sweater where a whole basket of warm pastries has left a round, "
+            "sleepy food-baby fullness beneath the roomy knit"
+        ),
         "micro_mid": (
-            "rests her heavy astrophysics binder comfortably against a noticeably softer, rounder lap, blinking vaguely "
-            "at how her once-baggy cardigan now drapes snugly across her fuller chest and hips"
+            "rests her heavy astrophysics binder against a permanently softer, rounder lap, blinking vaguely at how her "
+            "once-baggy cardigan now hugs her fuller chest and hips even before she orders anything"
         ),
         "micro_late": (
             "tugs distractedly at the front of her constellation cardigan when the buttons strain over her plump tummy, "
@@ -216,9 +260,13 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "a high-calorie pastry in ninety seconds flat without even registering she ate it"
         ),
         "micro_early": "pivots crisply on her low heels with clipboard tucked neatly against her tailored jacket",
+        "micro_bloat_only": (
+            "exhales and subtly shifts her high-waisted trouser waistband where a hastily eaten brioche and breve sit heavy "
+            "in her stomach, though her blazer and hips remain sleek"
+        ),
         "micro_mid": (
-            "exhales a sharp sigh and tugs her tucked silk blouse back down where it keeps riding out of the snug waistband "
-            "of her high-waisted pencil skirt"
+            "tugs her tucked silk blouse back down where it keeps riding out of a pencil skirt that now hugs her permanently "
+            "fuller hips and waist from morning till night"
         ),
         "micro_late": (
             "holds her tablet strategically over her midsection as her structured jacket lapels refuse to meet across her "
@@ -239,10 +287,15 @@ def get_wardrobe_category(location_id: str, week: int) -> str:
     return "campus"
 
 
-def get_character_micro_action(cid: str, stage: int) -> Dict[str, str]:
-    """Returns character-specific slice-of-life idle, eating, and body/clothing micro-actions for her current stage."""
+def get_character_micro_action(cid: str, stage: int, bloat_level: int = 0) -> Dict[str, str]:
+    """
+    Returns character-specific slice-of-life idle, eating, and body/clothing micro-actions,
+    distinguishing Stage 0 + Temporary Bloat from true permanent Stage 1..5 weight gain!
+    """
     sol = CHARACTER_SLICE_OF_LIFE[cid]
-    if stage == 0:
+    if stage == 0 and bloat_level >= 1:
+        fit_action = sol["micro_bloat_only"]
+    elif stage == 0:
         fit_action = sol["micro_early"]
     elif stage in (1, 2):
         fit_action = sol["micro_mid"]
@@ -261,104 +314,100 @@ def describe_female_character(
     week: int,
 ) -> Dict[str, Any]:
     """
-    Generates a thorough physical, Body Fat %, wardrobe, and slice-of-life action description + denial cue
+    Generates a thorough physical, Body Fat %, wardrobe, and bloat-vs-actual-gain description + denial cue
     for a female character. Used in EVERY interaction for all present females.
     """
     cid = char_state["id"]
     spec = CHARACTERS[cid]
     metrics = get_character_metrics(char_state)
     stage = metrics["stage"]
+    bloat_lvl = metrics["bloat_level"]
+    bvg_state = metrics["bloat_vs_gain_state"]
     w_cat = get_wardrobe_category(location_id, week)
     outfit = spec["wardrobe"].get(w_cat, spec["wardrobe"]["campus"])
-    sol = get_character_micro_action(cid, stage)
+    sol = get_character_micro_action(cid, stage, bloat_lvl)
 
     bf_str = f"{metrics['body_fat_pct']:.1f}% body fat"
     bf_delta_str = f"{metrics['delta_bf_pct']:+.1f}% BF"
 
+    # 1. Permanent True-Tissue Physique Prose (strictly driven by permanent fat/lean mass, never temporary bloat!)
     if stage == 0:
         physique_prose = (
-            f"At {spec['height_cm']:.0f} cm and {metrics['total_weight_kg']:.1f} kg ({metrics['total_weight_lbs']:.1f} lbs, {bf_str}), "
-            f"she retains {spec['base_build']}. Her cheekbones and jawline are cleanly defined beneath {spec['skin']}, "
-            f"with current measurements of {metrics['bust_cm']:.0f}-{metrics['waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm."
-        )
-        fit_prose = (
-            f"She is wearing {outfit}, which drapes cleanly along her frame with effortless breathing room"
-            + (
-                ", save for a faint, warm fullness beneath her ribs from today's café treat."
-                if char_state["current_meal_kcal"] > 350
-                else "."
-            )
+            f"At a true baseline weight of {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, {bf_str}), "
+            f"she retains {spec['base_build']}—her cheekbones, arms, and {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm "
+            f"resting proportions completely unchanged beneath {spec['skin']}."
         )
     elif stage == 1:
         physique_prose = (
-            f"Now at {metrics['total_weight_kg']:.1f} kg ({metrics['total_weight_lbs']:.1f} lbs, +{metrics['gained_kg']:.1f} kg | {bf_str}, {bf_delta_str}), "
-            f"a subtle, velvety autumn softness has begun rounding out {spec['base_build']}. A delicate fullness warms her cheeks, "
-            f"and her silhouette swells gently to {metrics['bust_cm']:.0f}-{metrics['waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm—her hips and lower waist "
-            f"carrying a plush, healthy smoothness."
-        )
-        fit_prose = (
-            f"Dressed in {outfit}, the fabric hugs closer than intended: the waistband sits noticeably snug against her softer middle "
-            f"and pulls faintly across her fuller bust whenever she inhales or reaches for a cup."
+            f"At a true permanent weight of {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, "
+            f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), genuine autumn softness has permanently "
+            f"rounded out {spec['base_build']}: her cheeks carry a warm fullness and her empty-stomach curves hold steady at "
+            f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm."
         )
     elif stage == 2:
         physique_prose = (
-            f"Tipping {metrics['total_weight_kg']:.1f} kg ({metrics['total_weight_lbs']:.1f} lbs, +{metrics['gained_kg']:.1f} kg | {bf_str}, {bf_delta_str}), "
-            f"weeks of Gilded Finch cream and pastries have given her unmistakably plush, lushly filled-out curves "
-            f"({metrics['bust_cm']:.0f}-{metrics['waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm). Her face has a softer, rounder glow around the jaw, "
-            f"her thighs press gently together when seated, and a soft swell curves her lower belly."
-        )
-        fit_prose = (
-            f"Her {outfit} is visibly working overtime—tiny horizontal tension pleats radiate across her hips, a subtle diamond gap peeks "
-            f"between the buttons over her fuller chest, and the waistband indents a soft ridge into her plush midsection when she leans forward."
+            f"Carrying {metrics['true_weight_kg']:.1f} kg of real, lasting body mass (+{metrics['true_gain_kg']:.1f} kg true gain | "
+            f"{bf_str}, {bf_delta_str}), weeks of Gilded Finch surpluses have sculpted unmistakably plush, permanent curves "
+            f"({metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting)—softer around the jaw, "
+            f"fuller through the bust and thighs, with a permanent gentle belly swell even before her first meal of the day."
         )
     elif stage == 3:
         physique_prose = (
-            f"At {metrics['total_weight_kg']:.1f} kg ({metrics['total_weight_lbs']:.1f} lbs, +{metrics['gained_kg']:.1f} kg | {bf_str}, {bf_delta_str}), "
-            f"her once-trim contours have blossomed into a decidedly full, rounded, top-to-bottom softness "
-            f"({metrics['bust_cm']:.0f}-{metrics['waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm). Her cheeks are endearingly plump when she speaks, "
-            f"her upper arms and shoulders are smooth and cushioned, and her hips flare into generous, heavy curves with a distinct, soft tummy."
-        )
-        fit_prose = (
-            f"Squeezed stubbornly into {outfit}, every seam betrays her denial: buttons strain tautly over her ample bust and soft stomach, "
-            f"her hem rides higher up her fuller thighs with every step, and she unconsciously tugs at her waistband whenever she shifts in her seat."
+            f"At {metrics['true_weight_kg']:.1f} kg of permanent tissue (+{metrics['true_gain_kg']:.1f} kg real gain | {bf_str}, {bf_delta_str}), "
+            f"her figure has blossomed into an undeniable, top-to-bottom softness ({metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting): "
+            f"endearingly plump cheeks, cushioned shoulders and upper arms, generous heavy hips, and a lasting soft tummy that never recedes overnight."
         )
     elif stage == 4:
         physique_prose = (
-            f"Weighing {metrics['total_weight_kg']:.1f} kg ({metrics['total_weight_lbs']:.1f} lbs, +{metrics['gained_kg']:.1f} kg | {bf_str}, {bf_delta_str}), "
-            f"she carries a lush, wonderfully heavy, chubby-curvy figure ({metrics['bust_cm']:.0f}-{metrics['waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm). "
-            f"A soft double-curve hints beneath her chin when she looks down, her waist has thickened into a plush, pillowy roll when seated, "
-            f"and her hips and thighs sway with unmistakable fullness."
-        )
-        fit_prose = (
-            f"Her {outfit} is at critical tension—the fabric stretches drum-tight across her generous rear and rounded belly, "
-            f"fasteners gape noticeably at the slightest movement, and her snug waistband pinches deeply whenever she sits."
+            f"With a true empty-stomach weight of {metrics['true_weight_kg']:.1f} kg (+{metrics['true_gain_kg']:.1f} kg real adipose/lean gain | "
+            f"{bf_str}, {bf_delta_str}), she possesses a lush, heavy, chubby-curvy figure ({metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting), "
+            f"complete with a soft chin curve, pillowy waist roll when seated, and full, swaying hips."
         )
     else:
         physique_prose = (
-            f"Now at {metrics['total_weight_kg']:.1f} kg ({metrics['total_weight_lbs']:.1f} lbs, +{metrics['gained_kg']:.1f} kg | {bf_str}, {bf_delta_str}), "
-            f"she has grown openly, luxuriantly plump ({metrics['bust_cm']:.0f}-{metrics['waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm). "
-            f"Her cheeks are rosy and round, her bust and hips are extravagantly full, and her soft, rounded belly rests comfortably against her lap "
-            f"with gentle rolls cushioning her sides—yet she still carries herself as though nothing whatsoever has changed."
+            f"Now at a true permanent {metrics['true_weight_kg']:.1f} kg (+{metrics['true_gain_kg']:.1f} kg transformation | {bf_str}, {bf_delta_str}), "
+            f"she is openly, luxuriantly plump ({metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting), "
+            f"with rosy round cheeks, extravagantly full hips and bust, and a soft rounded belly resting against her lap even on an empty morning stomach."
         )
-        fit_prose = (
-            f"Wearing {outfit}, the seams and buttons are fighting a heroic losing battle against her plush proportions; every breath tests the stitching, "
-            f"her collar and sleeves hug her soft arms tightly, and sitting down requires an unconscious, flustered adjustment of tight hems."
+
+    # 2. Bloat vs. Actual Gain Wardrobe & Midsection Contrast Prose
+    if bvg_state == "baseline_clean":
+        bloat_and_fit_prose = (
+            f"Wearing {outfit}, the fabric drapes cleanly with effortless breathing room and a flat, unbloated "
+            f"{metrics['waist_cm']:.1f} cm waist."
+        )
+    elif bvg_state == "bloat_only":
+        bloat_and_fit_prose = (
+            f"**Temporary Bloat Only:** Although she hasn't gained real body fat yet, +{metrics['total_bloat_kg']:.2f} kg of fresh café "
+            f"food/drink and glycogen water ({char_state['current_meal_kcal']:.0f} kcal in her stomach) has temporarily distended her waist "
+            f"from {metrics['resting_waist_cm']:.1f} cm out to **{metrics['waist_cm']:.1f} cm (+{metrics['bloat_waist_cm']:.1f} cm bloat)**. "
+            f"Her {outfit} still fits her trim hips and shoulders cleanly, yet feels {metrics['fit_status'].lower()} right across her "
+            f"warm, rounded post-pastry tummy—a temporary food baby that will flatten back out overnight."
+        )
+    elif bvg_state == "actual_gain_unbloated":
+        bloat_and_fit_prose = (
+            f"**Actual Permanent Gain (Zero Active Bloat):** Her stomach is completely settled and unbloated right now "
+            f"(+{metrics['total_bloat_kg']:.2f} kg bloat), yet her {outfit} STILL exhibits **{metrics['resting_fit_status'].lower()}** "
+            f"across her permanently fuller hips, thighs, chest, and {metrics['resting_waist_cm']:.1f} cm waist—proving beyond doubt "
+            f"that this is real, lasting adipose softness rather than 'temporary café bloat.'"
+        )
+    else:  # actual_gain_plus_bloat
+        bloat_and_fit_prose = (
+            f"**Permanent Gain + Active Bloat Stacked:** On top of her real +{metrics['true_gain_kg']:.1f} kg curves (which already leave "
+            f"her {outfit} at {metrics['resting_fit_status'].lower()} on an empty stomach), +{metrics['total_bloat_kg']:.2f} kg of fresh "
+            f"pastry fullness & carb-water bloat pushes her waist an extra **+{metrics['bloat_waist_cm']:.1f} cm** (from {metrics['resting_waist_cm']:.1f} "
+            f"to **{metrics['waist_cm']:.1f} cm**), escalating her waistband to **{metrics['fit_status'].lower()}**!"
         )
 
     action_prose = f" Right now, she {sol['idle_habit']}, and {sol['fit_action']}."
-
-    meal_addon = ""
-    if char_state["current_meal_kcal"] >= 500:
-        meal_addon = (
-            f" Fresh crumbs and a dab of steamed cream linger near her lips; after +{char_state['current_meal_kcal']:.0f} kcal of rich café fare right now, "
-            f"her stomach presses noticeably rounder against her {metrics['fit_status'].lower()} waistband."
-        )
-
     header_prose = (
         f"**{spec['name']}** ({spec['age']}, {spec['major']}) catches the light with {spec['hair']} and {spec['eyes']}."
     )
 
-    denial_line = DENIAL_QUOTES[spec["denial_archetype"]][stage]
+    if bvg_state == "bloat_only":
+        denial_line = BLOAT_ONLY_QUOTES[spec["denial_archetype"]]
+    else:
+        denial_line = DENIAL_QUOTES[spec["denial_archetype"]][stage]
 
     return {
         "id": cid,
@@ -367,6 +416,6 @@ def describe_female_character(
         "metrics": metrics,
         "outfit": outfit,
         "micro_actions": sol,
-        "full_description": f"{header_prose} {physique_prose} {fit_prose}{action_prose}{meal_addon}",
+        "full_description": f"{header_prose} {physique_prose} {bloat_and_fit_prose}{action_prose}",
         "denial_quote": denial_line,
     }

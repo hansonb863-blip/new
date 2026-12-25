@@ -1,4 +1,4 @@
-"""Streamlit session state management, multi-week time-skip execution, and JSON save/load."""
+"""Streamlit session state management, intraday bloat digestion, multi-week time skips, and JSON save/load."""
 
 import json
 import random
@@ -14,6 +14,7 @@ from rpg.data import (
 )
 from rpg.metabolism import (
     init_character_state,
+    decay_intraday_bloat,
     simulate_end_of_day_metabolism,
     simulate_timeskip,
     _upgrade_legacy_char_state,
@@ -142,11 +143,16 @@ def advance_to_next_slot(
     preferred_girl: str = "auto",
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """Advances time by one slot, runs end-of-day metabolism on night transitions, and opens next scene."""
+    """
+    Advances time by one slot:
+    - Digests ~60% of physical stomach bloat between daytime slots.
+    - On night -> morning transition, runs daily tissue synthesis & clears 100% of stomach food bloat overnight,
+      so Morning scenes cleanly reveal TRUE permanent weight gain vs. temporary afternoon bloat!
+    """
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
 
     for cstate in game["characters"].values():
-        cstate["current_meal_kcal"] = max(0.0, cstate["current_meal_kcal"] * 0.35)
+        decay_intraday_bloat(cstate, overnight=False)
 
     game["slot_idx"] += 1
     game["daily_metabolism_notes"] = []
@@ -248,10 +254,7 @@ def execute_multiweek_timeskip(
     thanksgiving_kcal_scale: float = 1.0,
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """
-    Runs a multi-week (14–21 days) to 1-month+ (30–60 days) physiological time skip,
-    updates all 8 girls' weights, Body Fat %, and measurements, and generates a post-skip reunion scene!
-    """
+    """Runs a multi-week to 1-month+ physiological time skip separating permanent tissue gain from residual bloat."""
     rng = random.Random(game["seed"] + game["turn_count"] * 4253 + days_to_skip)
 
     report = simulate_timeskip(
@@ -268,11 +271,11 @@ def execute_multiweek_timeskip(
 
     game["week"] = report["new_week"]
     game["day"] = report["new_day"]
-    game["slot_idx"] = 1  # Land right on Afternoon Café Shift (or chosen venue)
+    game["slot_idx"] = 1
     game["location_id"] = next_location_id
     game["turn_count"] += 1
     game["fed_at_cafe_today"] = []
-    game["daily_metabolism_notes"] = report["wardrobe_notes"][-4:]  # Show most recent wardrobe incidents
+    game["daily_metabolism_notes"] = report["wardrobe_notes"][-4:]
     game["last_timeskip_report"] = report
     game["awaiting_next_slot"] = False
     game["last_outcome_text"] = ""
@@ -280,7 +283,6 @@ def execute_multiweek_timeskip(
     game["last_outcome_generated_by"] = ""
     game["last_llm_error"] = None
 
-    # Pick up to 3 girls to spotlight in the post-skip scene (prioritizing focus_girls or top gainers)
     if focus_girls:
         present_ids = [g for g in focus_girls if g in CHARACTERS][:3]
         if len(present_ids) < 2:

@@ -1,4 +1,7 @@
-"""Main Slice-of-Life Narrative & Game Master Engine powered by Anthropic Claude Sonnet 5.6 (claude-sonnet-5-6)."""
+"""
+Main Slice-of-Life Narrative & Game Master Engine powered by Anthropic Claude Sonnet 5.6 (claude-sonnet-5-6),
+with explicit physiological grounding distinguishing TEMPORARY STOMACH BLOAT from ACTUAL PERMANENT WEIGHT GAIN.
+"""
 
 import os
 from pathlib import Path
@@ -88,64 +91,83 @@ def _describe_stage_for_novelist(
     week: int,
     player_name: str = "Leo",
 ) -> str:
-    """Translates live weight, Body Fat %, metabolism, consumption rate, and outfit fit into literary character notes."""
+    """
+    Translates live Python stats into literary notes for Claude Sonnet 5.6, explicitly separating:
+      1. ACTUAL PERMANENT WEIGHT GAIN (cheeks, arms, hips, thighs, chest, and resting waist)
+      2. TEMPORARY BLOAT (immediate post-pastry/drink stomach fullness & water retention at the waistband ONLY)
+    """
     spec = CHARACTERS[cid]
     m = get_character_metrics(char_state)
     spot = describe_female_character(char_state, location_id, week)
-    sol = get_character_micro_action(cid, m["stage"])
+    sol = get_character_micro_action(cid, m["stage"], m["bloat_level"])
     stage = m["stage"]
+    bvg = m["bloat_vs_gain_state"]
 
-    bf_note = f"{m['body_fat_pct']:.1f}% body fat ({m['delta_bf_pct']:+.1f}% from start of term)"
+    bf_note = f"{m['body_fat_pct']:.1f}% body fat ({m['delta_bf_pct']:+.1f}% from September)"
 
-    stage_visual_notes = {
+    permanent_body_notes = {
         0: (
-            f"At her baseline autumn build ({spec['height_cm']:.0f} cm, {m['total_weight_kg']:.1f} kg, {bf_note}), "
-            f"she has {spec['base_build']} with cleanly defined cheekbones. Her {spot['outfit']} drapes cleanly "
-            f"and comfortably with easy breathing room."
+            f"PERMANENT PHYSIQUE (NO ACTUAL GAIN YET — {m['true_weight_kg']:.1f} kg, {bf_note}): "
+            f"Her cheeks, jawline, arms, hips, and legs are still completely at her baseline {spec['base_build']}."
         ),
         1: (
-            f"Slightly softer than September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg, {bf_note}), "
-            f"a gentle warmth rounds her cheeks and softens her waist and hips. Her {spot['outfit']} sits subtly snugger "
-            f"around the waistband and sweater/blouse seams when she leans or inhales."
+            f"PERMANENT PHYSIQUE (SUBTLE REAL GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"A subtle, lasting softness has rounded her cheeks, hips, and baseline waist—present even first thing in the morning."
         ),
         2: (
-            f"Noticeably curvier and plushly filled out ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg, {bf_note}), "
-            f"weeks of rich café pastries have given her rounder cheeks, fuller hips, and a soft curve at her midsection. "
-            f"Her {spot['outfit']} fits decidedly snug—waistbands indent gently when seated and buttons or knit seams pull subtly."
+            f"PERMANENT PHYSIQUE (PLUSH REAL GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"Weeks of café surpluses have given her permanently rounder cheeks, fuller hips and thighs, and a soft midsection curve that never disappears overnight."
         ),
         3: (
-            f"Visibly fuller and softly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg gained, {bf_note}), "
-            f"her silhouette carries generous autumn curves through her cheeks, arms, waist, and hips. "
-            f"Her {spot['outfit']} is taut across her midsection and chest, with hems riding up slightly and waistbands "
-            f"requiring frequent subtle tugs whenever she shifts in her chair."
+            f"PERMANENT PHYSIQUE (FULL ROUNDED GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"Her overall frame is visibly soft and generously curved from cheeks and arms down to her hips and permanent soft tummy."
         ),
         4: (
-            f"Plush, heavy-curved, and distinctly chubby compared to early September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg, {bf_note}), "
-            f"with rosy round cheeks and a soft, cushioned waist that presses against her lap when seated. "
-            f"Her {spot['outfit']} is straining at the buttons, zipper, and waistband, making every movement an exercise in stubborn poise."
+            f"PERMANENT PHYSIQUE (HEAVY CURVY/CHUBBY GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"She carries a distinctly plush, heavy-curved figure with rosy round cheeks and a soft cushioned waist even on an empty stomach."
         ),
         5: (
-            f"Unmistakably plump and richly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg transformation, {bf_note}), "
-            f"with soft, generous curves from her full cheeks down to her waist and hips. Her {spot['outfit']} is stretched "
-            f"to its absolute limit at every button and seam, though she still carries herself as if nothing at all has changed."
+            f"PERMANENT PHYSIQUE (LUXURIANTLY PLUMP GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"She has grown unmistakably plump all over—full cheeks, soft arms, wide hips, and a soft rounded belly that stays with her 24/7."
         ),
     }[stage]
 
-    post_pastry_note = (
-        " She has just enjoyed a rich café serving moments ago, leaving a warm post-dessert fullness making her waistband feel extra snug."
-        if char_state["current_meal_kcal"] >= 450
-        else ""
-    )
+    if bvg == "baseline_clean":
+        bloat_note = (
+            f"TEMPORARY BLOAT STATUS (UNBLOATED): Her stomach is settled and flat (+0.0 cm waist bloat). "
+            f"Her {spot['outfit']} drapes cleanly and comfortably with easy breathing room."
+        )
+    elif bvg == "bloat_only":
+        bloat_note = (
+            f"TEMPORARY BLOAT STATUS (TEMPORARY BLOAT ONLY — NOT REAL FAT GAIN): She just ate/drank +{m['total_bloat_kg']:.2f} kg "
+            f"of rich café treats, temporarily rounding ONLY her stomach/waistline (+{m['bloat_waist_cm']:.1f} cm waist fullness). "
+            f"Keep her face, arms, hips, and thighs completely trim! Show only a warm, pleasantly full post-pastry tummy making "
+            f"the waistband/tie/bottom button of her {spot['outfit']} feel temporarily snug right now."
+        )
+    elif bvg == "actual_gain_unbloated":
+        bloat_note = (
+            f"TEMPORARY BLOAT STATUS (ZERO ACTIVE BLOAT — 100% REAL PERMANENT GAIN): Her stomach is completely empty/settled right now, "
+            f"yet her {spot['outfit']} STILL sits at '{m['resting_fit_status']}' across her hips, thighs, chest, and waist! "
+            f"Highlight the comedic irony if she tries to blame 'temporary coffee/water bloat' when her skirt/jacket is tight around "
+            f"her hips and arms before she's even eaten!"
+        )
+    else:
+        bloat_note = (
+            f"TEMPORARY BLOAT STATUS (ACTIVE BLOAT STACKED ON REAL GAIN): On top of her permanent +{m['true_gain_kg']:.1f} kg curves "
+            f"(which already leave {spot['outfit']} at '{m['resting_fit_status']}'), +{m['total_bloat_kg']:.2f} kg of fresh pastry/drink "
+            f"fullness adds +{m['bloat_waist_cm']:.1f} cm of immediate belly roundness, pushing her waistband to '{m['fit_status']}'!"
+        )
 
     return (
         f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']})\n"
         f"- Hair, Eyes & Complexion: {spec['hair']}; {spec['eyes']}; {spec['skin']}.\n"
         f"- Personality, Appetite & Metabolism: {', '.join(spec['personality_tags'])} "
         f"(consumption pace {m['consumption_rate']:.2f}x, metabolic speed {m['metabolic_factor']:.2f}x). {spec['bio']}\n"
-        f"- Current Appearance & Outfit Fit: {stage_visual_notes}{post_pastry_note}\n"
+        f"- {permanent_body_notes}\n"
+        f"- {bloat_note}\n"
         f"- Everyday Slice-of-Life Body Language: She {sol['idle_habit']}; when eating, she {sol['eating_habit']}; "
         f"physically right now, she {sol['fit_action']}.\n"
-        f"- Playful Denial Habit (unaware or refusing to admit pastries/holiday feasts softened her figure): {spot['denial_quote']}\n"
+        f"- Playful Denial Habit: {spot['denial_quote']}\n"
         f"- Warmth/Fondness toward {player_name}: {char_state['affection']}/100 | Flustered/Blushing Level: {char_state['flustered']}/100."
     )
 
@@ -161,7 +183,7 @@ def _build_slice_of_life_system_prompt(
     secrets_known: Dict[str, bool],
     gentle_mode: bool = False,
 ) -> str:
-    """Builds a warm, literary slice-of-life light-novel System Prompt for Claude Sonnet 5.6."""
+    """Builds a warm, literary slice-of-life light-novel System Prompt with strict Bloat vs. Actual Gain realism."""
     loc = LOCATIONS[location_id]
     milestone = SEMESTER_MILESTONES.get(week, {})
     ms_line = f"- Campus Season Note: {milestone.get('title')} — {milestone.get('summary')}" if milestone else ""
@@ -178,10 +200,14 @@ def _build_slice_of_life_system_prompt(
         f"- Delphine's 'Lantern & Dice' miniature strategy hobby known to {player_name}? {'Yes' if secrets_known.get('lantern_dice') else 'No (keep hidden outside Lantern & Dice)'}"
     )
 
-    softening_focus = (
-        "Pay close, affectionate visual attention to each young woman's hair, eyes, expression, current silhouette, "
-        "how her autumn sweater, skirt, blazer, or cardigan drapes or fits snugly as she moves, and her humorous excuses "
-        "whenever a waistband or button feels tight."
+    bloat_vs_gain_rule = (
+        "CRITICAL REALISM RULE — DISTINGUISH TEMPORARY BLOAT vs. ACTUAL WEIGHT GAIN:\n"
+        "   - **Temporary Bloat** (right after eating pastries or drinking steamed cream when Permanent Physique has no/low gain) "
+        "affects ONLY the stomach/waistband—leaving cheeks, arms, hips, and legs trim while making a wrap tie, cardigan bottom button, "
+        "or skirt waist feel warmly snug after a meal.\n"
+        "   - **Actual Permanent Weight Gain** softens cheeks, arms, hips, thighs, chest, AND baseline waist 24/7—even in the morning "
+        "on an empty stomach before eating! Play up the slice-of-life humor when a character with actual permanent curves insists "
+        "she's 'just temporarily bloated from steamed milk' even though her skirt is snug across her hips before breakfast."
         if not gentle_mode
         else "Focus warmly on each young woman's hair, eyes, expressive gestures, autumn outfit details, cozy café habits, "
         "and lighthearted banter."
@@ -194,8 +220,8 @@ STORYTELLING & SCENE GUIDELINES:
    - Write warm, sensory everyday scenes filled with espresso steam, browned-butter pastry aromas, sunlight or autumn breeze against wooden café booths, clinking porcelain forks, open study binders, and natural college banter.
 2. **Rich Visual & Behavioral Focus on EVERY Woman Present ({present_names_str}):**
    - Give vivid, equal screen time to **each** character in the scene ({present_names_str}).
-   - {softening_focus}
-   - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry according to her personal eating habit, smoothing a skirt hem, tugging a snug cardigan cuff, or adjusting posture while pretending her outfit shrank at the cleaners.
+   - {bloat_vs_gain_rule}
+   - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry, easing a wrap tie after a filling drink, smoothing a skirt hem, or blaming dry cleaners and laundry heat.
 3. **All-Female Campus Cast:**
    - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
 4. **The Oblivious Barista Protagonist ({player_name}):**
@@ -420,7 +446,7 @@ def generate_scene_opening_with_claude(
     recent_history: Optional[List[str]] = None,
     timeskip_report: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates a slice-of-life opening scene (or multi-week/monthly time-skip reunion scene) via Claude Sonnet 5.6."""
+    """Generates a slice-of-life opening scene (or multi-week time-skip scene) distinguishing bloat vs. permanent gain."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -460,27 +486,24 @@ def generate_scene_opening_with_claude(
             tg_str = f", including {r['thanksgiving_kcal']:,} kcal across Thanksgiving feasts/pies" if r["thanksgiving_kcal"] > 0 else ""
             skip_lines.append(
                 f"- {r['name']}: visited the café {r['visits_during_skip']} times ({r['pastries_during_skip']} rich servings{tg_str}); "
-                f"went from {r['start_kg']:.1f} kg ({r['start_bf_pct']:.1f}% BF) to {r['end_kg']:.1f} kg ({r['end_bf_pct']:.1f}% BF, "
-                f"{r['delta_kg']:+.2f} kg / {r['delta_bf_pct']:+.1f}% BF); outfit fit is now '{r['fit_status']}'."
+                f"PERMANENT TRUE WEIGHT went from {r['start_kg']:.1f} kg ({r['start_bf_pct']:.1f}% BF) to {r['end_kg']:.1f} kg "
+                f"({r['end_bf_pct']:.1f}% BF, {r['delta_kg']:+.2f} kg permanent tissue, plus +{r['bloat_kg']:.2f} kg residual water bloat); "
+                f"empty-stomach outfit fit is now '{r['fit_status']}'."
             )
-        tg_banner = (
-            " This time skip spanned Caldemere's 4-day Thanksgiving Harvest Break & Banquet!"
-            if tg_days > 0
-            else ""
-        )
+        tg_banner = " This time skip spanned Caldemere's 4-day Thanksgiving Harvest Break & Banquet!" if tg_days > 0 else ""
         user_prompt = (
             f"{prior_ctx}"
             f"TIME SKIP JUST OCCURRED: **{days} days** have elapsed ({timeskip_report['regime_label']}).{tg_banner}\n"
-            f"Changes over these {days} days for the girls currently entering **{LOCATIONS[location_id]['name']}**:\n"
+            f"Permanent tissue vs. residual bloat changes over these {days} days for **{girl_names}**:\n"
             + "\n".join(skip_lines)
             + f"\n\nWrite a vivid 4–5 paragraph slice-of-life 'weeks later' scene at **{LOCATIONS[location_id]['name']}** "
-            f"(Week {week}, Day {day}, {slot_name}) where {player_name} is behind his counter / study spot with his "
-            f"'Animals Are Cute Studies' notebook open to **{animal_note['animal']}**:\n"
-            f"1. Briefly evoke the cozy passage of those {days} days (and Thanksgiving feasts/pies if included), then zoom into the immediate moment.\n"
-            f"2. Contrast how **every** present woman ({girl_names}) looks and moves now compared to before the time skip—highlighting "
-            f"their noticeably softer curves, rounder cheeks, how their autumn outfits hug or pull tighter after weeks of café habits, "
-            f"and their funny, stubborn denial excuses (blaming holiday dry-cleaning, laundry heat, winter layers, or muscle bulk).\n"
-            f"3. End on a natural beat inviting {player_name}'s oblivious response."
+            f"(Week {week}, Day {day}, {slot_name}) where {player_name} is tending his spot with his 'Animals Are Cute Studies' "
+            f"notebook open to **{animal_note['animal']}**:\n"
+            f"1. Evoke the cozy passage of those {days} days, making clear that any temporary meal fullness from earlier weeks "
+            f"didn't all vanish—for frequent café visitors, real permanent softness stayed on their cheeks, hips, thighs, and waist "
+            f"even before ordering anything today!\n"
+            f"2. Highlight the comedy of them still blaming 'lingering holiday bloat' or 'dry-cleaning shrinkage' when their clothes "
+            f"hug their hips and arms permanently closer, then end on a natural beat inviting {player_name}'s oblivious response."
         )
     else:
         user_prompt = (
@@ -490,10 +513,9 @@ def generate_scene_opening_with_claude(
             f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
             f"**{animal_note['animal']}** ({animal_note['fact']}).\n"
             f"- Characters in this scene: **{girl_names}**.\n"
-            f"- Linger on warm, everyday slice-of-life details and give **every** young woman present ({girl_names}) "
-            f"rich descriptions of her physical appearance, hair, eyes, current silhouette, how her outfit fits or "
-            f"pulls slightly as she moves, and her small everyday actions (settling into a booth, leaning on the "
-            f"counter, eyeing the pastry display, adjusting a snug waistband or sweater hem, chatting/teasing).\n"
+            f"- Give **every** young woman present ({girl_names}) rich descriptions of her appearance, outfit fit, and small "
+            f"everyday actions, accurately reflecting whether her outfit snugness (if any) is from **temporary post-treat bloat** "
+            f"at the waist OR **actual permanent softness** that stays even on an empty stomach.\n"
             f"- Pause naturally as they interact with or wait on {player_name}."
         )
 
@@ -514,7 +536,7 @@ def generate_turn_outcome_with_claude(
     action_ledger: str,
     recent_history: Optional[List[str]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates the slice-of-life turn continuation from the factual scene events."""
+    """Generates the slice-of-life turn continuation distinguishing immediate meal bloat from permanent weight gain."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -546,20 +568,20 @@ def generate_turn_outcome_with_claude(
 
     clean_ledger = (
         action_ledger.replace("stomach now holds", "just enjoyed a café serving totaling")
-        .replace("stomach fullness", "recent café serving")
+        .replace("stomach fullness", "fresh post-treat fullness")
     )
 
     user_prompt = (
         f"{prior_ctx}"
         f"OPENING SCENE JUST BEFORE THIS:\n{opening_scene_text}\n\n"
-        f"WHAT HAPPENS THIS TURN:\n{clean_ledger}\n\n"
+        f"WHAT HAPPENS THIS TURN (INCLUDING BLOAT vs. PERMANENT GAIN STATE):\n{clean_ledger}\n\n"
         f"Continue this slice-of-life scene in 3–5 vivid, unhurried paragraphs:\n"
         f"1. Depict {player_name}'s action naturally in his quiet, spacey, animal-loving style.\n"
-        f"2. Focus heavily on the appearance, expressions, personal eating/drinking pace, body language, and "
-        f"clothing fit of **every** woman present (**{girl_names}**)—showing how she enjoys any café treat, "
-        f"how her current outfit drapes or hugs snugly around her waist/hips/sweater seams, and the small "
-        f"unconscious adjustments she makes while sitting or leaning.\n"
-        f"3. Include natural, witty dialogue reflecting their playful unawareness or humorous excuses about "
-        f"snug tailoring alongside {player_name}'s earnest obliviousness."
+        f"2. Focus heavily on the appearance, eating/drinking mannerisms, body language, and clothing fit of **every** "
+        f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach fullness/bloat** "
+        f"(warmly rounding the tummy and tightening a waistband tie or bottom button right after eating) from **actual "
+        f"permanent curves** across her cheeks, hips, thighs, and sleeves.\n"
+        f"3. Include natural, witty dialogue reflecting their playful unawareness or humorous excuses alongside "
+        f"{player_name}'s earnest obliviousness."
     )
     return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
