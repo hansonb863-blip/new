@@ -88,53 +88,51 @@ def _describe_stage_for_novelist(
     week: int,
     player_name: str = "Leo",
 ) -> str:
-    """
-    Translates live Python anthropometric & metabolic numbers into rich, tasteful literary visual notes
-    so Claude Sonnet 5.6 writes vivid appearance & clothing-fit prose without tripping false-positive classifiers.
-    """
+    """Translates live weight, Body Fat %, metabolism, consumption rate, and outfit fit into literary character notes."""
     spec = CHARACTERS[cid]
     m = get_character_metrics(char_state)
     spot = describe_female_character(char_state, location_id, week)
     sol = get_character_micro_action(cid, m["stage"])
     stage = m["stage"]
 
+    bf_note = f"{m['body_fat_pct']:.1f}% body fat ({m['delta_bf_pct']:+.1f}% from start of term)"
+
     stage_visual_notes = {
         0: (
-            f"At her baseline autumn build ({spec['height_cm']:.0f} cm, {m['total_weight_kg']:.1f} kg), "
+            f"At her baseline autumn build ({spec['height_cm']:.0f} cm, {m['total_weight_kg']:.1f} kg, {bf_note}), "
             f"she has {spec['base_build']} with cleanly defined cheekbones. Her {spot['outfit']} drapes cleanly "
             f"and comfortably with easy breathing room."
         ),
         1: (
-            f"Slightly softer than September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg from frequent café treats), "
+            f"Slightly softer than September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg, {bf_note}), "
             f"a gentle warmth rounds her cheeks and softens her waist and hips. Her {spot['outfit']} sits subtly snugger "
             f"around the waistband and sweater/blouse seams when she leans or inhales."
         ),
         2: (
-            f"Noticeably curvier and plushly filled out ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg over start of term), "
+            f"Noticeably curvier and plushly filled out ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg, {bf_note}), "
             f"weeks of rich café pastries have given her rounder cheeks, fuller hips, and a soft curve at her midsection. "
             f"Her {spot['outfit']} fits decidedly snug—waistbands indent gently when seated and buttons or knit seams pull subtly."
         ),
         3: (
-            f"Visibly fuller and softly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg gained), "
+            f"Visibly fuller and softly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg gained, {bf_note}), "
             f"her silhouette carries generous autumn curves through her cheeks, arms, waist, and hips. "
             f"Her {spot['outfit']} is taut across her midsection and chest, with hems riding up slightly and waistbands "
             f"requiring frequent subtle tugs whenever she shifts in her chair."
         ),
         4: (
-            f"Plush, heavy-curved, and distinctly chubby compared to early September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg), "
+            f"Plush, heavy-curved, and distinctly chubby compared to early September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg, {bf_note}), "
             f"with rosy round cheeks and a soft, cushioned waist that presses against her lap when seated. "
             f"Her {spot['outfit']} is straining at the buttons, zipper, and waistband, making every movement an exercise in stubborn poise."
         ),
         5: (
-            f"Unmistakably plump and richly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg transformation from months of bakery fare), "
+            f"Unmistakably plump and richly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg transformation, {bf_note}), "
             f"with soft, generous curves from her full cheeks down to her waist and hips. Her {spot['outfit']} is stretched "
             f"to its absolute limit at every button and seam, though she still carries herself as if nothing at all has changed."
         ),
     }[stage]
 
     post_pastry_note = (
-        " She has just finished a rich café pastry/drink moment ago, leaving a warm, comfortable post-dessert fullness "
-        "making her waistband feel extra snug right now."
+        " She has just enjoyed a rich café serving moments ago, leaving a warm post-dessert fullness making her waistband feel extra snug."
         if char_state["current_meal_kcal"] >= 450
         else ""
     )
@@ -142,11 +140,12 @@ def _describe_stage_for_novelist(
     return (
         f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']})\n"
         f"- Hair, Eyes & Complexion: {spec['hair']}; {spec['eyes']}; {spec['skin']}.\n"
-        f"- Personality & Vibe: {', '.join(spec['personality_tags'])}. {spec['bio']}\n"
+        f"- Personality, Appetite & Metabolism: {', '.join(spec['personality_tags'])} "
+        f"(consumption pace {m['consumption_rate']:.2f}x, metabolic speed {m['metabolic_factor']:.2f}x). {spec['bio']}\n"
         f"- Current Appearance & Outfit Fit: {stage_visual_notes}{post_pastry_note}\n"
         f"- Everyday Slice-of-Life Body Language: She {sol['idle_habit']}; when eating, she {sol['eating_habit']}; "
         f"physically right now, she {sol['fit_action']}.\n"
-        f"- Playful Denial Habit (she doesn't realize or refuses to admit pastries are softening her figure): {spot['denial_quote']}\n"
+        f"- Playful Denial Habit (unaware or refusing to admit pastries/holiday feasts softened her figure): {spot['denial_quote']}\n"
         f"- Warmth/Fondness toward {player_name}: {char_state['affection']}/100 | Flustered/Blushing Level: {char_state['flustered']}/100."
     )
 
@@ -192,20 +191,20 @@ def _build_slice_of_life_system_prompt(
 
 STORYTELLING & SCENE GUIDELINES:
 1. **Unhurried Cozy Slice-of-Life Atmosphere:**
-   - Write warm, sensory everyday scenes filled with espresso steam, browned-butter pastry aromas, sunlight or autumn breeze against wooden café booths, clinking porcelain forks, open study binders, and natural college banter. Stay in the immediate moment rather than summarizing weeks.
+   - Write warm, sensory everyday scenes filled with espresso steam, browned-butter pastry aromas, sunlight or autumn breeze against wooden café booths, clinking porcelain forks, open study binders, and natural college banter.
 2. **Rich Visual & Behavioral Focus on EVERY Woman Present ({present_names_str}):**
    - Give vivid, equal screen time to **each** character in the scene ({present_names_str}).
    - {softening_focus}
-   - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry while studying or chatting, smoothing a skirt hem, tugging a snug cardigan cuff, or adjusting posture while pretending their outfit simply shrank at the cleaners.
+   - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry according to her personal eating habit, smoothing a skirt hem, tugging a snug cardigan cuff, or adjusting posture while pretending her outfit shrank at the cleaners.
 3. **All-Female Campus Cast:**
    - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
 4. **The Oblivious Barista Protagonist ({player_name}):**
-   - {player_name} is a quietly handsome, soft-spoken, unassuming university student who majors in *"Animals Are Cute Studies"* (*ETHO-204*) and works part-time baking pastries and making foam animal latte art at **The Gilded Finch**. He is sweet-natured, very airheaded, not very social, and blissfully oblivious to both romantic schemes and why the girls get flustered over snug outfits. Only depict {player_name} doing what the prompt specifies, leaving future choices open to the player.
+   - {player_name} is a quietly handsome, soft-spoken, unassuming university student who majors in *"Animals Are Cute Studies"* (*ETHO-204*) and works part-time baking pastries and making foam animal latte art at **The Gilded Finch**. He is sweet-natured, very airheaded, not very social, and blissfully oblivious to both romantic schemes and why the girls get flustered over snug outfits.
 5. **Continuity & Secrets:**
 {secrets_rules}
 
 CURRENT SCENE SETTING:
-- Autumn Semester Week {week} of 14, Day {day} ({slot_name}) — **{loc['name']}** ({loc['desc']})
+- Academic Year Week {week}, Day {day} ({slot_name}) — **{loc['name']}** ({loc['desc']})
 {ms_line}
 
 CHARACTERS IN THIS SCENE:
@@ -238,10 +237,7 @@ def _post_anthropic_messages(
     effort: str,
     max_tokens: int = 16384,
 ) -> Tuple[Optional[str], str, List[str], Optional[str]]:
-    """
-    Sends a single request to Anthropic /v1/messages with automatic schema fallback on HTTP 400.
-    Returns (extracted_text, stop_reason, block_types, http_error_msg).
-    """
+    """Sends a single request to Anthropic /v1/messages with automatic schema fallback on HTTP 400."""
     headers = {
         "x-api-key": api_key,
         "anthropic-version": "2023-06-01",
@@ -283,10 +279,7 @@ def call_claude_sonnet_5_6(
     user_prompt: str,
     gentle_system_prompt: Optional[str] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """
-    Calls Claude Sonnet 5.6 (`claude-sonnet-5-6`) with 16K–24K token headroom for adaptive thinking
-    and automatic recovery if `stop_reason` hits `max_tokens` or `refusal`.
-    """
+    """Calls Claude Sonnet 5.6 with 16K–24K token headroom and auto-recovery on max_tokens or refusal."""
     if not config.get("enabled"):
         return None, "No API key configured."
 
@@ -298,7 +291,6 @@ def call_claude_sonnet_5_6(
     if provider == "anthropic":
         try:
             with httpx.Client(timeout=110.0) as client:
-                # 1. Primary attempt with 16,384 max_tokens (plenty of room for thinking + visible prose)
                 text_out, stop_reason, block_types, http_err = _post_anthropic_messages(
                     client=client,
                     api_key=api_key,
@@ -313,7 +305,6 @@ def call_claude_sonnet_5_6(
                 if text_out:
                     return text_out, None
 
-                # 2. If thinking tokens consumed max_tokens before emitting text, retry at 'low' effort + 24,576 max_tokens
                 if stop_reason == "max_tokens" or "thinking" in block_types:
                     text_out, stop_reason, block_types, http_err = _post_anthropic_messages(
                         client=client,
@@ -327,7 +318,6 @@ def call_claude_sonnet_5_6(
                     if text_out:
                         return text_out, None
 
-                # 3. If stop_reason == 'refusal' or empty content, retry with gentle literary framing on Sonnet 5.6, then Sonnet 5.5 fallback
                 alt_sys = gentle_system_prompt or system_prompt
                 text_out, stop_reason, block_types, _ = _post_anthropic_messages(
                     client=client,
@@ -365,7 +355,6 @@ def call_claude_sonnet_5_6(
             return None, f"Claude Sonnet 5.6 connection error: {exc}"
 
     else:
-        # OpenRouter endpoint for anthropic/claude-sonnet-5.6
         headers = {
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
@@ -396,10 +385,7 @@ def call_claude_sonnet_5_6(
                 choice = (data.get("choices") or [{}])[0]
                 msg = choice.get("message") or {}
                 raw_content = msg.get("content")
-                if isinstance(raw_content, list):
-                    content = _extract_anthropic_text(raw_content)
-                else:
-                    content = str(raw_content or "").strip()
+                content = _extract_anthropic_text(raw_content) if isinstance(raw_content, list) else str(raw_content or "").strip()
 
                 if not content and gentle_system_prompt:
                     or_payload["reasoning"] = {"effort": "low"}
@@ -432,8 +418,9 @@ def generate_scene_opening_with_claude(
     secrets_known: Dict[str, bool],
     animal_note: Dict[str, str],
     recent_history: Optional[List[str]] = None,
+    timeskip_report: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates a complete, unified slice-of-life opening scene via Claude Sonnet 5.6."""
+    """Generates a slice-of-life opening scene (or multi-week/monthly time-skip reunion scene) via Claude Sonnet 5.6."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -458,25 +445,58 @@ def generate_scene_opening_with_claude(
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
-        "Recent Continuity (carry subtle slice-of-life details forward naturally):\n"
-        + "\n---\n".join(recent_history[-2:])
-        + "\n\n"
+        "Recent Continuity:\n" + "\n---\n".join(recent_history[-2:]) + "\n\n"
         if recent_history
         else ""
     )
-    user_prompt = (
-        f"{prior_ctx}"
-        f"Write the slice-of-life opening scene for **Week {week}, Day {day} ({slot_name})** at "
-        f"**{LOCATIONS[location_id]['name']}**.\n"
-        f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
-        f"**{animal_note['animal']}** ({animal_note['fact']}).\n"
-        f"- Characters in this scene: **{girl_names}**.\n"
-        f"- Linger on warm, everyday slice-of-life details and give **every** young woman present ({girl_names}) "
-        f"rich descriptions of her physical appearance, hair, eyes, current silhouette, how her outfit fits or "
-        f"pulls slightly as she moves, and her small everyday actions (settling into a booth, leaning on the "
-        f"counter, eyeing the pastry display, adjusting a snug waistband or sweater hem, chatting/teasing).\n"
-        f"- Pause naturally as they interact with or wait on {player_name}."
-    )
+
+    if timeskip_report is not None:
+        days = timeskip_report["days_skipped"]
+        tg_days = timeskip_report.get("thanksgiving_days_included", 0)
+        rep_map = {r["id"]: r for r in timeskip_report["per_girl"]}
+        skip_lines = []
+        for cid in present_ids:
+            r = rep_map[cid]
+            tg_str = f", including {r['thanksgiving_kcal']:,} kcal across Thanksgiving feasts/pies" if r["thanksgiving_kcal"] > 0 else ""
+            skip_lines.append(
+                f"- {r['name']}: visited the café {r['visits_during_skip']} times ({r['pastries_during_skip']} rich servings{tg_str}); "
+                f"went from {r['start_kg']:.1f} kg ({r['start_bf_pct']:.1f}% BF) to {r['end_kg']:.1f} kg ({r['end_bf_pct']:.1f}% BF, "
+                f"{r['delta_kg']:+.2f} kg / {r['delta_bf_pct']:+.1f}% BF); outfit fit is now '{r['fit_status']}'."
+            )
+        tg_banner = (
+            " This time skip spanned Caldemere's 4-day Thanksgiving Harvest Break & Banquet!"
+            if tg_days > 0
+            else ""
+        )
+        user_prompt = (
+            f"{prior_ctx}"
+            f"TIME SKIP JUST OCCURRED: **{days} days** have elapsed ({timeskip_report['regime_label']}).{tg_banner}\n"
+            f"Changes over these {days} days for the girls currently entering **{LOCATIONS[location_id]['name']}**:\n"
+            + "\n".join(skip_lines)
+            + f"\n\nWrite a vivid 4–5 paragraph slice-of-life 'weeks later' scene at **{LOCATIONS[location_id]['name']}** "
+            f"(Week {week}, Day {day}, {slot_name}) where {player_name} is behind his counter / study spot with his "
+            f"'Animals Are Cute Studies' notebook open to **{animal_note['animal']}**:\n"
+            f"1. Briefly evoke the cozy passage of those {days} days (and Thanksgiving feasts/pies if included), then zoom into the immediate moment.\n"
+            f"2. Contrast how **every** present woman ({girl_names}) looks and moves now compared to before the time skip—highlighting "
+            f"their noticeably softer curves, rounder cheeks, how their autumn outfits hug or pull tighter after weeks of café habits, "
+            f"and their funny, stubborn denial excuses (blaming holiday dry-cleaning, laundry heat, winter layers, or muscle bulk).\n"
+            f"3. End on a natural beat inviting {player_name}'s oblivious response."
+        )
+    else:
+        user_prompt = (
+            f"{prior_ctx}"
+            f"Write the slice-of-life opening scene for **Week {week}, Day {day} ({slot_name})** at "
+            f"**{LOCATIONS[location_id]['name']}**.\n"
+            f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
+            f"**{animal_note['animal']}** ({animal_note['fact']}).\n"
+            f"- Characters in this scene: **{girl_names}**.\n"
+            f"- Linger on warm, everyday slice-of-life details and give **every** young woman present ({girl_names}) "
+            f"rich descriptions of her physical appearance, hair, eyes, current silhouette, how her outfit fits or "
+            f"pulls slightly as she moves, and her small everyday actions (settling into a booth, leaning on the "
+            f"counter, eyeing the pastry display, adjusting a snug waistband or sweater hem, chatting/teasing).\n"
+            f"- Pause naturally as they interact with or wait on {player_name}."
+        )
+
     return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
 
 
@@ -524,7 +544,6 @@ def generate_turn_outcome_with_claude(
         else ""
     )
 
-    # Clean literary summary of the turn event without clinical trigger tokens
     clean_ledger = (
         action_ledger.replace("stomach now holds", "just enjoyed a café serving totaling")
         .replace("stomach fullness", "recent café serving")
@@ -536,7 +555,7 @@ def generate_turn_outcome_with_claude(
         f"WHAT HAPPENS THIS TURN:\n{clean_ledger}\n\n"
         f"Continue this slice-of-life scene in 3–5 vivid, unhurried paragraphs:\n"
         f"1. Depict {player_name}'s action naturally in his quiet, spacey, animal-loving style.\n"
-        f"2. Focus heavily on the appearance, expressions, eating/drinking mannerisms, body language, and "
+        f"2. Focus heavily on the appearance, expressions, personal eating/drinking pace, body language, and "
         f"clothing fit of **every** woman present (**{girl_names}**)—showing how she enjoys any café treat, "
         f"how her current outfit drapes or hugs snugly around her waist/hips/sweater seams, and the small "
         f"unconscious adjustments she makes while sitting or leaning.\n"

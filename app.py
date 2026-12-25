@@ -1,4 +1,4 @@
-"""Caldemere Café Chronicles — Slice-of-Life Streamlit Scenario RPG powered by Claude Sonnet 5.6."""
+"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Time Skips, Body Fat %, Metabolism & Thanksgiving)."""
 
 import random
 import pandas as pd
@@ -11,9 +11,15 @@ from rpg.data import (
     LOCATIONS,
     SLOTS_PER_DAY,
     SEMESTER_WEEKS,
+    AUTUMN_BET_DEADLINE_WEEK,
+    THANKSGIVING_WEEK,
     SEMESTER_MILESTONES,
 )
-from rpg.metabolism import get_character_metrics, simulate_end_of_day_metabolism
+from rpg.metabolism import (
+    TIMESKIP_REGIMES,
+    get_character_metrics,
+    parse_timeskip_from_text,
+)
 from rpg.appearance import describe_female_character
 from rpg.narrative import resolve_player_choice
 from rpg.llm import (
@@ -27,6 +33,7 @@ from rpg.state import (
     ensure_game_state,
     create_new_game,
     advance_to_next_slot,
+    execute_multiweek_timeskip,
     export_save_json,
     import_save_json,
     _recent_story_snippets,
@@ -69,12 +76,11 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Persist API settings reliably across Streamlit button reruns
 st.session_state.setdefault("saved_api_key", "")
 st.session_state.setdefault("saved_model_override", "")
 
 # ---------------------------------------------------------------------------
-# SIDEBAR: Claude Sonnet 5.6 Config, Protagonist Profile, Clock, Save/Load
+# SIDEBAR: Claude Sonnet 5.6 Config, Leo Profile, Time-Skip Simulator, Save/Load
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🥐 Caldemere Café RPG")
@@ -104,7 +110,7 @@ with st.sidebar:
             "Adaptive Thinking Effort",
             options=VALID_EFFORT_LEVELS,
             value="low",
-            help="Claude Sonnet 5.6 runs always-on adaptive thinking; 'low' gives fast responses and reserves maximum tokens for visible slice-of-life prose.",
+            help="Claude Sonnet 5.6 runs always-on adaptive thinking; 'low' gives fast responses and maximum visible prose headroom.",
         )
         model_override = st.text_input(
             "Model ID Override (optional)",
@@ -123,9 +129,7 @@ with st.sidebar:
         if llm_config["enabled"]:
             st.success(f"🟢 Live GM Active: `{llm_config['model_id']}` (effort: `{llm_config['effort']}`)")
         else:
-            st.warning(
-                "🟡 No API key entered yet — running built-in slice-of-life engine until key is added."
-            )
+            st.warning("🟡 No API key entered yet — running built-in slice-of-life engine until key is added.")
 
     game = ensure_game_state(llm_config=llm_config)
     game["player_name"] = "Leo"
@@ -144,8 +148,9 @@ with st.sidebar:
 
     slot_name = SLOTS_PER_DAY[game["slot_idx"]]
     total_days_elapsed = (game["week"] - 1) * 7 + game["day"]
-    st.subheader(f"🗓️ Week {game['week']} / {SEMESTER_WEEKS} · Day {game['day']}")
-    st.write(f"**Current Slot:** {slot_name}")
+    term_tag = "Autumn Term" if game["week"] <= AUTUMN_BET_DEADLINE_WEEK else ("Winter Intermission" if game["week"] <= 18 else "Spring Term")
+    st.subheader(f"🗓️ Week {game['week']} ({term_tag}) · Day {game['day']}")
+    st.write(f"**Current Slot:** {slot_name} · *🦃 Thanksgiving: Week {THANKSGIVING_WEEK}*")
     st.write(f"**Location:** {LOCATIONS[game['location_id']]['name']}")
     st.progress(min(1.0, total_days_elapsed / (SEMESTER_WEEKS * 7)))
 
@@ -154,48 +159,91 @@ with st.sidebar:
         st.info(f"**{ms['title']}**\n\n{ms['summary']}")
 
     st.divider()
+    with st.expander("⏭️ Multi-Week / Monthly Time Skip & Thanksgiving", expanded=True):
+        st.caption(
+            "Simulates every elapsed day using each girl's personal metabolism, consumption rate, "
+            "Forbes Body Fat % partitioning, and 4-day Thanksgiving Feast calories."
+        )
+        preset_map = {
+            "1_week": ("1 Week (7 Days)", 7),
+            "2_weeks": ("Couple Weeks (14 Days)", 14),
+            "3_weeks": ("3 Weeks (21 Days)", 21),
+            "1_month": ("1 Full Month (30 Days)", 30),
+            "custom": ("Custom Days (3–60 Days)", 14),
+        }
+        skip_preset = st.selectbox(
+            "Time-Skip Span",
+            options=list(preset_map.keys()),
+            index=1,
+            format_func=lambda k: preset_map[k][0],
+        )
+        if skip_preset == "custom":
+            skip_days = st.slider("Days to Simulate", min_value=3, max_value=60, value=18)
+        else:
+            skip_days = preset_map[skip_preset][1]
+
+        skip_regime = st.selectbox(
+            "Café Routine During Time Skip",
+            options=list(TIMESKIP_REGIMES.keys()),
+            index=0,
+            format_func=lambda rk: TIMESKIP_REGIMES[rk]["label"],
+        )
+
+        # Check whether the date range naturally crosses Week 11 Thanksgiving
+        end_total_day = total_days_elapsed + skip_days
+        crosses_week_11 = (total_days_elapsed <= THANKSGIVING_WEEK * 7) and (end_total_day >= (THANKSGIVING_WEEK - 1) * 7 + 4)
+        include_tg = st.checkbox(
+            "🦃 Include 4-Day Thanksgiving Harvest Feast",
+            value=crosses_week_11,
+            help="Automatically checked when skipping across Week 11, or check manually to include a 4-day holiday banquet & pie weekend!",
+        )
+        tg_scale = st.slider(
+            "Thanksgiving Feast Richness Multiplier",
+            min_value=0.75,
+            max_value=1.50,
+            value=1.00,
+            step=0.05,
+            help="Scales each girl's personal Thanksgiving banquet & pie calories (base: 3,650–5,250 kcal/day depending on her consumption rate).",
+        )
+        focus_girls_sel = st.multiselect(
+            "Girls Spending Extra Study/Shift Time with Leo (optional)",
+            options=list(CHARACTERS.keys()),
+            default=["delphine", "nessa"],
+            format_func=lambda cid: f"{CHARACTERS[cid]['emoji']} {CHARACTERS[cid]['name']}",
+        )
+
+        if st.button(f"⏭️ Simulate +{skip_days} Days Now", type="primary", use_container_width=True):
+            with st.spinner(f"Simulating {skip_days} days of individual metabolism, Body Fat % & café habits..."):
+                execute_multiweek_timeskip(
+                    game=game,
+                    days_to_skip=skip_days,
+                    regime_key=skip_regime,
+                    next_location_id="gilded_finch",
+                    focus_girls=focus_girls_sel,
+                    include_thanksgiving_feast=include_tg,
+                    thanksgiving_kcal_scale=tg_scale,
+                    llm_config=llm_config,
+                )
+            st.rerun()
+
+    st.divider()
     st.subheader("🔍 Secrets Discovered")
     spoiler_peek = st.checkbox("Peek at Undiscovered Lore Secrets", value=False)
     sec = game["secrets_known"]
     st.write(
         "• **The Semester Wager:** "
-        + ("Unlocked! (Delphine's prideful bet with Nessa)" if (sec["bet"] or spoiler_peek) else "❓ Unknown to you")
+        + ("Unlocked! (Delphine's prideful bet with Nessa)" if (sec["bet"] or spoiler_peek) else "❓ Unknown to Leo")
     )
     st.write(
         "• **Dear Heartbreaker Column:** "
-        + ("Unlocked! (Delphine is the anonymous writer)" if (sec["heartbreaker"] or spoiler_peek) else "❓ Unknown to you")
+        + ("Unlocked! (Delphine is the anonymous writer)" if (sec["heartbreaker"] or spoiler_peek) else "❓ Unknown to Leo")
     )
     st.write(
         "• **Lantern & Dice Tabletop Nerd:** "
-        + ("Unlocked! (Delphine paints & plays strategy armies)" if (sec["lantern_dice"] or spoiler_peek) else "❓ Unknown to you")
+        + ("Unlocked! (Delphine paints & plays strategy armies)" if (sec["lantern_dice"] or spoiler_peek) else "❓ Unknown to Leo")
     )
 
     st.divider()
-    with st.expander("⏩ Quick-Simulate Routine Café Days"):
-        st.caption(
-            "Simulate 3 routine days where girls visit The Gilded Finch according to their café habit, "
-            "then open the next slice-of-life scene with Claude Sonnet 5.6."
-        )
-        if st.button("Simulate +3 Autumn Days", use_container_width=True):
-            rng = random.Random(game["seed"] + game["turn_count"] * 101)
-            all_notes = []
-            for _ in range(3):
-                notes = simulate_end_of_day_metabolism(
-                    all_char_states=game["characters"],
-                    week=game["week"],
-                    interacted_today_at_cafe=[],
-                    rng=rng,
-                )
-                all_notes.extend(notes)
-                game["day"] += 1
-                if game["day"] > 7:
-                    game["day"] = 1
-                    game["week"] = min(SEMESTER_WEEKS, game["week"] + 1)
-            with st.spinner("Advancing calendar and writing slice-of-life scene..."):
-                advance_to_next_slot(game, next_location_id="gilded_finch", llm_config=llm_config)
-            game["daily_metabolism_notes"] = all_notes
-            st.rerun()
-
     with st.expander("💾 Save / Load / New Game"):
         st.download_button(
             "⬇️ Download Save (.json)",
@@ -211,10 +259,10 @@ with st.sidebar:
                 st.session_state["rpg_state"] = import_save_json(raw)
                 st.rerun()
 
-        if st.button("🔄 Start Fresh Semester", use_container_width=True):
-            with st.spinner("Starting new semester..."):
+        if st.button("🔄 Start Fresh Academic Year", use_container_width=True):
+            with st.spinner("Starting new academic year..."):
                 st.session_state["rpg_state"] = create_new_game(
-                    player_name=game["player_name"],
+                    player_name="Leo",
                     seed=random.randint(1000, 99999),
                     llm_config=llm_config,
                 )
@@ -227,7 +275,7 @@ tab_play, tab_dossiers, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
         "👩‍🎓 All 8 Female Student Dossiers",
-        "⚖️ Weight-Gain & Metabolic Mechanics",
+        "⚖️ Body Fat %, Metabolism & Thanksgiving Math",
         "📖 Story Chronicle",
     ]
 )
@@ -241,6 +289,33 @@ with tab_play:
 
     if game.get("last_llm_error"):
         st.error(f"Claude Sonnet 5.6 API Note (used built-in slice-of-life fallback): {game['last_llm_error']}")
+
+    if game.get("last_timeskip_report"):
+        rep = game["last_timeskip_report"]
+        tg_note = (
+            f" · 🦃 Included **{rep['thanksgiving_days_included']} Thanksgiving Feast Days**"
+            if rep["thanksgiving_days_included"] > 0
+            else ""
+        )
+        with st.expander(
+            f"📊 +{rep['days_skipped']}-Day Time-Skip Physiological & Body Fat % Report{tg_note}",
+            expanded=True,
+        ):
+            rep_rows = []
+            for r in rep["per_girl"]:
+                rep_rows.append(
+                    {
+                        "Student": f"{r['emoji']} {r['name']}",
+                        "Before → After (kg)": f"{r['start_kg']:.1f} → {r['end_kg']:.1f} kg",
+                        "Δ Weight": f"{r['delta_kg']:+.2f} kg ({r['delta_lbs']:+.1f} lbs)",
+                        "Body Fat %": f"{r['start_bf_pct']:.1f}% → {r['end_bf_pct']:.1f}% ({r['delta_bf_pct']:+.1f}%)",
+                        "Café Visits": r["visits_during_skip"],
+                        "Servings Eaten": r["pastries_during_skip"],
+                        "Thanksgiving Kcal": f"{r['thanksgiving_kcal']:,}" if r["thanksgiving_kcal"] > 0 else "0",
+                        "Post-Skip Wardrobe Fit": r["fit_status"],
+                    }
+                )
+            st.dataframe(pd.DataFrame(rep_rows), use_container_width=True, hide_index=True)
 
     if game["daily_metabolism_notes"]:
         for note in game["daily_metabolism_notes"]:
@@ -264,7 +339,7 @@ with tab_play:
                         prior_hist = _recent_story_snippets(game["story_log"][:-1])
                         claude_text, err = generate_scene_opening_with_claude(
                             config=llm_config,
-                            player_name=game["player_name"],
+                            player_name="Leo",
                             location_id=game["location_id"],
                             week=game["week"],
                             day=game["day"],
@@ -274,6 +349,7 @@ with tab_play:
                             secrets_known=game["secrets_known"],
                             animal_note=scene["animal_note"],
                             recent_history=prior_hist,
+                            timeskip_report=scene.get("timeskip_report"),
                         )
                         if claude_text:
                             scene["full_narrative"] = claude_text
@@ -289,7 +365,7 @@ with tab_play:
 
         animal = scene["animal_note"]
         st.caption(
-            f"🐾 **Open in your 'Animals Are Cute Studies' Binder:** *{animal['animal']}* — {animal['fact']}"
+            f"🐾 **Open in Leo's 'Animals Are Cute Studies' Binder:** *{animal['animal']}* — {animal['fact']}"
         )
 
         if not game["awaiting_next_slot"]:
@@ -297,16 +373,16 @@ with tab_play:
             st.markdown("#### 🧁 Café Counter & Oblivious Slice-of-Life Actions")
 
             menu_options = {
-                m["id"]: f"{m['name']} ({m['kcal']} kcal | {m['carbs_g']}g C / {m['fat_g']}g F)"
+                m["id"]: f"{m['name']} ({m['kcal']} base kcal | {m['carbs_g']}g C / {m['fat_g']}g F)"
                 for m in CAFE_MENU
             }
             selected_menu_id = st.selectbox(
-                "Select Gilded Finch Specialty on Hand:",
+                "Select Gilded Finch Specialty on Hand (scaled by each girl's personal consumption rate):",
                 options=list(menu_options.keys()),
                 format_func=lambda k: menu_options[k],
             )
             extra_portion = st.checkbox(
-                "🐾 Add Airheaded 'Winter Mammal Insulation' Bonus (+45% Whipped Breve Cream & Free Test-Batch Scone)",
+                "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+42% Whipped Breve Cream & Free Test-Batch Scone)",
                 value=True,
             )
 
@@ -328,19 +404,36 @@ with tab_play:
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write your own oblivious slice-of-life action / dialogue:",
-                    placeholder="e.g., Set a warm plate of mascarpone tarts beside their notebooks while innocently asking if the café booth got narrower...",
+                    "Or write custom dialogue / a time skip (e.g. 'A couple weeks pass through Thanksgiving...' or 'Slide over another slice of pecan pie'):",
+                    placeholder="e.g., Skip ahead a month as Leo keeps baking extra cream tarts for the counter regulars...",
                 )
-                submitted = st.form_submit_button("Act / Speak")
+                submitted = st.form_submit_button("Act / Speak / Time-Skip")
                 if submitted and typed_action.strip():
-                    action_triggered = "custom"
-                    custom_text = typed_action.strip()
+                    parsed_skip = parse_timeskip_from_text(typed_action)
+                    if parsed_skip is not None:
+                        with st.spinner(
+                            f"Detected +{parsed_skip['days']}-day time skip! Simulating daily metabolism & Body Fat %..."
+                        ):
+                            execute_multiweek_timeskip(
+                                game=game,
+                                days_to_skip=parsed_skip["days"],
+                                regime_key="generous_barista" if extra_portion else "normal_shifts",
+                                next_location_id=game["location_id"],
+                                focus_girls=present_ids,
+                                include_thanksgiving_feast=parsed_skip["include_thanksgiving"],
+                                thanksgiving_kcal_scale=1.0,
+                                llm_config=llm_config,
+                            )
+                        st.rerun()
+                    else:
+                        action_triggered = "custom"
+                        custom_text = typed_action.strip()
 
             if action_triggered:
                 rng = random.Random(game["seed"] + game["turn_count"] * 313)
                 procedural_outcome, action_ledger, updated_spots, fed_ids = resolve_player_choice(
                     choice_type=action_triggered,
-                    player_name=game["player_name"],
+                    player_name="Leo",
                     location_id=game["location_id"],
                     week=game["week"],
                     present_ids=present_ids,
@@ -365,7 +458,7 @@ with tab_play:
                     ):
                         claude_outcome, err = generate_turn_outcome_with_claude(
                             config=llm_config,
-                            player_name=game["player_name"],
+                            player_name="Leo",
                             location_id=game["location_id"],
                             week=game["week"],
                             day=game["day"],
@@ -408,7 +501,7 @@ with tab_play:
                         with st.spinner(f"Claude Sonnet 5.6 (`{llm_config['model_id']}`) is rewriting outcome..."):
                             claude_outcome, err = generate_turn_outcome_with_claude(
                                 config=llm_config,
-                                player_name=game["player_name"],
+                                player_name="Leo",
                                 location_id=game["location_id"],
                                 week=game["week"],
                                 day=game["day"],
@@ -438,16 +531,16 @@ with tab_play:
             next_slot_label = SLOTS_PER_DAY[next_slot_idx]
 
             default_loc = "gilded_finch" if next_slot_idx == 1 else "founders_quad"
-            if game["week"] in (7, 14) and next_slot_idx == 2:
+            if game["week"] in (7, 11, 14, 32) and next_slot_idx == 2:
                 default_loc = "valecourt_house"
 
             loc_keys = list(LOCATIONS.keys())
             next_loc = st.selectbox(
-                f"Where will you be for **{next_slot_label}**?",
+                f"Where will Leo be for **{next_slot_label}**?",
                 options=loc_keys,
                 index=loc_keys.index(default_loc),
                 format_func=lambda lid: f"{LOCATIONS[lid]['name']}"
-                + (" ☕ [Your Shift — High Pastry Traffic]" if LOCATIONS[lid]["is_cafe"] else ""),
+                + (" ☕ [Leo's Shift — High Pastry Traffic]" if LOCATIONS[lid]["is_cafe"] else ""),
             )
 
             girl_opts = ["auto"] + list(CHARACTERS.keys())
@@ -474,24 +567,28 @@ with tab_play:
                 st.rerun()
 
     with col_spotlights:
-        st.subheader("👗 Live Appearance, Actions & Fit of Present Girls")
+        st.subheader("👗 Live Appearance, Body Fat % & Fit of Present Girls")
         st.caption(
-            "Every girl present in the scene is tracked down to exact measurements, clothing tension, slice-of-life mannerisms, and denial stage."
+            "Every girl present is tracked with exact weight, two-compartment Body Fat %, metabolism/consumption multipliers, and clothing tension."
         )
 
         for spot in scene["spotlights"]:
             m = spot["metrics"]
             delta_sign = "+" if m["gained_kg"] >= 0 else ""
+            bf_sign = "+" if m["delta_bf_pct"] >= 0 else ""
             st.markdown(
                 f"""
                 <div class="spotlight-card">
                     <div style="font-size:1.1rem; font-weight:700;">
                         {spot['emoji']} {spot['name']} — <span style="color:#9E3F52;">{m['stage_label']}</span>
                     </div>
-                    <div style="font-size:0.86rem; color:#5B4749; margin: 0.25rem 0 0.6rem 0;">
-                        <b>Weight:</b> {m['total_weight_kg']:.1f} kg ({m['total_weight_lbs']:.1f} lbs | {delta_sign}{m['gained_kg']:.1f} kg / {delta_sign}{m['gained_lbs']:.1f} lbs) ·
-                        <b>Measurements:</b> {m['bust_cm']:.0f}B – {m['waist_cm']:.0f}W – {m['hips_cm']:.0f}H cm ·
-                        <b>Wardrobe Fit:</b> {m['fit_status']}
+                    <div style="font-size:0.85rem; color:#5B4749; margin: 0.25rem 0 0.6rem 0;">
+                        <b>Weight:</b> {m['total_weight_kg']:.1f} kg ({m['total_weight_lbs']:.1f} lbs | {delta_sign}{m['gained_kg']:.1f} kg) ·
+                        <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}% BF) ·
+                        <b>Measurements:</b> {m['bust_cm']:.0f}B–{m['waist_cm']:.0f}W–{m['hips_cm']:.0f}H cm<br/>
+                        <b>Metabolism:</b> {m['metabolic_factor']:.2f}x ({m['tdee']} kcal TDEE) ·
+                        <b>Consumption Rate:</b> {m['consumption_rate']:.2f}x ·
+                        <b>Fit:</b> {m['fit_status']}
                     </div>
                 </div>
                 """,
@@ -508,9 +605,9 @@ with tab_play:
 # TAB 2: ALL 8 FEMALE STUDENT DOSSIERS
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — Live Appearance, Actions, Denial & Café Habits")
+    st.subheader("👩‍🎓 Caldemere Female Cast — Body Fat %, Metabolism, Consumption & Denial")
     st.caption(
-        "All 8 female characters lead independent campus lives; only those who linger around your café counter steadily rack up caloric surpluses."
+        "Each girl's weight and Body Fat % evolve from her individual resting metabolism, consumption rate, café habit, and Thanksgiving feast intake."
     )
 
     for cid, spec in CHARACTERS.items():
@@ -519,15 +616,17 @@ with tab_dossiers:
         m = spot["metrics"]
 
         with st.expander(
-            f"{spec['emoji']} {spec['name']} ({spec['major']}) — {m['total_weight_kg']:.1f} kg ({'+' if m['gained_kg']>=0 else ''}{m['gained_kg']:.1f} kg) · {m['fit_status']}",
+            f"{spec['emoji']} {spec['name']} ({spec['major']}) — {m['total_weight_kg']:.1f} kg ({m['gained_kg']:+.1f} kg) · "
+            f"{m['body_fat_pct']:.1f}% BF ({m['delta_bf_pct']:+.1f}%) · {m['fit_status']}",
             expanded=(cid in ("delphine", "nessa", "elowen")),
         ):
-            mc1, mc2, mc3, mc4, mc5 = st.columns(5)
+            mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
             mc1.metric("Current Weight", f"{m['total_weight_kg']:.1f} kg", f"{m['gained_kg']:+.2f} kg ({m['gained_lbs']:+.1f} lbs)")
-            mc2.metric("Bust–Waist–Hips", f"{m['bust_cm']:.0f}–{m['waist_cm']:.0f}–{m['hips_cm']:.0f} cm")
-            mc3.metric("Café Habit / Craving", f"{cstate['cafe_habit']*100:.0f}%", f"{cstate['pastries_eaten']} pastries eaten")
-            mc4.metric("Affection", f"{cstate['affection']} / 100")
-            mc5.metric("Flustered / Denial", f"{cstate['flustered']} / 100")
+            mc2.metric("Body Fat %", f"{m['body_fat_pct']:.1f}%", f"{m['delta_bf_pct']:+.1f}% (Start {m['base_bf_pct']:.1f}%)")
+            mc3.metric("Bust–Waist–Hips", f"{m['bust_cm']:.0f}–{m['waist_cm']:.0f}–{m['hips_cm']:.0f} cm")
+            mc4.metric("Metabolism / TDEE", f"{m['metabolic_factor']:.2f}x", f"{m['tdee']} kcal/day")
+            mc5.metric("Consumption Rate", f"{m['consumption_rate']:.2f}x", f"🦃 {m['thanksgiving_feast_kcal']:,} kcal/feast")
+            mc6.metric("Café Habit", f"{cstate['cafe_habit']*100:.0f}%", f"{cstate['pastries_eaten']} servings")
 
             st.markdown(f"**Lore & Role:** {spec['bio']}")
             st.markdown(spot["full_description"])
@@ -537,48 +636,73 @@ with tab_dossiers:
             )
 
 # ===========================================================================
-# TAB 3: WEIGHT-GAIN & METABOLIC MECHANICS
+# TAB 3: BODY FAT %, METABOLISM & THANKSGIVING MECHANICS
 # ===========================================================================
 with tab_mechanics:
-    st.subheader("⚖️ Physiologically Accurate Weight-Gain Mechanics")
+    st.subheader("⚖️ Two-Compartment Body Fat %, Individual Metabolism & Thanksgiving Mechanics")
     st.markdown(
         """
-        Every female student's body mass is simulated daily from real human energy-balance physiology rather than scripted guarantees:
-        - **Mifflin-St Jeor Female BMR:** $\\text{BMR} = 10 \\times W_{\\text{kg}} + 6.25 \\times H_{\\text{cm}} - 5 \\times \\text{Age} - 161$ (rises dynamically by $10\\text{ kcal/day}$ per kg gained, naturally slowing gain unless café intake stays high).
-        - **Individual Activity Multipliers (PAL):** Athletic **Ione Mercer** ($\\text{PAL} \\approx 1.62$) burns far more than sedentary stargazer **Saskia Bellant** ($\\text{PAL} \\approx 1.30$) or booth-lounging **Maëlys Corven** ($\\text{PAL} \\approx 1.31$). If a girl skips *The Gilded Finch*, she eats near maintenance and does **not** gain weight.
-        - **Dietary Thermogenesis & $7,700\\text{ kcal/kg}$ Tissue Rule:** Liquid cream drinks and high-butterfat pastries only displace $\\sim 22\\%$ of regular meal appetite; $10\\%$ of net positive surplus is burned via Thermic Effect of Food (TEF), and the remaining net surplus converts to permanent adipose/lean mass at **$7,700\\text{ kcal/kg}$** ($\\approx 3,500\\text{ kcal/lb}$), layered with transient **glycogen + bound water** ($0.0\\text{–}1.45\\text{ kg}$) that fades on non-café days.
+        Every student's trajectory is computed day-by-day across single turns and multi-week / 1-month time skips:
+        - **Individual Metabolism ($\\text{BMR} \\times \\text{Metabolic Factor} \\times \\text{PAL} + \\text{NEAT}$):** Blends Mifflin-St Jeor and Katch-McArdle lean-mass BMR ($21.6\\text{ kcal/kg}$ Lean Mass + $4.5\\text{ kcal/kg}$ gained Fat Mass) scaled by each girl's personal metabolic speed (`0.92x` thrifty stargazer **Saskia** up to `1.08x` athletic **Ione**) and personal fidgeting NEAT burn (`5%–13%`) plus `10%` Thermic Effect of Food.
+        - **Individual Consumption Rate & Satiety Displacement:** Scales every café pastry, study-booth refill, and holiday plate (`0.94x` slow ganache-savoring **Maëlys** up to `1.26x` sweet-tooth **Elowen** and `1.36x` post-practice **Ione**), while liquid cream & pastry calories only displace `15%–25%` of regular meals.
+        - **Thanksgiving Feast Calories (Week 11 Break or Holiday Time Skips):** Simulates a 4-day Thanksgiving banquet & pie weekend using each girl's personal feast intake (`3,650` to `5,250+ kcal` on Thanksgiving Thursday plus `78%–86%` leftover & pecan-pie days Friday–Sunday while campus workouts pause).
+        - **Forbes / Hall Body Fat Percentage (`BF%`) Partitioning:** Net surplus splits dynamically between pure Adipose Fat ($9,400\\text{ kcal/kg}$) and supporting Lean Tissue ($1,800\\text{ kcal/kg}$), tracking exact **Fat Mass**, **Lean Mass**, and **Body Fat %** ($\\text{BF\\%} = \\text{Fat Mass} / \\text{Total Weight}$).
         """
     )
 
-    unit_choice = st.radio("Chart Weight Unit:", ["Kilograms (kg)", "Pounds (lbs)"], horizontal=True)
+    chart_col1, chart_col2 = st.columns([0.5, 0.5])
+    with chart_col1:
+        unit_choice = st.radio("Weight Chart Unit:", ["Kilograms (kg)", "Pounds (lbs)"], horizontal=True)
+    with chart_col2:
+        metric_view = st.radio("Trajectory View:", ["Both Weight & Body Fat %", "Body Fat % Only", "Weight Only"], horizontal=True)
+
     factor = 1.0 if "kg" in unit_choice else 2.20462
     unit_str = "kg" if factor == 1.0 else "lbs"
 
     history_rows = []
     for cid, cstate in game["characters"].items():
         cname = CHARACTERS[cid]["name"]
-        for day_idx, w_kg in enumerate(cstate["weight_history"]):
+        wh = cstate["weight_history"]
+        bfh = cstate.get("bf_history", [CHARACTERS[cid]["base_bf_pct"]] * len(wh))
+        for day_idx, w_kg in enumerate(wh):
+            bf_val = bfh[min(day_idx, len(bfh) - 1)]
             history_rows.append(
                 {
                     "Day": day_idx,
                     "Character": cname,
                     "Weight": round(w_kg * factor, 2),
+                    "BodyFatPct": round(bf_val, 2),
                 }
             )
     df_hist = pd.DataFrame(history_rows)
 
-    chart = (
-        alt.Chart(df_hist)
-        .mark_line(point=True, strokeWidth=2.5)
-        .encode(
-            x=alt.X("Day:Q", title="Elapsed Semester Days"),
-            y=alt.Y("Weight:Q", title=f"Body Weight ({unit_str})", scale=alt.Scale(zero=False)),
-            color=alt.Color("Character:N", title="Student"),
-            tooltip=["Character", "Day", "Weight"],
+    if metric_view in ("Both Weight & Body Fat %", "Weight Only"):
+        w_chart = (
+            alt.Chart(df_hist)
+            .mark_line(point=len(df_hist) <= 240, strokeWidth=2.4)
+            .encode(
+                x=alt.X("Day:Q", title="Elapsed Academic Days"),
+                y=alt.Y("Weight:Q", title=f"Body Weight ({unit_str})", scale=alt.Scale(zero=False)),
+                color=alt.Color("Character:N", title="Student"),
+                tooltip=["Character", "Day", "Weight", "BodyFatPct"],
+            )
+            .properties(height=340, title=f"Body Weight Trajectory ({unit_str})")
         )
-        .properties(height=390)
-    )
-    st.altair_chart(chart, use_container_width=True)
+        st.altair_chart(w_chart, use_container_width=True)
+
+    if metric_view in ("Both Weight & Body Fat %", "Body Fat % Only"):
+        bf_chart = (
+            alt.Chart(df_hist)
+            .mark_line(point=len(df_hist) <= 240, strokeWidth=2.4)
+            .encode(
+                x=alt.X("Day:Q", title="Elapsed Academic Days"),
+                y=alt.Y("BodyFatPct:Q", title="Body Fat Percentage (%)", scale=alt.Scale(zero=False)),
+                color=alt.Color("Character:N", title="Student"),
+                tooltip=["Character", "Day", "BodyFatPct", "Weight"],
+            )
+            .properties(height=340, title="Body Fat Percentage (BF%) Trajectory")
+        )
+        st.altair_chart(bf_chart, use_container_width=True)
 
     rows = []
     for cid, spec in CHARACTERS.items():
@@ -587,16 +711,18 @@ with tab_mechanics:
         rows.append(
             {
                 "Student": spec["name"],
-                "Height (cm)": int(spec["height_cm"]),
                 "Start (kg)": m["base_weight_kg"],
                 "Current (kg)": m["total_weight_kg"],
                 "Current (lbs)": m["total_weight_lbs"],
-                "True Tissue Δ (kg)": round(cstate["tissue_gain_kg"], 2),
-                "Glycogen/Water (kg)": m["glycogen_water_kg"],
-                "BMI": m["bmi"],
-                "BMR (kcal)": m["bmr"],
+                "Start BF%": f"{m['base_bf_pct']:.1f}%",
+                "Current BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
+                "Fat Mass (kg)": m["fat_mass_kg"],
+                "Lean Mass (kg)": m["lean_mass_kg"],
+                "Metabolism": f"{m['metabolic_factor']:.2f}x",
+                "Consumption": f"{m['consumption_rate']:.2f}x",
+                "Thanksgiving Base": f"{m['thanksgiving_feast_kcal']:,} kcal",
+                "Total TG Kcal": f"{cstate['thanksgiving_kcal_total']:,}",
                 "TDEE (kcal)": m["tdee"],
-                "Last Intake (kcal)": cstate["last_intake"],
                 "Café Visits": cstate["cafe_visits"],
                 "Wardrobe Fit": m["fit_status"],
             }
@@ -607,7 +733,7 @@ with tab_mechanics:
 # TAB 4: STORY CHRONICLE
 # ===========================================================================
 with tab_log:
-    st.subheader("📖 Autumn Semester Story Chronicle")
+    st.subheader("📖 Academic Year Story Chronicle")
     for entry in reversed(game["story_log"]):
         with st.container(border=True):
             st.markdown(f"### Turn {entry['turn']} — {entry['header']}")

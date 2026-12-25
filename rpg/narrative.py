@@ -1,7 +1,7 @@
-"""Slice-of-life multi-girl scene generation, per-character appearance/action spotlights, and player turn resolution."""
+"""Slice-of-life multi-girl scene generation, time-skip montages, and player turn resolution."""
 
 import random
-from typing import Dict, Any, List, Tuple
+from typing import Dict, Any, List, Tuple, Optional
 from rpg.data import (
     CHARACTERS,
     CAFE_MENU,
@@ -12,17 +12,16 @@ from rpg.metabolism import get_character_metrics, apply_cafe_treat
 from rpg.appearance import describe_female_character, get_character_micro_action
 
 
-# Individualized slice-of-life arrival/activity vignettes for ALL 8 female characters.
 GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
     "delphine": {
         "cafe": (
             "The brass door chime announces **Delphine Vauclair**, who steps into the warm espresso-scented air as though "
-            "entering a Paris salon—until her sapphire eyes lock onto you behind the counter and she slows down to arrange "
+            "entering a Paris salon—until her sapphire eyes lock onto Leo behind the counter and she slows down to arrange "
             "herself at the nearest counter stool, pretending she merely happened to be passing by."
         ),
         "campus": (
-            "Near the stone pathway, **Delphine Vauclair** slows her pace the instant she spots you and your ethology binder, "
-            "casually flipping her champagne-blonde hair over one shoulder while waiting for you to look up and admire her."
+            "Near the stone pathway, **Delphine Vauclair** slows her pace the instant she spots Leo and his ethology binder, "
+            "casually flipping her champagne-blonde hair over one shoulder while waiting for him to look up and admire her."
         ),
     },
     "nessa": {
@@ -33,27 +32,27 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
         ),
         "campus": (
             "**Nessa Quillan** strolls up with a coffee sleeve in hand and a mischievous curve to her lips, clearly delighted "
-            "to stumble across your quiet study spot away from noisy lecture halls."
+            "to stumble across Leo's quiet study spot away from noisy lecture halls."
         ),
     },
     "ione": {
         "cafe": (
             "Fresh from kinesiology practicals with a healthy flush on her lightly tanned cheeks, **Ione Mercer** swings the "
-            "café door wide, inhales the rich aroma of browned butter with an unabashed grin, and heads straight for your counter."
+            "café door wide, inhales the rich aroma of browned butter with an unabashed grin, and heads straight for Leo's counter."
         ),
         "campus": (
-            "**Ione Mercer** jogs lightly down the path with her gym bag slung over one shoulder, spotting you and immediately "
+            "**Ione Mercer** jogs lightly down the path with her gym bag slung over one shoulder, spotting Leo and immediately "
             "veering over with a bright, unpretentious wave."
         ),
     },
     "maelys": {
         "cafe": (
             "Over by the rain-speckled front window, **Maëlys Corven** glides into a velvet-cushioned chair with catlike quietness, "
-            "setting her designer handbag aside as her cool silver-gray eyes take in every subtle glance around your counter."
+            "setting her designer handbag aside as her cool silver-gray eyes take in every subtle glance around Leo's counter."
         ),
         "campus": (
             "**Maëlys Corven** pauses beneath the archway with a sleek notebook against her hip, her knowing half-smile "
-            "suggesting she finds your peaceful obliviousness infinitely more intriguing than campus politics."
+            "suggesting she finds Leo's peaceful obliviousness infinitely more intriguing than campus politics."
         ),
     },
     "elowen": {
@@ -63,7 +62,7 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
         ),
         "campus": (
             "**Elowen Vauclair** trots over carrying an oversized Art History portfolio under one arm, beaming cheerfully "
-            "the moment she recognizes your messy animal-doodle notebook."
+            "the moment she recognizes Leo's messy animal-doodle notebook."
         ),
     },
     "yselle": {
@@ -73,7 +72,7 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
         ),
         "campus": (
             "**Yselle Marceau** walks past with immaculate posture and a stack of political philosophy volumes, pausing "
-            "with a raised silver eyebrow when she sees what you're earnestly sketching in your seminar margins."
+            "with a raised silver eyebrow when she sees what Leo is earnestly sketching in his seminar margins."
         ),
     },
     "saskia": {
@@ -83,7 +82,7 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
         ),
         "campus": (
             "**Saskia Bellant** nearly wanders past with her nose buried in an orbital mechanics textbook before blinking "
-            "warmly in recognition and drifting shyly toward your bench."
+            "warmly in recognition and drifting shyly toward Leo's bench."
         ),
     },
     "leonie": {
@@ -92,55 +91,56 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
             "overworked breath as the warm bakery air hits her and immediately eyeing the pastry counter like a lifeline."
         ),
         "campus": (
-            "**Léonie Serrat** briskly checks off three venue items on her clipboard before slowing beside your spot, "
+            "**Léonie Serrat** briskly checks off three venue items on her clipboard before slowing beside Leo's spot, "
             "visibly relieved to stand next to someone who isn't demanding an emergency gala budget increase."
         ),
     },
 }
 
 
-# Bespoke per-girl eating & denial reactions for ALL 8 characters during turn resolution.
 GIRL_TREAT_REACTIONS: Dict[str, str] = {
     "delphine": (
         "**Delphine** intends to take one dainty, aristocratic taste while holding your gaze—yet the velvety butterfat makes "
-        "her sapphire eyes flutter shut in momentary bliss. Before she even notices, she has cleared every crumb on her porcelain "
-        "plate ({kcal_str}), subtly smoothing her palm over her {fit_lower} waistband as her softer stomach presses snugly against "
-        "the fabric."
+        "her sapphire eyes flutter shut in momentary bliss. At her {cons_rate}x appetite pace, she clears every crumb on her "
+        "porcelain plate ({kcal_str}), subtly smoothing her palm over her {fit_lower} waistband as her softer stomach ({bf_pct}% BF) "
+        "presses snugly against the fabric."
     ),
     "nessa": (
-        "**Nessa** grins wickedly over her mug and tears right into her serving ({kcal_str}), dunking pieces into the whipped "
-        "foam while watching your spacey expression. Halfway through her final bite, she shifts in the wooden booth, hooking a "
-        "finger discreetly into her {fit_lower} skirt waist as her {waist_cm} cm middle presses warmer and fuller against the seam."
+        "**Nessa** grins wickedly over her mug and tears right into her serving ({kcal_str} at her {cons_rate}x booth-snacking rate), "
+        "dunking pieces into the whipped foam while watching your spacey expression. Halfway through her final bite, she shifts in "
+        "the wooden booth, hooking a finger discreetly into her {fit_lower} skirt waist as her {waist_cm} cm middle ({bf_pct}% BF) "
+        "presses warmer and fuller against the seam."
     ),
     "ione": (
-        "**Ione** lights up—*\"Seriously, {player_name}, nobody bakes like you!\"*—and polishes off the entire {kcal_str} treat "
-        "with post-practice gusto. Licking a fleck of cream from her thumb, she stretches her arms overhead and hastily tugs her "
-        "{fit_lower} top back down when it rides up over the plush, rounded curve of her waist."
+        "**Ione** lights up—*\"Seriously, {player_name}, nobody bakes like you!\"*—and demolishes the {kcal_str} treat at her "
+        "hearty {cons_rate}x athlete consumption rate. Licking a fleck of cream from her thumb, she stretches her arms overhead "
+        "and hastily tugs her {fit_lower} top back down when it rides up over her softer waist ({bf_pct}% BF)."
     ),
     "maelys": (
         "**Maëlys** murmurs a cool thank-you, claiming she'll 'merely sample the glaze,' yet her silver demitasse spoon moves in "
-        "slow, hypnotic rhythm until the entire {kcal_str} portion has vanished. Crossing her legs more carefully than usual, she "
-        "glides her fingers over where her {fit_lower} dark knit clings tightly across her {hips_cm} cm hips and fuller tummy."
+        "slow, hypnotic rhythm ({cons_rate}x consumption rate, absorbed greedily by her slow {met_factor}x metabolism) until the "
+        "{kcal_str} portion vanishes. Crossing her legs carefully, she glides her fingers over where her {fit_lower} dark knit "
+        "clings tightly across her {hips_cm} cm hips ({bf_pct}% BF)."
     ),
     "elowen": (
         "**Elowen** gasps happily at the cute animal garnish, snaps a quick photo, and happily munches through every sweet, creamy "
-        "bite ({kcal_str}) while swinging her heels against the stool rung. Giggling with a tiny dab of foam on her rosy cheek, "
-        "she tugs her sweater hem over her {fit_lower} pleated waistband as it pinches gently into her soft middle."
+        "bite ({kcal_str} at her enthusiastic {cons_rate}x sweet-tooth rate) while swinging her heels. Giggling with foam on her "
+        "rosy cheek, she tugs her sweater hem over her {fit_lower} pleated waistband ({bf_pct}% BF)."
     ),
     "yselle": (
         "**Yselle** sections her pastry with geometric precision while citing cognitive glucose requirements, methodically consuming "
-        "every last bite ({kcal_str}) without breaking her regal posture—until a quiet, full-bellied exhale makes her {fit_lower} "
-        "buttons pull noticeably taut across her {bust_cm} cm chest and softened waist."
+        "every last bite ({kcal_str}, {cons_rate}x rate) without breaking her regal posture—until a full-bellied exhale makes her "
+        "{fit_lower} buttons pull noticeably taut across her {bust_cm} cm chest and softened waist ({bf_pct}% BF)."
     ),
     "saskia": (
-        "**Saskia** beams shyly behind her glasses and reaches absently for bite after bite ({kcal_str}) while listening to you talk, "
-        "blinking in startled surprise when her fingertips tap an empty, sugar-dusted plate. Resting her palm over her rounder lap "
-        "beneath her {fit_lower} knitwear, a soft blush creeps up her fuller cheeks."
+        "**Saskia** beams shyly behind her glasses and reaches absently for bite after bite ({kcal_str} at her {cons_rate}x "
+        "autopilot-grazing pace, lingering easily on her slow {met_factor}x stargazer metabolism), blinking in surprise at an "
+        "empty plate. Resting her palm over her rounder lap beneath her {fit_lower} knitwear ({bf_pct}% BF), she blushes softly."
     ),
     "leonie": (
-        "**Léonie** mutters that she only has thirty seconds between gala spreadsheets, yet stress-eats the rich {kcal_str} serving "
-        "in record time with her free hand. Setting her fork down with a satisfied sigh, she frowns at how tightly her {fit_lower} "
-        "waistband and lapels hug her {waist_cm} cm midsection, instinctively angling her tablet in front of her stomach."
+        "**Léonie** mutters that she only has thirty seconds between banquet spreadsheets, yet stress-eats the rich {kcal_str} "
+        "serving at her brisk {cons_rate}x pace with her free hand. Setting her fork down with a sigh, she frowns at how tightly "
+        "her {fit_lower} waistband hugs her {waist_cm} cm midsection ({bf_pct}% BF), angling her tablet in front of her stomach."
     ),
 }
 
@@ -157,7 +157,7 @@ def select_present_girls(
     loc = LOCATIONS[location_id]
     pool = list(loc["frequent_girls"])
 
-    if location_id == "valecourt_house" and week in (7, 14):
+    if location_id == "valecourt_house" and week in (7, 11, 14, 32):
         base = ["delphine", "leonie", "nessa"]
         if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in base:
             base[-1] = preferred_girl
@@ -191,6 +191,71 @@ def select_present_girls(
     return selected
 
 
+def build_timeskip_montage_prose(
+    player_name: str,
+    timeskip_report: Dict[str, Any],
+    present_ids: List[str],
+    char_states: Dict[str, Dict[str, Any]],
+    location_id: str,
+    week: int,
+) -> str:
+    """Builds a vivid multi-week / 1-month slice-of-life time-skip montage spotlighting present girls' changes."""
+    days = timeskip_report["days_skipped"]
+    span_label = (
+        "one full month"
+        if 27 <= days <= 33
+        else (f"about {round(days / 7)} weeks ({days} days)" if days >= 10 else f"{days} autumn days")
+    )
+    tg_days = timeskip_report.get("thanksgiving_days_included", 0)
+    tg_clause = (
+        f"—spanning **Caldemere's 4-day Thanksgiving Harvest Feast**, complete with multi-course turkey banquets, "
+        f"butter-basted sides, and mountains of maple-pecan pie—"
+        if tg_days > 0
+        else "—"
+    )
+
+    report_lookup = {row["id"]: row for row in timeskip_report["per_girl"]}
+    paragraphs: List[str] = [
+        f"⏳ **Time Skip ({days} Days Elapsed):** Almost before you (**{player_name}**) even realize the calendar pages turned, "
+        f"**{span_label}** slip by in a cozy blur{tg_clause}while you peacefully pull espresso shots, hand out warm pastries, "
+        f"and fill two more notebooks with *Animals Are Cute Studies* sketches."
+    ]
+
+    for cid in present_ids:
+        spec = CHARACTERS[cid]
+        row = report_lookup[cid]
+        spot = describe_female_character(char_states[cid], location_id, week)
+        m = spot["metrics"]
+        sol = get_character_micro_action(cid, m["stage"])
+
+        tg_note = (
+            f" (including **{row['thanksgiving_kcal']:,} kcal** across Thanksgiving feast plates and pies)"
+            if row["thanksgiving_kcal"] > 0
+            else ""
+        )
+
+        if row["delta_kg"] >= 0.8:
+            paragraphs.append(
+                f"When **{spec['name']}** settles back into **{LOCATIONS[location_id]['name']}**, the cumulative effect of "
+                f"**{row['visits_during_skip']} café visits** ({row['pastries_during_skip']} rich servings at her {m['consumption_rate']:.2f}x "
+                f"consumption rate against her {m['metabolic_factor']:.2f}x metabolism){tg_note} is unmistakable. "
+                f"Over the past {span_label}, she has climbed from **{row['start_kg']:.1f} kg ({row['start_bf_pct']:.1f}% BF)** "
+                f"to **{row['end_kg']:.1f} kg ({row['end_bf_pct']:.1f}% BF | {row['delta_kg']:+.2f} kg / {row['delta_bf_pct']:+.1f}% BF)**! "
+                f"Her cheeks carry a warmer, rounder plushness beneath {spec['hair']}, her waist and hips have softened by "
+                f"**+{row['delta_waist_cm']:.1f} cm / +{row['delta_hips_cm']:.1f} cm**, and her {spot['outfit']} now shows "
+                f"**{m['fit_status'].lower()}** as she {sol['fit_action']}. Yet true to form, she remains completely in denial: "
+                f"*{spot['denial_quote']}*"
+            )
+        else:
+            paragraphs.append(
+                f"**{spec['name']}** arrives looking refreshed ({row['start_kg']:.1f} kg → {row['end_kg']:.1f} kg, "
+                f"{row['end_bf_pct']:.1f}% BF after {row['visits_during_skip']} café stops{tg_note}), wearing {spot['outfit']} "
+                f"as she {sol['idle_habit']}."
+            )
+
+    return "\n\n".join(paragraphs)
+
+
 def build_scene_opening(
     player_name: str,
     location_id: str,
@@ -201,19 +266,36 @@ def build_scene_opening(
     char_states: Dict[str, Dict[str, Any]],
     secrets_known: Dict[str, bool],
     rng: random.Random,
+    timeskip_report: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
-    Constructs a rich, slice-of-life opening scene that describes the physical appearance,
-    wardrobe fit, and everyday actions of EVERY present female character.
+    Constructs a rich slice-of-life opening scene (or post-time-skip reunion scene) describing
+    the physical appearance, Body Fat %, wardrobe fit, and everyday actions of EVERY present girl.
     """
     loc = LOCATIONS[location_id]
     animal_note = rng.choice(CUTE_ANIMAL_FACTS)
     spotlights = [describe_female_character(char_states[cid], location_id, week) for cid in present_ids]
     spot_map = {s["id"]: s for s in spotlights}
 
+    if timeskip_report is not None:
+        full_text = build_timeskip_montage_prose(
+            player_name=player_name,
+            timeskip_report=timeskip_report,
+            present_ids=present_ids,
+            char_states=char_states,
+            location_id=location_id,
+            week=week,
+        )
+        return {
+            "full_narrative": full_text,
+            "spotlights": spotlights,
+            "animal_note": animal_note,
+            "present_ids": present_ids,
+            "timeskip_report": timeskip_report,
+        }
+
     paragraphs: List[str] = []
 
-    # 1. Cozy slice-of-life setting opener from airheaded protagonist's POV
     if loc["is_cafe"]:
         paragraphs.append(
             f"Afternoon light filters through the amber glass of **{loc['name']}**, catching motes of cinnamon sugar and "
@@ -227,21 +309,26 @@ def build_scene_opening(
             f"felt-topped gaming tables, hunting for tiny woodland badger models to use as visual props for your *Animals Are Cute Studies* "
             f"seminar on **{animal_note['animal']}**."
         )
-    elif location_id == "valecourt_house" and week in (7, 14):
-        event_name = "The Founders' Masquerade" if week == 7 else "The Winter Charity Gala"
+    elif location_id == "valecourt_house" and week in (7, 11, 14, 32):
+        event_map = {
+            7: "The Founders' Masquerade",
+            11: "The Thanksgiving Harvest Reception",
+            14: "The Winter Charity Gala",
+            32: "The Grand Spring Garden Reception",
+        }
+        event_name = event_map.get(week, "Formal Reception")
         paragraphs.append(
             f"Warm chandelier glow spills across the marble ballroom of **{loc['name']}** during **{event_name}**. Tucked behind "
-            f"the Gilded Finch artisan pastry and hot-chocolate table in a neat dress shirt—with **{animal_note['animal']}** flashcards "
-            f"still poking out of your breast pocket—you watch guests drift over toward the sweet aroma of warm ganache and browned butter."
+            f"the Gilded Finch artisan pastry and spiced-pie table in a neat dress shirt—with **{animal_note['animal']}** flashcards "
+            f"still poking out of your breast pocket—you watch guests drift toward the sweet aroma of browned butter and maple."
         )
     else:
         paragraphs.append(
-            f"Crisp autumn breeze drifts across **{loc['name']}**. {loc['desc']} You sit on a quiet corner bench with your "
+            f"Crisp campus breeze drifts across **{loc['name']}**. {loc['desc']} You sit on a quiet corner bench with your "
             f"*Animals Are Cute Studies* binder open to **{animal_note['animal']}** and a warm bakery box of leftover Gilded Finch "
             f"test-batch pastries resting beside you."
         )
 
-    # 2. Dedicated appearance + slice-of-life action paragraph for EVERY present female character!
     env_key = "cafe" if loc["is_cafe"] else "campus"
     for cid in present_ids:
         spec = CHARACTERS[cid]
@@ -267,18 +354,19 @@ def build_scene_opening(
 
         if m["stage"] == 0:
             body_clause = (
-                f"Her {spec['hair']} frames {spec['eyes']}, and at {m['total_weight_kg']:.1f} kg ({m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm), "
-                f"{spot['outfit']} drapes cleanly along {spec['base_build']} as she {sol['idle_habit']}."
+                f"Her {spec['hair']} frames {spec['eyes']}, and at {m['total_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF | "
+                f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm), {spot['outfit']} drapes cleanly along "
+                f"{spec['base_build']} as she {sol['idle_habit']}."
             )
         else:
             body_clause = (
                 f"Her {spec['hair']} catches the light around noticeably softer, warmer cheeks and {spec['eyes']}. "
-                f"Now at {m['total_weight_kg']:.1f} kg (+{m['gained_kg']:.1f} kg above September, {m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm), "
-                f"her {spot['outfit']} shows {m['fit_status'].lower()} across her fuller curves; she {sol['idle_habit']} while she {sol['fit_action']}."
+                f"Now at {m['total_weight_kg']:.1f} kg (+{m['gained_kg']:.1f} kg, {m['body_fat_pct']:.1f}% BF / {m['delta_bf_pct']:+.1f}% BF | "
+                f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm), her {spot['outfit']} shows {m['fit_status'].lower()} "
+                f"across her fuller curves; she {sol['idle_habit']} while she {sol['fit_action']}."
             )
         paragraphs.append(f"{lead_in} {body_clause}")
 
-    # 3. Slice-of-life multi-girl chemistry & secret discovery moments
     if (
         location_id in ("ashdown_library", "marlowe_hall")
         and "delphine" in present_ids
@@ -314,12 +402,12 @@ def build_scene_opening(
                 f"draws their focus toward your counter and the quiet, judgment-free calm you radiate."
             )
 
-    full_text = "\n\n".join(paragraphs)
     return {
-        "full_narrative": full_text,
+        "full_narrative": "\n\n".join(paragraphs),
         "spotlights": spotlights,
         "animal_note": animal_note,
         "present_ids": present_ids,
+        "timeskip_report": None,
     }
 
 
@@ -336,11 +424,7 @@ def resolve_player_choice(
     rng: random.Random,
     custom_text: str = "",
 ) -> Tuple[str, str, List[Dict[str, Any]], List[str]]:
-    """
-    Executes the player's chosen interaction, updates café calories/affection/flustered meters,
-    and returns:
-      (procedural_slice_of_life_prose, clean_factual_action_ledger_for_llm, updated_spotlights, girls_fed_today)
-    """
+    """Executes the player's chosen interaction and returns (prose, factual_ledger, updated_spotlights, fed_today)."""
     menu_lookup = {m["id"]: m for m in CAFE_MENU}
     chosen_item = menu_lookup.get(menu_item_id, CAFE_MENU[0])
     animal_note = rng.choice(CUTE_ANIMAL_FACTS)
@@ -384,6 +468,9 @@ def resolve_player_choice(
             reaction = GIRL_TREAT_REACTIONS[cid].format(
                 player_name=player_name,
                 kcal_str=f"+{res['kcal_added']} kcal",
+                cons_rate=f"{m['consumption_rate']:.2f}",
+                met_factor=f"{m['metabolic_factor']:.2f}",
+                bf_pct=f"{m['body_fat_pct']:.1f}",
                 fit_lower=m["fit_status"].lower(),
                 waist_cm=f"{m['waist_cm']:.1f}",
                 hips_cm=f"{m['hips_cm']:.1f}",
@@ -391,10 +478,10 @@ def resolve_player_choice(
             )
             paragraphs.append(f"{reaction} *{spot['denial_quote']}*")
             ledger_lines.append(
-                f"- {spec['name']} consumed {res['item_label']} (+{res['kcal_added']} kcal; stomach now holds {cstate['current_meal_kcal']:.0f} kcal). "
-                f"Mannerism: {sol['eating_habit']}. Physical state: {m['total_weight_kg']:.1f} kg ({m['gained_kg']:+.2f} kg), "
-                f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm, wearing {spot['outfit']} ({m['fit_status']}), "
-                f"micro-action: {sol['fit_action']}."
+                f"- {spec['name']} (consumption rate {m['consumption_rate']:.2f}x, metabolism {m['metabolic_factor']:.2f}x) "
+                f"enjoyed {res['item_label']} (+{res['kcal_added']} kcal). "
+                f"Mannerism: {sol['eating_habit']}. Updated state: {m['total_weight_kg']:.1f} kg ({m['gained_kg']:+.2f} kg, "
+                f"{m['body_fat_pct']:.1f}% BF), wearing {spot['outfit']} ({m['fit_status']}), micro-action: {sol['fit_action']}."
             )
 
     elif choice_type == "oblivious_animal_comment":
@@ -418,9 +505,9 @@ def resolve_player_choice(
                 fed_today.append(cid)
                 ate_stress_snack = (
                     f" Flustered pink, she absentmindedly stress-nibbles through an entire **{snack['name']}** "
-                    f"(+{res['kcal_added']} kcal) while trying to regain her composure!"
+                    f"(+{res['kcal_added']} kcal at her {spec['consumption_rate']:.2f}x pace) while trying to regain her composure!"
                 )
-                ledger_snack = f"Flustered stress-eating: consumed {snack['name']} (+{res['kcal_added']} kcal) while protesting!"
+                ledger_snack = f"Flustered stress-eating: enjoyed {snack['name']} (+{res['kcal_added']} kcal) while protesting!"
 
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
@@ -435,13 +522,13 @@ def resolve_player_choice(
             else:
                 paragraphs.append(
                     f"**{spec['name']}** flushes crimson to the tips of her ears, immediately pressing a self-conscious hand against "
-                    f"her {m['fit_status'].lower()} {spot['outfit']} ({m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm, "
-                    f"+{m['gained_kg']:.1f} kg softer than September) as she {sol['fit_action']}—desperately trying to tell if you just "
-                    f"compared her plush autumn figure to a well-fed {animal_note['animal'].lower()}!{ate_stress_snack} *{spot['denial_quote']}*"
+                    f"her {m['fit_status'].lower()} {spot['outfit']} ({m['body_fat_pct']:.1f}% BF, +{m['gained_kg']:.1f} kg softer "
+                    f"than September) as she {sol['fit_action']}—desperately trying to tell if you just compared her plush autumn "
+                    f"figure to a well-fed {animal_note['animal'].lower()}!{ate_stress_snack} *{spot['denial_quote']}*"
                 )
             ledger_lines.append(
                 f"- {spec['name']} reacted with flustered denial (Flustered {cstate['flustered']}/100). {ledger_snack} "
-                f"Current physique: {m['total_weight_kg']:.1f} kg ({m['gained_kg']:+.2f} kg), {m['fit_status']} in {spot['outfit']}; {sol['fit_action']}."
+                f"Current physique: {m['total_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), {m['fit_status']} in {spot['outfit']}."
             )
 
     elif choice_type == "light_tea_and_walk":
@@ -452,7 +539,7 @@ def resolve_player_choice(
         )
         paragraphs.append(
             "You steep fragrant chamomile-and-lemon-balm cups (+15 kcal) and step out for an unhurried, breezy slice-of-life "
-            "chat along the autumn walkway, pointing out chipmunks gathering acorns with quiet enthusiasm."
+            "chat along the campus walkway, pointing out chipmunks gathering acorns with quiet enthusiasm."
         )
         for cid in present_ids:
             spec = CHARACTERS[cid]
@@ -466,8 +553,8 @@ def resolve_player_choice(
             if m["stage"] >= 2:
                 paragraphs.append(
                     f"**{spec['name']}** cradles the warm herbal cup as she walks beside you, her {m['fit_status'].lower()} "
-                    f"{spot['outfit']} swaying snugly across her {m['hips_cm']:.1f} cm hips while she {sol['fit_action']}—quietly "
-                    f"winded by the stone steps, though she insists the campus incline was 'recently re-graded steeper.'"
+                    f"{spot['outfit']} swaying snugly across her {m['hips_cm']:.1f} cm hips ({m['body_fat_pct']:.1f}% BF) while she "
+                    f"{sol['fit_action']}—quietly winded by the stone steps, though she insists the campus incline was 'recently re-graded steeper.'"
                 )
             else:
                 paragraphs.append(
@@ -475,8 +562,8 @@ def resolve_player_choice(
                     f"unpretentious, zero-pressure company."
                 )
             ledger_lines.append(
-                f"- {spec['name']} sipped 15 kcal herbal tea (no caloric surplus added). Current state: {m['total_weight_kg']:.1f} kg "
-                f"({m['gained_kg']:+.2f} kg), wearing {spot['outfit']} ({m['fit_status']})."
+                f"- {spec['name']} sipped 15 kcal herbal tea (no caloric surplus). Current state: {m['total_weight_kg']:.1f} kg "
+                f"({m['body_fat_pct']:.1f}% BF), wearing {spot['outfit']} ({m['fit_status']})."
             )
 
     elif choice_type == "sincere_moment":
@@ -507,8 +594,7 @@ def resolve_player_choice(
                     f"(**Secret Unlocked:** Delphine's Autumn Wager—and how thoroughly it backfired on her own heart!)"
                 )
                 ledger_lines.append(
-                    f"- SECRET UNLOCKED: Delphine panicked at {player_name}'s genuine warmth and blurted out the truth about the September wager, "
-                    f"confessing she visits for real now!"
+                    f"- SECRET UNLOCKED: Delphine panicked at {player_name}'s genuine warmth and blurted out the truth about the September wager!"
                 )
             else:
                 extra_bite = ""
@@ -519,11 +605,11 @@ def resolve_player_choice(
                     m = spot["metrics"]
                     extra_bite = (
                         f" Hiding her warm blush behind a porcelain saucer, she absentmindedly finishes a **{chosen_item['name']}** "
-                        f"(+{res['kcal_added']} kcal) while her {m['fit_status'].lower()} waistband hugs her softer middle."
+                        f"(+{res['kcal_added']} kcal) while her {m['fit_status'].lower()} waistband hugs her softer middle ({m['body_fat_pct']:.1f}% BF)."
                     )
                     ledger_lines.append(
-                        f"- {spec['name']} was deeply charmed (Affection {cstate['affection']}/100) and ate {chosen_item['name']} "
-                        f"(+{res['kcal_added']} kcal) to hide her blush. Now {m['total_weight_kg']:.1f} kg, {m['fit_status']}."
+                        f"- {spec['name']} was deeply charmed and enjoyed {chosen_item['name']} (+{res['kcal_added']} kcal) to hide her blush. "
+                        f"Now {m['total_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), {m['fit_status']}."
                     )
                 else:
                     ledger_lines.append(
@@ -541,14 +627,14 @@ def resolve_player_choice(
             kw in lowered
             for kw in [
                 "pastry", "tart", "brioche", "mocha", "cream", "scone", "bake", "feed",
-                "cake", "cookie", "puff", "eat", "treat", "latte", "breve", "chocolate", "plate", "second",
+                "cake", "cookie", "puff", "eat", "treat", "latte", "breve", "chocolate", "plate", "second", "pie", "thanksgiving",
             ]
         )
         mentions_fit = any(
             kw in lowered
             for kw in [
                 "weight", "chubby", "plump", "soft", "tight", "button", "skirt", "round",
-                "waist", "gain", "full", "curve", "tummy", "belly", "fit", "seam", "shrink",
+                "waist", "gain", "full", "curve", "tummy", "belly", "fit", "seam", "shrink", "body fat",
             ]
         )
 
@@ -563,15 +649,17 @@ def resolve_player_choice(
             treat_note = ""
             ledger_food = "No food consumed on this action."
             if serves_food:
-                extra_flag = any(w in lowered for w in ["extra", "double", "box", "second", "plenty", "more"])
-                item_to_use = chosen_item if chosen_item["kcal"] > 100 else CAFE_MENU[0]
+                extra_flag = any(w in lowered for w in ["extra", "double", "box", "second", "plenty", "more", "thanksgiving", "feast"])
+                item_to_use = menu_lookup["pumpkin_pecan_pie"] if ("pie" in lowered or "thanksgiving" in lowered) else (
+                    chosen_item if chosen_item["kcal"] > 100 else CAFE_MENU[0]
+                )
                 res = apply_cafe_treat(cstate, item_to_use, extra_airheaded_portion=extra_flag)
                 fed_today.append(cid)
                 treat_note = (
                     f" Drawn in by the warm buttery aroma, she winds up polishing off **{res['item_label']}** "
-                    f"(+{res['kcal_added']} kcal) right in the middle of the exchange."
+                    f"(+{res['kcal_added']} kcal at her {spec['consumption_rate']:.2f}x consumption pace)."
                 )
-                ledger_food = f"Consumed {res['item_label']} (+{res['kcal_added']} kcal; stomach fullness {cstate['current_meal_kcal']:.0f} kcal)."
+                ledger_food = f"Enjoyed {res['item_label']} (+{res['kcal_added']} kcal)."
 
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
@@ -581,20 +669,19 @@ def resolve_player_choice(
                 cstate["flustered"] = min(100, cstate["flustered"] + 15)
                 paragraphs.append(
                     f"**{spec['name']}** gasps in flustered disbelief, instinctively {sol['fit_action']} across her "
-                    f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm silhouette ({m['fit_status']})!{treat_note} "
+                    f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm silhouette ({m['body_fat_pct']:.1f}% BF, {m['fit_status']})!{treat_note} "
                     f"Because your expression is so spacey and guileless, she gets twice as flustered and blurts out: *{spot['denial_quote']}*"
                 )
             else:
                 cstate["flustered"] = min(100, cstate["flustered"] + 6)
                 paragraphs.append(
                     f"**{spec['name']}** responds in signature slice-of-life fashion—{sol['idle_habit']} while she {sol['fit_action']} "
-                    f"in her {m['fit_status'].lower()} {spot['outfit']}.{treat_note} *{spot['denial_quote']}*"
+                    f"in her {m['fit_status'].lower()} {spot['outfit']} ({m['body_fat_pct']:.1f}% BF).{treat_note} *{spot['denial_quote']}*"
                 )
 
             ledger_lines.append(
-                f"- {spec['name']}: {ledger_food} Updated state: {m['total_weight_kg']:.1f} kg ({m['gained_kg']:+.2f} kg), "
-                f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f} cm, {m['fit_status']} in {spot['outfit']}, "
-                f"micro-action: {sol['fit_action']}, flustered: {cstate['flustered']}/100."
+                f"- {spec['name']}: {ledger_food} Updated state: {m['total_weight_kg']:.1f} kg ({m['gained_kg']:+.2f} kg, "
+                f"{m['body_fat_pct']:.1f}% BF), {m['fit_status']} in {spot['outfit']}, micro-action: {sol['fit_action']}."
             )
 
     updated_spotlights = [describe_female_character(char_states[cid], location_id, week) for cid in present_ids]
@@ -604,10 +691,10 @@ def resolve_player_choice(
         if char_states["delphine"]["affection"] >= 70:
             climax = (
                 f"✨ **Winter Charity Gala Finale:** Beneath the crystal glow of Valecourt House, Delphine Vauclair—now "
-                f"{d_metrics['total_weight_kg']:.1f} kg (+{d_metrics['gained_kg']:.1f} kg of autumn café softness straining the "
-                f"couture seams of her sapphire silk gown, which she *still* blames on ballroom humidity)—abandons Nessa's wager "
-                f"entirely, pulling you aside by your sleeve to confess she fell hopelessly in love with you first... right as "
-                f"you innocently offer her a warm red-panda brioche from your tray."
+                f"{d_metrics['total_weight_kg']:.1f} kg ({d_metrics['body_fat_pct']:.1f}% BF, +{d_metrics['gained_kg']:.1f} kg of autumn "
+                f"café and Thanksgiving softness straining the couture seams of her sapphire silk gown, which she *still* blames on "
+                f"ballroom humidity)—abandons Nessa's wager entirely, pulling Leo aside by his sleeve to confess she fell hopelessly "
+                f"in love first... right as he innocently offers her a warm red-panda brioche."
             )
             paragraphs.append(climax)
             ledger_lines.append(f"MILESTONE CLIMAX: {climax}")

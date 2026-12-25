@@ -1,35 +1,19 @@
-# Caldemere Café Chronicles — Scenario RPG (Claude Sonnet 5.6 + VS Code + Streamlit)
+# Caldemere Café Chronicles — Scenario RPG (Claude Sonnet 5.6 + Streamlit)
 
-An interactive college romantic-comedy & metabolic slice-of-life Scenario RPG set at **Caldemere University**, powered by **Anthropic Claude Sonnet 5.6** (`claude-sonnet-5-6`) as the main Game Master model and built for **VS Code**, **Git**, and one-click deployment on **Streamlit Community Cloud**.
+An interactive college romantic-comedy & slice-of-life Scenario RPG set at **Caldemere University**, starring **Leo** (a quietly handsome, airheaded *Animals Are Cute Studies* major and barista at **The Gilded Finch**) and powered by **Anthropic Claude Sonnet 5.6** (`claude-sonnet-5-6`).
 
-## Main AI Engine: Claude Sonnet 5.6 (`claude-sonnet-5-6`)
+## Key Physiological & Narrative Mechanics
 
-- Uses Anthropic's **`claude-sonnet-5-6`** Messages API (`thinking: {"type": "adaptive"}` + configurable `output_config.effort` from `low` to `max`, defaulting to `medium`) — or OpenRouter's `anthropic/claude-sonnet-5.6` if an `sk-or-...` key is supplied.
-- Every single turn injects the exact live Mifflin-St Jeor metabolic state, current `kg`/`lbs` weight, `Bust–Waist–Hips–Thigh` measurements, outfit seam tension, stomach fullness, and secret-discovery boundaries into Claude Sonnet 5.6's system prompt so its prose describes **every present female character's appearance and unintentional weight-gain denial** with mathematical fidelity.
-- Includes an automatic offline procedural fallback if no API key is entered yet.
+- **Multi-Week to Monthly Time Skips (7–60 Days):** Dedicated sidebar simulator (`1 Week`, `Couple Weeks / 14 Days`, `3 Weeks`, `1 Full Month / 30 Days`, or custom slider) *plus* natural-language detection when typing actions like `"A couple weeks pass through Thanksgiving..."` or `"Skip ahead a month"`.
+- **Individualized Metabolism & Consumption Rates:** Every student has her own resting metabolic factor (`0.92x–1.08x`), lean-mass-aware Mifflin-St Jeor + Katch-McArdle BMR, NEAT fidgeting adaptation (`5%–13%`), consumption rate (`0.94x–1.36x`), and satiety displacement (`15%–25%`).
+- **Thanksgiving Feast Calories:** Models Caldemere's 4-day **Week 11 Thanksgiving Break & Harvest Banquet** (or toggleable holiday feast weekends during any time skip) with individualized Thanksgiving banquet & pie calories (`3,650–5,250+ kcal/day` scaled by an adjustable feast richness slider).
+- **Two-Compartment Body Fat Percentage (`BF%`) Tracking:** Uses Forbes / Hall NIH dynamic partitioning ($9,400\text{ kcal/kg}$ Adipose Fat vs. $1,800\text{ kcal/kg}$ Lean Mass) to track live **Body Fat %**, **Fat Mass**, and **Lean Mass** across spotlight cards, dossiers, time-skip reports, and interactive Altair trajectory charts.
 
-## Setting Up Your API Key
+## Run Locally or Deploy via Git on Streamlit Cloud
 
-- **On Streamlit Community Cloud:** Open your deployed app's **Settings -> Secrets** and paste:
-  ```toml
-  ANTHROPIC_API_KEY = "sk-ant-..."
-  ```
-- **Locally in VS Code:** Copy `.streamlit/secrets.toml.example` to `.streamlit/secrets.toml` (git-ignored) and add your key, set `$env:ANTHROPIC_API_KEY`, or paste your key directly into the Streamlit Sidebar.
-
-## Run Locally in VS Code
-
-1. Open this folder (`C:\Users\hanso\Downloads\New`) in **VS Code**.
-2. Install dependencies in the VS Code Terminal:
+1. Extract into your project folder (e.g. `C:\Users\hanso\Downloads\New`) and run:
    ```powershell
    pip install -r requirements.txt
+   streamlit run app.py
    ```
-3. Press **F5** (or run `streamlit run app.py`).
-
-## Push via Git & Deploy on Streamlit
-
-```powershell
-git remote add origin https://github.com/<your-username>/<your-repo-name>.git
-git branch -M main
-git push -u origin main
-```
-Then deploy `app.py` at [share.streamlit.io](https://share.streamlit.io).
+2. Push to GitHub (`git add . && git commit -m "Add multi-week time skips, Body Fat %, metabolism/consumption & Thanksgiving mechanics" && git push`) so Streamlit Community Cloud reloads automatically.

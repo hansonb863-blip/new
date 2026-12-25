@@ -2,6 +2,5 @@
   "python.defaultInterpreterPath": "python",
   "editor.formatOnSave": true,
   "files.encoding": "utf8",
-  "files.eol": "\n",
-  "python-envs.defaultEnvManager": "ms-python.python:system"
+  "files.eol": "\n"
 }
