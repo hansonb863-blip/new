@@ -1,4 +1,4 @@
-"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Bloat vs. Actual Weight Gain, Time Skips, Body Fat % & Thanksgiving)."""
+"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Save Slots, Auto-Save, Bloat vs. Gain, Body Fat % & Time Skips)."""
 
 import random
 import pandas as pd
@@ -30,10 +30,18 @@ from rpg.llm import (
     generate_turn_outcome_with_claude,
 )
 from rpg.state import (
+    AUTOSAVE_FILENAME,
+    AUTOSAVE_PREV_FILENAME,
+    STANDARD_SLOTS,
     ensure_game_state,
     create_new_game,
     advance_to_next_slot,
     execute_multiweek_timeskip,
+    trigger_autosave,
+    save_to_slot,
+    list_saved_games,
+    load_saved_file,
+    delete_saved_file,
     export_save_json,
     import_save_json,
     _recent_story_snippets,
@@ -81,6 +89,15 @@ st.markdown(
         font-size: 0.9rem;
         margin-bottom: 0.75rem;
     }
+    .autosave-banner {
+        background-color: #EBF3EC;
+        border-left: 3px solid #4C8B5C;
+        padding: 0.4rem 0.65rem;
+        border-radius: 0.35rem;
+        font-size: 0.80rem;
+        color: #24482D;
+        margin-bottom: 0.55rem;
+    }
     </style>
     """,
     unsafe_allow_html=True,
@@ -88,15 +105,23 @@ st.markdown(
 
 st.session_state.setdefault("saved_api_key", "")
 st.session_state.setdefault("saved_model_override", "")
+st.session_state.setdefault("autosave_enabled", True)
+st.session_state.setdefault("autoload_autosave", True)
+st.session_state.setdefault("last_autosave_info", "Ready")
+st.session_state.setdefault("save_toast_msg", "")
 
 # ---------------------------------------------------------------------------
-# SIDEBAR: Claude Sonnet 5.6 Config, Leo Profile, Time-Skip Simulator, Save/Load
+# SIDEBAR: Claude Sonnet 5.6 Config, Leo Profile, Save & Auto-Save, Time-Skip
 # ---------------------------------------------------------------------------
 with st.sidebar:
     st.title("🥐 Caldemere Café RPG")
     st.caption("Slice-of-Life GM: **Claude Sonnet 5.6** (`claude-sonnet-5-6`)")
 
-    with st.expander("🤖 Claude Sonnet 5.6 Engine Settings", expanded=True):
+    if st.session_state["save_toast_msg"]:
+        st.toast(st.session_state["save_toast_msg"], icon="💾")
+        st.session_state["save_toast_msg"] = ""
+
+    with st.expander("🤖 Claude Sonnet 5.6 Engine Settings", expanded=False):
         api_key_input = st.text_input(
             "Anthropic (or OpenRouter) API Key",
             value=st.session_state["saved_api_key"],
@@ -130,19 +155,45 @@ with st.sidebar:
         if model_override != st.session_state["saved_model_override"]:
             st.session_state["saved_model_override"] = model_override
 
-        llm_config = resolve_api_config(
-            sidebar_key=st.session_state["saved_api_key"],
-            sidebar_effort=effort_choice,
-            sidebar_provider=provider_choice,
-            custom_model_override=st.session_state["saved_model_override"],
-        )
-        if llm_config["enabled"]:
-            st.success(f"🟢 Live GM Active: `{llm_config['model_id']}` (effort: `{llm_config['effort']}`)")
-        else:
-            st.warning("🟡 No API key entered yet — running built-in slice-of-life engine until key is added.")
+    llm_config = resolve_api_config(
+        sidebar_key=st.session_state["saved_api_key"],
+        sidebar_effort=effort_choice,
+        sidebar_provider=provider_choice,
+        custom_model_override=st.session_state["saved_model_override"],
+    )
+    if llm_config["enabled"]:
+        st.success(f"🟢 Live GM: `{llm_config['model_id']}` (`{llm_config['effort']}`)")
+    else:
+        st.warning("🟡 Offline Engine (add `ANTHROPIC_API_KEY` for live Sonnet 5.6)")
 
     game = ensure_game_state(llm_config=llm_config)
     game["player_name"] = "Leo"
+
+    # Live Auto-Save Status Pill + Quick Save / Undo Row right at top of sidebar!
+    if st.session_state["autosave_enabled"]:
+        st.markdown(
+            f'<div class="autosave-banner">⚡ <b>Auto-Save ON:</b> {st.session_state["last_autosave_info"]}</div>',
+            unsafe_allow_html=True,
+        )
+
+    qs_col1, qs_col2 = st.columns(2)
+    with qs_col1:
+        if st.button("💾 Quick Save", use_container_width=True, help="Saves immediately to Quick Save slot"):
+            meta = save_to_slot(game, "quicksave", custom_label="Quick Save")
+            st.session_state["save_toast_msg"] = f"Saved Quick Save ({meta['saved_at']})"
+            st.rerun()
+    with qs_col2:
+        saved_entries = list_saved_games()
+        has_prev_auto = any(e["filename"] == AUTOSAVE_PREV_FILENAME for e in saved_entries)
+        if st.button(
+            "⏪ Undo Turn",
+            use_container_width=True,
+            disabled=not has_prev_auto,
+            help="Restores the previous turn's auto-save checkpoint",
+        ):
+            st.session_state["rpg_state"] = load_saved_file(AUTOSAVE_PREV_FILENAME)
+            st.session_state["save_toast_msg"] = "Restored previous turn auto-save!"
+            st.rerun()
 
     st.markdown(
         """
@@ -169,7 +220,106 @@ with st.sidebar:
         st.info(f"**{ms['title']}**\n\n{ms['summary']}")
 
     st.divider()
-    with st.expander("⏭️ Multi-Week / Monthly Time Skip & Thanksgiving", expanded=True):
+    # -----------------------------------------------------------------------
+    # DEDICATED SAVE SLOTS & AUTO-SAVE MANAGER
+    # -----------------------------------------------------------------------
+    with st.expander("💾 Save Slots & Auto-Save Manager", expanded=True):
+        st.session_state["autosave_enabled"] = st.toggle(
+            "⚡ Automatic Save After Every Action & Skip",
+            value=st.session_state["autosave_enabled"],
+            help="Automatically saves progress to disk on every interaction, time-slot advance, rewrite, and time skip—and auto-resumes if you refresh the browser.",
+        )
+
+        slot_options = {
+            "slot_1": "Slot 1",
+            "slot_2": "Slot 2",
+            "slot_3": "Slot 3",
+            "custom": "Custom Named Save...",
+        }
+        chosen_slot = st.selectbox(
+            "Manual Save Target",
+            options=list(slot_options.keys()),
+            format_func=lambda k: slot_options[k],
+        )
+        custom_slot_label = ""
+        if chosen_slot == "custom":
+            custom_slot_label = st.text_input(
+                "Custom Save Name",
+                placeholder="e.g., Pre-Thanksgiving Week 10",
+                max_chars=36,
+            )
+
+        if st.button("💾 Save to Slot Now", type="primary", use_container_width=True):
+            target_key = custom_slot_label if (chosen_slot == "custom" and custom_slot_label.strip()) else (
+                chosen_slot if chosen_slot != "custom" else "custom_save"
+            )
+            label_to_use = custom_slot_label.strip() if chosen_slot == "custom" else STANDARD_SLOTS.get(chosen_slot, "Manual Save")
+            meta = save_to_slot(game, target_key, custom_label=label_to_use)
+            st.session_state["save_toast_msg"] = f"Saved '{meta['label']}' (W{meta['week']}D{meta['day']})"
+            st.rerun()
+
+        saved_entries = list_saved_games()
+        if saved_entries:
+            st.markdown("**📂 Saved Checkpoints & Slots:**")
+            sel_file = st.selectbox(
+                "Select Save to Load or Delete",
+                options=[e["filename"] for e in saved_entries],
+                format_func=lambda fn: next(
+                    (
+                        f"{e['label']} — W{e['week']}D{e['day']} (Turn {e['turn_count']}) · {e['saved_at'][5:16]}"
+                        for e in saved_entries
+                        if e["filename"] == fn
+                    ),
+                    fn,
+                ),
+            )
+            picked_entry = next((e for e in saved_entries if e["filename"] == sel_file), None)
+            if picked_entry and picked_entry["cast_preview"]:
+                st.caption(f"👗 *{picked_entry['cast_preview']}*")
+
+            ld_col, del_col = st.columns(2)
+            with ld_col:
+                if st.button("📂 Load Selected", use_container_width=True):
+                    st.session_state["rpg_state"] = load_saved_file(sel_file)
+                    st.session_state["save_toast_msg"] = f"Loaded {picked_entry['label'] if picked_entry else sel_file}!"
+                    st.rerun()
+            with del_col:
+                if st.button("🗑️ Delete", use_container_width=True):
+                    delete_saved_file(sel_file)
+                    st.session_state["save_toast_msg"] = "Deleted save slot."
+                    st.rerun()
+
+        st.divider()
+        st.caption("🌐 **Portable Backup (.json File)**")
+        st.download_button(
+            "⬇️ Export Save File (.json)",
+            data=export_save_json(game),
+            file_name=f"caldemere_cafe_week{game['week']}_day{game['day']}_turn{game['turn_count']}.save.json",
+            mime="application/json",
+            use_container_width=True,
+        )
+        uploaded = st.file_uploader("Import Save File (.json)", type=["json"])
+        if uploaded is not None:
+            if st.button("⬆️ Load Imported .json", use_container_width=True):
+                raw = uploaded.read().decode("utf-8")
+                loaded_game = import_save_json(raw)
+                st.session_state["rpg_state"] = loaded_game
+                trigger_autosave(loaded_game, reason="Imported JSON save")
+                st.session_state["save_toast_msg"] = "Imported JSON save!"
+                st.rerun()
+
+        if st.button("🔄 Start Fresh Academic Year", use_container_width=True):
+            with st.spinner("Starting new academic year..."):
+                st.session_state["rpg_state"] = create_new_game(
+                    player_name="Leo",
+                    seed=random.randint(1000, 99999),
+                    llm_config=llm_config,
+                )
+            st.session_state["save_toast_msg"] = "Started new academic year!"
+            st.rerun()
+
+    st.divider()
+    with st.expander("⏭️ Multi-Week / Monthly Time Skip & Thanksgiving", expanded=False):
         st.caption(
             "Simulates every elapsed day: stomach bloat clears overnight while true calorie surpluses convert into permanent fat/lean tissue & Body Fat %."
         )
@@ -211,7 +361,6 @@ with st.sidebar:
             max_value=1.50,
             value=1.00,
             step=0.05,
-            help="Scales each girl's personal Thanksgiving banquet & pie calories (base: 3,650–5,250 kcal/day).",
         )
         focus_girls_sel = st.multiselect(
             "Girls Spending Extra Study/Shift Time with Leo (optional)",
@@ -250,31 +399,6 @@ with st.sidebar:
         "• **Lantern & Dice Tabletop Nerd:** "
         + ("Unlocked! (Delphine paints & plays strategy armies)" if (sec["lantern_dice"] or spoiler_peek) else "❓ Unknown to Leo")
     )
-
-    st.divider()
-    with st.expander("💾 Save / Load / New Game"):
-        st.download_button(
-            "⬇️ Download Save (.json)",
-            data=export_save_json(game),
-            file_name=f"caldemere_cafe_week{game['week']}_day{game['day']}.save.json",
-            mime="application/json",
-            use_container_width=True,
-        )
-        uploaded = st.file_uploader("Upload Save (.json)", type=["json"])
-        if uploaded is not None:
-            if st.button("Load Uploaded Save", use_container_width=True):
-                raw = uploaded.read().decode("utf-8")
-                st.session_state["rpg_state"] = import_save_json(raw)
-                st.rerun()
-
-        if st.button("🔄 Start Fresh Academic Year", use_container_width=True):
-            with st.spinner("Starting new academic year..."):
-                st.session_state["rpg_state"] = create_new_game(
-                    player_name="Leo",
-                    seed=random.randint(1000, 99999),
-                    llm_config=llm_config,
-                )
-            st.rerun()
 
 # ---------------------------------------------------------------------------
 # MAIN TABS
@@ -365,6 +489,7 @@ with tab_play:
                             if game["story_log"]:
                                 game["story_log"][-1]["scene_text"] = claude_text
                             game["last_llm_error"] = None
+                            trigger_autosave(game, reason="Scene rewritten with Sonnet 5.6")
                         else:
                             game["last_llm_error"] = err
                     st.rerun()
@@ -493,6 +618,7 @@ with tab_play:
                 if game["story_log"]:
                     game["story_log"][-1]["outcome"] = outcome_text
                     game["story_log"][-1]["spotlights"] = updated_spots
+                trigger_autosave(game, reason=f"Turn {game['turn_count']} action resolved")
                 st.rerun()
 
         else:
@@ -527,6 +653,7 @@ with tab_play:
                                 if game["story_log"]:
                                     game["story_log"][-1]["outcome"] = claude_outcome
                                 game["last_llm_error"] = None
+                                trigger_autosave(game, reason="Outcome rewritten with Sonnet 5.6")
                             else:
                                 game["last_llm_error"] = err
                         st.rerun()
@@ -562,9 +689,9 @@ with tab_play:
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
                 with st.spinner(
-                    f"Digesting stomach bloat, updating metabolism & writing next scene with {llm_config['model_id']}..."
+                    f"Digesting stomach bloat, auto-saving & writing next scene with {llm_config['model_id']}..."
                     if llm_config["enabled"]
-                    else "Advancing to next time slot..."
+                    else "Advancing to next time slot & auto-saving..."
                 ):
                     advance_to_next_slot(
                         game,

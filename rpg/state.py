@@ -1,12 +1,22 @@
-"""Streamlit session state management, intraday bloat digestion, multi-week time skips, and JSON save/load."""
+"""
+Streamlit session state management, atomic multi-slot manual saves, continuous auto-save
+with previous-turn undo backup, intraday bloat digestion, and multi-week time skips.
+"""
 
+from datetime import datetime
 import json
+import os
+from pathlib import Path
 import random
+import re
+import shutil
+import tempfile
 from typing import Dict, Any, Optional, List
 import streamlit as st
 
 from rpg.data import (
     CHARACTERS,
+    LOCATIONS,
     SLOTS_PER_DAY,
     DAYS_PER_WEEK,
     SEMESTER_WEEKS,
@@ -14,6 +24,7 @@ from rpg.data import (
 )
 from rpg.metabolism import (
     init_character_state,
+    get_character_metrics,
     decay_intraday_bloat,
     simulate_end_of_day_metabolism,
     simulate_timeskip,
@@ -21,6 +32,174 @@ from rpg.metabolism import (
 )
 from rpg.narrative import select_present_girls, build_scene_opening
 from rpg.llm import generate_scene_opening_with_claude
+
+AUTOSAVE_FILENAME = "autosave.save.json"
+AUTOSAVE_PREV_FILENAME = "autosave_prev.save.json"
+STANDARD_SLOTS = {
+    "slot_1": "Slot 1",
+    "slot_2": "Slot 2",
+    "slot_3": "Slot 3",
+}
+
+
+def get_saves_directory() -> Path:
+    """Returns a writable saves/ directory (project-local saves/ first, /tmp fallback on read-only hosts)."""
+    project_saves = Path(__file__).resolve().parent.parent / "saves"
+    try:
+        project_saves.mkdir(parents=True, exist_ok=True)
+        probe = project_saves / ".write_probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return project_saves
+    except Exception:
+        fallback_saves = Path(tempfile.gettempdir()) / "caldemere_cafe_saves"
+        fallback_saves.mkdir(parents=True, exist_ok=True)
+        return fallback_saves
+
+
+def _build_save_metadata(game: Dict[str, Any], label: str, reason: str = "") -> Dict[str, Any]:
+    """Builds human-readable metadata summary embedded inside each save file."""
+    now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    slot_label = SLOTS_PER_DAY[min(game.get("slot_idx", 0), len(SLOTS_PER_DAY) - 1)]
+    loc_name = LOCATIONS.get(game.get("location_id", "gilded_finch"), {}).get("name", "Campus")
+
+    # Summarize top 3 gainers for quick preview on save cards
+    highlights: List[str] = []
+    char_map = game.get("characters", {})
+    scored = []
+    for cid, cstate in char_map.items():
+        if cid in CHARACTERS:
+            m = get_character_metrics(cstate)
+            scored.append((m["true_gain_kg"], CHARACTERS[cid]["name"].split()[0], m["true_weight_kg"], m["body_fat_pct"]))
+    scored.sort(reverse=True)
+    for gain_kg, fname, tw, bf in scored[:3]:
+        highlights.append(f"{fname} {tw:.1f}kg ({bf:.1f}% BF)")
+
+    return {
+        "label": label,
+        "saved_at": now_str,
+        "reason": reason,
+        "week": game.get("week", 1),
+        "day": game.get("day", 1),
+        "slot_name": slot_label,
+        "turn_count": game.get("turn_count", 1),
+        "location_name": loc_name,
+        "cast_preview": " · ".join(highlights),
+    }
+
+
+def _atomic_write_json(target_path: Path, payload: Dict[str, Any]) -> None:
+    """Writes JSON atomically via a temporary sibling file so saves never corrupt on abrupt exit."""
+    tmp_path = target_path.with_suffix(target_path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    os.replace(tmp_path, target_path)
+
+
+def trigger_autosave(game: Dict[str, Any], reason: str = "Turn update") -> Optional[Dict[str, Any]]:
+    """
+    Performs an automatic background save to saves/autosave.save.json (rotating prior autosave
+    to saves/autosave_prev.save.json for 1-click Undo) whenever autosave is enabled.
+    """
+    if not st.session_state.get("autosave_enabled", True):
+        return None
+    try:
+        saves_dir = get_saves_directory()
+        auto_path = saves_dir / AUTOSAVE_FILENAME
+        prev_path = saves_dir / AUTOSAVE_PREV_FILENAME
+
+        if auto_path.is_file():
+            shutil.copy2(auto_path, prev_path)
+
+        meta = _build_save_metadata(game, label="Auto-Save", reason=reason)
+        game["save_meta"] = meta
+        _atomic_write_json(auto_path, game)
+        st.session_state["last_autosave_info"] = f"{meta['saved_at']} ({reason})"
+        return meta
+    except Exception as exc:
+        st.session_state["last_autosave_info"] = f"Auto-save warning: {exc}"
+        return None
+
+
+def save_to_slot(game: Dict[str, Any], slot_key: str, custom_label: str = "") -> Dict[str, Any]:
+    """Saves current game state to a named manual slot (slot_1, slot_2, slot_3, or custom name)."""
+    saves_dir = get_saves_directory()
+    clean_key = re.sub(r"[^a-zA-Z0-9_-]+", "_", slot_key.strip().lower()).strip("_") or "quicksave"
+    if not clean_key.endswith(".save.json"):
+        filename = f"{clean_key}.save.json"
+    else:
+        filename = clean_key
+
+    display_label = (
+        custom_label.strip()
+        or STANDARD_SLOTS.get(clean_key)
+        or clean_key.replace("_", " ").title()
+    )
+    meta = _build_save_metadata(game, label=display_label, reason="Manual Save")
+    payload = dict(game)
+    payload["save_meta"] = meta
+    _atomic_write_json(saves_dir / filename, payload)
+    return meta
+
+
+def list_saved_games() -> List[Dict[str, Any]]:
+    """Lists all available save files on disk (Auto-Save, Previous Auto-Save, and Manual Slots) newest first."""
+    saves_dir = get_saves_directory()
+    entries: List[Dict[str, Any]] = []
+    for fpath in saves_dir.glob("*.save.json"):
+        try:
+            raw = json.loads(fpath.read_text(encoding="utf-8"))
+            meta = raw.get("save_meta") or _build_save_metadata(raw, label=fpath.stem)
+            is_auto = fpath.name == AUTOSAVE_FILENAME
+            is_prev = fpath.name == AUTOSAVE_PREV_FILENAME
+            sort_priority = 0 if is_auto else (1 if is_prev else 2)
+            label = (
+                "⚡ Latest Auto-Save"
+                if is_auto
+                else ("⏪ Previous Turn Auto-Save (Undo)" if is_prev else meta.get("label", fpath.stem))
+            )
+            entries.append(
+                {
+                    "filename": fpath.name,
+                    "slot_key": fpath.name.replace(".save.json", ""),
+                    "label": label,
+                    "is_autosave": is_auto,
+                    "is_prev_autosave": is_prev,
+                    "saved_at": meta.get("saved_at", ""),
+                    "reason": meta.get("reason", ""),
+                    "week": meta.get("week", raw.get("week", 1)),
+                    "day": meta.get("day", raw.get("day", 1)),
+                    "slot_name": meta.get("slot_name", ""),
+                    "turn_count": meta.get("turn_count", raw.get("turn_count", 1)),
+                    "location_name": meta.get("location_name", ""),
+                    "cast_preview": meta.get("cast_preview", ""),
+                    "mtime": fpath.stat().st_mtime,
+                    "priority": sort_priority,
+                }
+            )
+        except Exception:
+            continue
+
+    entries.sort(key=lambda e: (e["priority"], -e["mtime"]))
+    return entries
+
+
+def load_saved_file(filename: str) -> Dict[str, Any]:
+    """Loads and validates a saved game from saves/<filename>."""
+    saves_dir = get_saves_directory()
+    fpath = saves_dir / filename
+    if not fpath.is_file():
+        raise FileNotFoundError(f"Save file not found: {filename}")
+    return import_save_json(fpath.read_text(encoding="utf-8"))
+
+
+def delete_saved_file(filename: str) -> bool:
+    """Deletes a save file from disk."""
+    saves_dir = get_saves_directory()
+    fpath = saves_dir / filename
+    if fpath.is_file():
+        fpath.unlink()
+        return True
+    return False
 
 
 def _recent_story_snippets(story_log: List[Dict[str, Any]]) -> List[str]:
@@ -42,7 +221,7 @@ def create_new_game(
     seed: int = 2026,
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Creates a clean initial RPG game state with Leo as protagonist."""
+    """Creates a clean initial RPG game state with Leo as protagonist and writes an initial autosave."""
     player_name = "Leo"
     rng = random.Random(seed)
     char_states = {cid: init_character_state(cid) for cid in CHARACTERS}
@@ -87,7 +266,7 @@ def create_new_game(
         else:
             llm_error = err
 
-    return {
+    game = {
         "player_name": "Leo",
         "seed": seed,
         "turn_count": 1,
@@ -116,12 +295,31 @@ def create_new_game(
             }
         ],
     }
+    trigger_autosave(game, reason="New semester started")
+    return game
 
 
 def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Initializes st.session_state['rpg_state'] if absent and upgrades older save schemas seamlessly."""
+    """
+    Initializes st.session_state['rpg_state']:
+    - Automatically resumes from saves/autosave.save.json on fresh browser session/refresh if present!
+    - Otherwise starts a clean new game.
+    """
     if "rpg_state" not in st.session_state:
-        st.session_state["rpg_state"] = create_new_game(llm_config=llm_config)
+        auto_file = get_saves_directory() / AUTOSAVE_FILENAME
+        if st.session_state.get("autoload_autosave", True) and auto_file.is_file():
+            try:
+                loaded = load_saved_file(AUTOSAVE_FILENAME)
+                st.session_state["rpg_state"] = loaded
+                meta = loaded.get("save_meta", {})
+                st.session_state["last_autosave_info"] = (
+                    f"Auto-resumed ({meta.get('saved_at', 'latest checkpoint')})"
+                )
+            except Exception:
+                st.session_state["rpg_state"] = create_new_game(llm_config=llm_config)
+        else:
+            st.session_state["rpg_state"] = create_new_game(llm_config=llm_config)
+
     game = st.session_state["rpg_state"]
     game["player_name"] = "Leo"
 
@@ -143,12 +341,7 @@ def advance_to_next_slot(
     preferred_girl: str = "auto",
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """
-    Advances time by one slot:
-    - Digests ~60% of physical stomach bloat between daytime slots.
-    - On night -> morning transition, runs daily tissue synthesis & clears 100% of stomach food bloat overnight,
-      so Morning scenes cleanly reveal TRUE permanent weight gain vs. temporary afternoon bloat!
-    """
+    """Advances time by one slot, updates bloat/metabolism, opens next scene, and auto-saves."""
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
 
     for cstate in game["characters"].values():
@@ -242,6 +435,7 @@ def advance_to_next_slot(
             "spotlights": scene["spotlights"],
         }
     )
+    trigger_autosave(game, reason=f"Advanced to W{game['week']}D{game['day']} ({SLOTS_PER_DAY[game['slot_idx']]})")
 
 
 def execute_multiweek_timeskip(
@@ -254,7 +448,7 @@ def execute_multiweek_timeskip(
     thanksgiving_kcal_scale: float = 1.0,
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Runs a multi-week to 1-month+ physiological time skip separating permanent tissue gain from residual bloat."""
+    """Runs a multi-week to 1-month+ physiological time skip and auto-saves immediately."""
     rng = random.Random(game["seed"] + game["turn_count"] * 4253 + days_to_skip)
 
     report = simulate_timeskip(
@@ -341,12 +535,15 @@ def execute_multiweek_timeskip(
             "spotlights": scene["spotlights"],
         }
     )
+    trigger_autosave(game, reason=f"+{days_to_skip}-day time skip")
     return report
 
 
 def export_save_json(game: Dict[str, Any]) -> str:
     """Serializes game state to portable JSON."""
-    return json.dumps(game, indent=2)
+    payload = dict(game)
+    payload["save_meta"] = _build_save_metadata(game, label="Exported Save", reason="JSON Download")
+    return json.dumps(payload, indent=2)
 
 
 def import_save_json(raw_json: str) -> Dict[str, Any]:
