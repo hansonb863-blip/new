@@ -103,8 +103,8 @@ with st.sidebar:
         effort_choice = st.select_slider(
             "Adaptive Thinking Effort",
             options=VALID_EFFORT_LEVELS,
-            value="medium",
-            help="Claude Sonnet 5.6 runs always-on adaptive thinking; 'medium' is the official default.",
+            value="low",
+            help="Claude Sonnet 5.6 runs always-on adaptive thinking; 'low' gives fast responses and reserves maximum tokens for visible slice-of-life prose.",
         )
         model_override = st.text_input(
             "Model ID Override (optional)",

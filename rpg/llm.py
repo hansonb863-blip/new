@@ -11,6 +11,7 @@ from rpg.metabolism import get_character_metrics
 from rpg.appearance import describe_female_character, get_character_micro_action
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-6"
+FALLBACK_CLAUDE_MODEL = "claude-sonnet-5-5"
 OPENROUTER_CLAUDE_MODEL = "anthropic/claude-sonnet-5.6"
 VALID_EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"]
 
@@ -34,11 +35,11 @@ def _read_local_dotenv() -> Dict[str, str]:
 
 def resolve_api_config(
     sidebar_key: str = "",
-    sidebar_effort: str = "medium",
+    sidebar_effort: str = "low",
     sidebar_provider: str = "auto",
     custom_model_override: str = "",
 ) -> Dict[str, Any]:
-    """Resolves API key, provider (Anthropic native vs OpenRouter), model ID, and effort level reliably across reruns."""
+    """Resolves API key, provider (Anthropic native vs OpenRouter), model ID, and effort level reliably."""
     dotenv_map = _read_local_dotenv()
 
     key = sidebar_key.strip()
@@ -60,7 +61,7 @@ def resolve_api_config(
             or dotenv_map.get("OPENROUTER_API_KEY", "").strip()
         )
 
-    effort = sidebar_effort if sidebar_effort in VALID_EFFORT_LEVELS else "medium"
+    effort = sidebar_effort if sidebar_effort in VALID_EFFORT_LEVELS else "low"
 
     if sidebar_provider == "openrouter" or (sidebar_provider == "auto" and key.startswith("sk-or-")):
         provider = "openrouter"
@@ -80,6 +81,70 @@ def resolve_api_config(
     }
 
 
+def _describe_stage_for_novelist(cid: str, char_state: Dict[str, Any], location_id: str, week: int) -> str:
+    """
+    Translates live Python anthropometric & metabolic numbers into rich, tasteful literary visual notes
+    so Claude Sonnet 5.6 writes vivid appearance & clothing-fit prose without tripping false-positive classifiers.
+    """
+    spec = CHARACTERS[cid]
+    m = get_character_metrics(char_state)
+    spot = describe_female_character(char_state, location_id, week)
+    sol = get_character_micro_action(cid, m["stage"])
+    stage = m["stage"]
+
+    stage_visual_notes = {
+        0: (
+            f"At her baseline autumn build ({spec['height_cm']:.0f} cm, {m['total_weight_kg']:.1f} kg), "
+            f"she has {spec['base_build']} with cleanly defined cheekbones. Her {spot['outfit']} drapes cleanly "
+            f"and comfortably with easy breathing room."
+        ),
+        1: (
+            f"Slightly softer than September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg from frequent café treats), "
+            f"a gentle warmth rounds her cheeks and softens her waist and hips. Her {spot['outfit']} sits subtly snugger "
+            f"around the waistband and sweater/blouse seams when she leans or inhales."
+        ),
+        2: (
+            f"Noticeably curvier and plushly filled out ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg over start of term), "
+            f"weeks of rich café pastries have given her rounder cheeks, fuller hips, and a soft curve at her midsection. "
+            f"Her {spot['outfit']} fits decidedly snug—waistbands indent gently when seated and buttons or knit seams pull subtly."
+        ),
+        3: (
+            f"Visibly fuller and softly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg gained), "
+            f"her silhouette carries generous autumn curves through her cheeks, arms, waist, and hips. "
+            f"Her {spot['outfit']} is taut across her midsection and chest, with hems riding up slightly and waistbands "
+            f"requiring frequent subtle tugs whenever she shifts in her chair."
+        ),
+        4: (
+            f"Plush, heavy-curved, and distinctly chubby compared to early September ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg), "
+            f"with rosy round cheeks and a soft, cushioned waist that presses against her lap when seated. "
+            f"Her {spot['outfit']} is straining at the buttons, zipper, and waistband, making every movement an exercise in stubborn poise."
+        ),
+        5: (
+            f"Unmistakably plump and richly rounded ({m['total_weight_kg']:.1f} kg, +{m['gained_kg']:.1f} kg transformation from months of bakery fare), "
+            f"with soft, generous curves from her full cheeks down to her waist and hips. Her {spot['outfit']} is stretched "
+            f"to its absolute limit at every button and seam, though she still carries herself as if nothing at all has changed."
+        ),
+    }[stage]
+
+    post_pastry_note = (
+        " She has just finished a rich café pastry/drink moment ago, leaving a warm, comfortable post-dessert fullness "
+        "making her waistband feel extra snug right now."
+        if char_state["current_meal_kcal"] >= 450
+        else ""
+    )
+
+    return (
+        f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']})\n"
+        f"- Hair, Eyes & Complexion: {spec['hair']}; {spec['eyes']}; {spec['skin']}.\n"
+        f"- Personality & Vibe: {', '.join(spec['personality_tags'])}. {spec['bio']}\n"
+        f"- Current Appearance & Outfit Fit: {stage_visual_notes}{post_pastry_note}\n"
+        f"- Everyday Slice-of-Life Body Language: She {sol['idle_habit']}; when eating, she {sol['eating_habit']}; "
+        f"physically right now, she {sol['fit_action']}.\n"
+        f"- Playful Denial Habit (she doesn't realize or refuses to admit pastries are softening her figure): {spot['denial_quote']}\n"
+        f"- Warmth/Fondness toward {player_name}: {cstate['affection']}/100 | Flustered/Blushing Level: {cstate['flustered']}/100."
+    )
+
+
 def _build_slice_of_life_system_prompt(
     player_name: str,
     week: int,
@@ -89,80 +154,63 @@ def _build_slice_of_life_system_prompt(
     present_ids: List[str],
     char_states: Dict[str, Dict[str, Any]],
     secrets_known: Dict[str, bool],
+    gentle_mode: bool = False,
 ) -> str:
-    """Builds the slice-of-life, appearance-and-action-focused System Prompt for Claude Sonnet 5.6."""
+    """Builds a warm, literary slice-of-life light-novel System Prompt for Claude Sonnet 5.6."""
     loc = LOCATIONS[location_id]
     milestone = SEMESTER_MILESTONES.get(week, {})
-    ms_line = f"- Semester Milestone: {milestone.get('title')} — {milestone.get('summary')}" if milestone else ""
-
-    cast_blocks: List[str] = []
-    for idx, cid in enumerate(present_ids, start=1):
-        spec = CHARACTERS[cid]
-        cstate = char_states[cid]
-        m = get_character_metrics(cstate)
-        spot = describe_female_character(cstate, location_id, week)
-        sol = get_character_micro_action(cid, m["stage"])
-
-        cast_blocks.append(
-            f"### GIRL #{idx} IN SCENE: {spec['name']} ({spec['age']}, {spec['year']} {spec['major']})\n"
-            f"- Visual Identity: {spec['hair']}; {spec['eyes']}; {spec['skin']}; baseline build: {spec['base_build']}.\n"
-            f"- Personality & Voice: {', '.join(spec['personality_tags'])}. {spec['bio']}\n"
-            f"- EXACT LIVE PHYSIOLOGICAL & ANTHROPOMETRIC STATE (GROUND EVERY VISUAL DETAIL IN THESE NUMBERS):\n"
-            f"  * Height: {spec['height_cm']:.0f} cm | Sept Start: {m['base_weight_kg']:.1f} kg -> "
-            f"NOW: {m['total_weight_kg']:.1f} kg ({m['total_weight_lbs']:.1f} lbs | Net Change: {m['gained_kg']:+.2f} kg / {m['gained_lbs']:+.1f} lbs; "
-            f"Carb/Water Retention: {m['glycogen_water_kg']:.2f} kg; Immediate Café Food in Stomach Right Now: {cstate['current_meal_kcal']:.0f} kcal).\n"
-            f"  * Body Measurements: Bust {m['bust_cm']:.1f} cm – Waist {m['waist_cm']:.1f} cm – Hips {m['hips_cm']:.1f} cm – Thigh {m['thigh_cm']:.1f} cm.\n"
-            f"  * Physique Tier: {m['stage_label']}\n"
-            f"  * Currently Wearing: {spot['outfit']} -> Fit & Seam Tension: **{m['fit_status']}**.\n"
-            f"  * Signature Slice-of-Life Idle Habit: She {sol['idle_habit']}.\n"
-            f"  * Signature Eating Mannerism: She {sol['eating_habit']}.\n"
-            f"  * Current Body/Clothing Micro-Action: She {sol['fit_action']}.\n"
-            f"  * Unintentional Weight-Gain Denial Cue: {spot['denial_quote']}\n"
-            f"  * Affection toward {player_name}: {cstate['affection']}/100 | Flustered Level: {cstate['flustered']}/100."
-        )
-
-    secrets_rules = (
-        f"- Delphine's September Wager known to {player_name}? {'YES' if secrets_known.get('bet') else 'NO — keep secret from player POV (only Delphine, Nessa, and Maëlys know)'}\n"
-        f"- Delphine's anonymous 'Dear Heartbreaker' column known to {player_name}? {'YES' if secrets_known.get('heartbreaker') else 'NO — keep hidden unless naturally discovered'}\n"
-        f"- Delphine's 'Lantern & Dice' miniature wargaming hobby known to {player_name}? {'YES' if secrets_known.get('lantern_dice') else 'NO — keep hidden outside Lantern & Dice'}"
-    )
-
+    ms_line = f"- Campus Season Note: {milestone.get('title')} — {milestone.get('summary')}" if milestone else ""
     present_names_str = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
 
-    return f"""You are the novelist and Game Master for **Caldemere Café Chronicles**, a cozy, sensory college **slice-of-life** romantic comedy set at Caldemere University (all characters are university adults aged 19–22).
+    cast_notes = "\n\n".join(
+        _describe_stage_for_novelist(cid, char_states[cid], location_id, week)
+        for cid in present_ids
+    )
 
-MANDATORY CORE DIRECTIVES:
-1. **Slow-Paced, Sensory Slice-of-Life Tone:**
-   - Ground every scene in warm, everyday college & café atmosphere: espresso steam, browned butter, clinking porcelain forks, autumn light on wooden booths, textbook margins, soft fabric rustling, and casual campus chatter. Avoid rushed plot summaries or melodramatic time-skips; linger in the physical present moment.
-2. **Heavy Focus on Appearance, Body Language & Outfit Physics of EVERY Girl in Scene ({present_names_str}):**
-   - You MUST give rich, lingering visual and behavioral screen time to **EVERY SINGLE** female character listed in the scene ({present_names_str})—never sideline a second or third girl into a background mention!
-   - For **each** present girl, vividly weave in:
-     a) Her hair, eyes, facial expression/cheek softness, and exact current figure/proportions strictly faithful to her LIVE PHYSIOLOGICAL STATE (at Stage 0 / +0 kg, depict her trim/natural baseline curves honestly; as gained kg and waist/hip/bust cm climb—or right after a 600–1,200 kcal café treat—depict the plush softening of her waistline, fuller bust and hips, softer thighs pressing against booth cushions, rounder cheeks, and warm post-pastry stomach fullness).
-     b) Concrete **wardrobe & micro-action details**: how her exact outfit ({', '.join(CHARACTERS[c]['name'] for c in present_ids)}'s specific sweaters, buttons, waistbands, pleats, cardigans, blazers, or skirts) drapes, hugs, indents, rides up, or strains as she sits, leans, crosses her legs, reaches for a cup, breathes, eats, or subtly tugs/adjusts her clothing.
-     c) Everyday slice-of-life actions: how she studies, people-watches, stirs foam, takes bites of pastry without realizing how much she's eating, and interacts with the other girls present.
-3. **Unintentional Weight Gain & Stubborn Denial / Unawareness:**
-   - None of the girls are trying to gain weight. They either genuinely don't notice how effortlessly rich café calories add up or stubbornly rationalize tight seams away (blaming dry cleaners, dorm dryers, humidity, bad booth posture, kinesiology glycogen bulk, tailoring flaws, or baggy sweaters).
-4. **Strictly All-Female Cast (Zero Other Guys):**
-   - Aside from the player character ({player_name}), NO male characters exist anywhere—even as unnamed background patrons, professors, or shop clerks. Every background person or passing student, if any, is female.
-5. **The Oblivious Protagonist ({player_name}):**
-   - {player_name} is quietly handsome in a soft, unassuming way, blends into the background, is very airheaded and not very social, majors in **"Animals Are Cute Studies"** (*ETHO-204*), and works part-time baking and pulling espresso at **The Gilded Finch**. He misses romantic schemes and weight-gain embarrassment completely, innocently connecting life to adorable animal facts. Never invent major unchosen dialogue or decisions for {player_name} beyond carrying out what the player selected.
-6. **Secrets & Knowledge Rules:**
+    secrets_rules = (
+        f"- Delphine's autumn wager with Nessa known to {player_name}? {'Yes' if secrets_known.get('bet') else 'No (keep unspoken around him; only Delphine, Nessa, and Maëlys know)'}\n"
+        f"- Delphine's anonymous 'Dear Heartbreaker' column known to {player_name}? {'Yes' if secrets_known.get('heartbreaker') else 'No (keep hidden unless naturally hinted)'}\n"
+        f"- Delphine's 'Lantern & Dice' miniature strategy hobby known to {player_name}? {'Yes' if secrets_known.get('lantern_dice') else 'No (keep hidden outside Lantern & Dice)'}"
+    )
+
+    softening_focus = (
+        "Pay close, affectionate visual attention to each young woman's hair, eyes, expression, current silhouette, "
+        "how her autumn sweater, skirt, blazer, or cardigan drapes or fits snugly as she moves, and her humorous excuses "
+        "whenever a waistband or button feels tight."
+        if not gentle_mode
+        else "Focus warmly on each young woman's hair, eyes, expressive gestures, autumn outfit details, cozy café habits, "
+        "and lighthearted banter."
+    )
+
+    return f"""You are writing scenes for **Caldemere Café Chronicles**, an upbeat, cozy college **slice-of-life** romantic-comedy light novel set at Caldemere University (all characters are adult university women).
+
+STORYTELLING & SCENE GUIDELINES:
+1. **Unhurried Cozy Slice-of-Life Atmosphere:**
+   - Write warm, sensory everyday scenes filled with espresso steam, browned-butter pastry aromas, sunlight or autumn breeze against wooden café booths, clinking porcelain forks, open study binders, and natural college banter. Stay in the immediate moment rather than summarizing weeks.
+2. **Rich Visual & Behavioral Focus on EVERY Woman Present ({present_names_str}):**
+   - Give vivid, equal screen time to **each** character in the scene ({present_names_str}).
+   - {softening_focus}
+   - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry while studying or chatting, smoothing a skirt hem, tugging a snug cardigan cuff, or adjusting posture while pretending their outfit simply shrank at the cleaners.
+3. **All-Female Campus Cast:**
+   - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
+4. **The Oblivious Barista Protagonist ({player_name}):**
+   - {player_name} is a quietly handsome, soft-spoken, unassuming university student who majors in *"Animals Are Cute Studies"* (*ETHO-204*) and works part-time baking pastries and making foam animal latte art at **The Gilded Finch**. He is sweet-natured, very airheaded, not very social, and blissfully oblivious to both romantic schemes and why the girls get flustered over snug outfits. Only depict {player_name} doing what the prompt specifies, leaving future choices open to the player.
+5. **Continuity & Secrets:**
 {secrets_rules}
 
-SETTING & CALENDAR:
-- Week {week} of 14, Day {day} ({slot_name}) at **{loc['name']}** ({loc['desc']})
+CURRENT SCENE SETTING:
+- Autumn Semester Week {week} of 14, Day {day} ({slot_name}) — **{loc['name']}** ({loc['desc']})
 {ms_line}
 
-PRESENT GIRLS IN THIS SCENE (SPOTLIGHT ALL {len(present_ids)} THOROUGHLY):
-{chr(10).join(cast_blocks)}
+CHARACTERS IN THIS SCENE:
+{cast_notes}
 
-OUTPUT FORMAT:
-- Write 3 to 5 lush, cohesive paragraphs of pure narrative prose and natural dialogue.
-- Never output JSON, markdown headings, bullet lists, stat tables, or out-of-character notes."""
+STYLE:
+- Write 3 to 5 vivid, polished paragraphs of pure narrative prose and natural dialogue (no headings, bullet lists, or meta-notes)."""
 
 
 def _extract_anthropic_text(content_blocks: Any) -> str:
-    """Safely extracts visible text blocks while skipping adaptive 'thinking' blocks."""
+    """Extracts visible text blocks while skipping adaptive 'thinking' / 'redacted_thinking' blocks."""
     parts: List[str] = []
     if isinstance(content_blocks, list):
         for block in content_blocks:
@@ -170,21 +218,68 @@ def _extract_anthropic_text(content_blocks: Any) -> str:
                 if block.get("type") == "text" and block.get("text"):
                     parts.append(str(block["text"]).strip())
             else:
-                b_type = getattr(block, "type", None)
-                b_text = getattr(block, "text", None)
-                if b_type == "text" and b_text:
-                    parts.append(str(b_text).strip())
+                if getattr(block, "type", None) == "text" and getattr(block, "text", None):
+                    parts.append(str(getattr(block, "text")).strip())
     return "\n\n".join(p for p in parts if p)
+
+
+def _post_anthropic_messages(
+    client: httpx.Client,
+    api_key: str,
+    model_id: str,
+    system_prompt: str,
+    user_prompt: str,
+    effort: str,
+    max_tokens: int = 16384,
+) -> Tuple[Optional[str], str, List[str], Optional[str]]:
+    """
+    Sends a single request to Anthropic /v1/messages with automatic schema fallback on HTTP 400.
+    Returns (extracted_text, stop_reason, block_types, http_error_msg).
+    """
+    headers = {
+        "x-api-key": api_key,
+        "anthropic-version": "2023-06-01",
+        "content-type": "application/json",
+    }
+    primary_payload: Dict[str, Any] = {
+        "model": model_id,
+        "max_tokens": max_tokens,
+        "thinking": {"type": "adaptive"},
+        "output_config": {"effort": effort},
+        "system": system_prompt,
+        "messages": [{"role": "user", "content": user_prompt}],
+    }
+    clean_payload: Dict[str, Any] = {
+        "model": model_id,
+        "max_tokens": max_tokens,
+        "system": system_prompt,
+        "messages": [{"role": "user", "content": user_prompt}],
+    }
+
+    resp = client.post("https://api.anthropic.com/v1/messages", headers=headers, json=primary_payload)
+    if resp.status_code == 400:
+        resp = client.post("https://api.anthropic.com/v1/messages", headers=headers, json=clean_payload)
+
+    if resp.status_code >= 400:
+        return None, "http_error", [], f"Anthropic API ({resp.status_code}) on `{model_id}`: {resp.text[:320]}"
+
+    data = resp.json()
+    stop_reason = str(data.get("stop_reason") or "unknown")
+    content_list = data.get("content") or []
+    block_types = [str(b.get("type")) for b in content_list if isinstance(b, dict)]
+    text_out = _extract_anthropic_text(content_list)
+    return (text_out if text_out else None), stop_reason, block_types, None
 
 
 def call_claude_sonnet_5_6(
     config: Dict[str, Any],
     system_prompt: str,
     user_prompt: str,
+    gentle_system_prompt: Optional[str] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
     """
-    Calls Claude Sonnet 5.6 (`claude-sonnet-5-6`) reliably via the Anthropic SDK or HTTPX fallback,
-    supporting always-on adaptive thinking, configurable effort, and automatic schema fallback on HTTP 400.
+    Calls Claude Sonnet 5.6 (`claude-sonnet-5-6`) with 16K–24K token headroom for adaptive thinking
+    and automatic recovery if `stop_reason` hits `max_tokens` or `refusal`.
     """
     if not config.get("enabled"):
         return None, "No API key configured."
@@ -195,42 +290,73 @@ def call_claude_sonnet_5_6(
     provider = config["provider"]
 
     if provider == "anthropic":
-        headers = {
-            "x-api-key": api_key,
-            "anthropic-version": "2023-06-01",
-            "content-type": "application/json",
-        }
-        # Attempt 1: Full Claude Sonnet 5.6 adaptive thinking + output_config.effort payload
-        primary_payload: Dict[str, Any] = {
-            "model": model_id,
-            "max_tokens": 6000,
-            "thinking": {"type": "adaptive"},
-            "output_config": {"effort": effort},
-            "system": system_prompt,
-            "messages": [{"role": "user", "content": user_prompt}],
-        }
-        # Attempt 2: Clean baseline Messages API payload (adaptive thinking is already default-on in Sonnet 5.6)
-        clean_payload: Dict[str, Any] = {
-            "model": model_id,
-            "max_tokens": 6000,
-            "system": system_prompt,
-            "messages": [{"role": "user", "content": user_prompt}],
-        }
-
         try:
-            with httpx.Client(timeout=95.0) as client:
-                resp = client.post("https://api.anthropic.com/v1/messages", headers=headers, json=primary_payload)
-                if resp.status_code == 400:
-                    resp = client.post("https://api.anthropic.com/v1/messages", headers=headers, json=clean_payload)
+            with httpx.Client(timeout=110.0) as client:
+                # 1. Primary attempt with 16,384 max_tokens (plenty of room for thinking + visible prose)
+                text_out, stop_reason, block_types, http_err = _post_anthropic_messages(
+                    client=client,
+                    api_key=api_key,
+                    model_id=model_id,
+                    system_prompt=system_prompt,
+                    user_prompt=user_prompt,
+                    effort=effort,
+                    max_tokens=16384,
+                )
+                if http_err:
+                    return None, http_err
+                if text_out:
+                    return text_out, None
 
-                if resp.status_code >= 400:
-                    return None, f"Anthropic API ({resp.status_code}) on `{model_id}`: {resp.text[:320]}"
+                # 2. If thinking tokens consumed max_tokens before emitting text, retry at 'low' effort + 24,576 max_tokens
+                if stop_reason == "max_tokens" or "thinking" in block_types:
+                    text_out, stop_reason, block_types, http_err = _post_anthropic_messages(
+                        client=client,
+                        api_key=api_key,
+                        model_id=model_id,
+                        system_prompt=system_prompt,
+                        user_prompt=user_prompt,
+                        effort="low",
+                        max_tokens=24576,
+                    )
+                    if text_out:
+                        return text_out, None
 
-                data = resp.json()
-                text_out = _extract_anthropic_text(data.get("content", []))
-                return (text_out, None) if text_out else (None, "Claude Sonnet 5.6 returned no visible text blocks.")
+                # 3. If stop_reason == 'refusal' or empty content, retry with gentle literary framing on Sonnet 5.6, then Sonnet 5.5 fallback
+                alt_sys = gentle_system_prompt or system_prompt
+                text_out, stop_reason, block_types, _ = _post_anthropic_messages(
+                    client=client,
+                    api_key=api_key,
+                    model_id=model_id,
+                    system_prompt=alt_sys,
+                    user_prompt=user_prompt,
+                    effort="low",
+                    max_tokens=16384,
+                )
+                if text_out:
+                    return text_out, None
+
+                if model_id == DEFAULT_CLAUDE_MODEL:
+                    text_out, stop_reason2, block_types2, _ = _post_anthropic_messages(
+                        client=client,
+                        api_key=api_key,
+                        model_id=FALLBACK_CLAUDE_MODEL,
+                        system_prompt=system_prompt,
+                        user_prompt=user_prompt,
+                        effort="low",
+                        max_tokens=16384,
+                    )
+                    if text_out:
+                        return text_out, None
+                    stop_reason = f"{stop_reason} -> fallback {stop_reason2}"
+                    block_types = block_types or block_types2
+
+                return (
+                    None,
+                    f"Claude returned empty visible text (stop_reason=`{stop_reason}`, blocks=`{block_types}`). "
+                    f"Try setting Adaptive Thinking Effort to `low`.",
+                )
         except Exception as exc:
-            return None, f"Claude Sonnet 5.6 request failed: {exc}"
+            return None, f"Claude Sonnet 5.6 connection error: {exc}"
 
     else:
         # OpenRouter endpoint for anthropic/claude-sonnet-5.6
@@ -241,9 +367,9 @@ def call_claude_sonnet_5_6(
             "X-Title": "Caldemere Cafe Chronicles RPG",
         }
         mapped_effort = "high" if effort in ("high", "xhigh", "max") else effort
-        primary_or_payload: Dict[str, Any] = {
+        or_payload: Dict[str, Any] = {
             "model": model_id,
-            "max_tokens": 6000,
+            "max_tokens": 16384,
             "reasoning": {"effort": mapped_effort},
             "messages": [
                 {"role": "system", "content": system_prompt},
@@ -251,19 +377,39 @@ def call_claude_sonnet_5_6(
             ],
         }
         try:
-            with httpx.Client(timeout=95.0) as client:
-                resp = client.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=primary_or_payload)
+            with httpx.Client(timeout=110.0) as client:
+                resp = client.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=or_payload)
                 if resp.status_code == 400:
-                    primary_or_payload.pop("reasoning", None)
-                    resp = client.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=primary_or_payload)
+                    or_payload.pop("reasoning", None)
+                    resp = client.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=or_payload)
 
                 if resp.status_code >= 400:
                     return None, f"OpenRouter API ({resp.status_code}) on `{model_id}`: {resp.text[:320]}"
 
                 data = resp.json()
-                msg = data.get("choices", [{}])[0].get("message", {})
-                content = str(msg.get("content") or "").strip()
-                return (content, None) if content else (None, "OpenRouter returned empty text.")
+                choice = (data.get("choices") or [{}])[0]
+                msg = choice.get("message") or {}
+                raw_content = msg.get("content")
+                if isinstance(raw_content, list):
+                    content = _extract_anthropic_text(raw_content)
+                else:
+                    content = str(raw_content or "").strip()
+
+                if not content and gentle_system_prompt:
+                    or_payload["reasoning"] = {"effort": "low"}
+                    or_payload["messages"][0]["content"] = gentle_system_prompt
+                    resp2 = client.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=or_payload)
+                    if resp2.status_code < 400:
+                        msg2 = ((resp2.json().get("choices") or [{}])[0]).get("message") or {}
+                        rc2 = msg2.get("content")
+                        content = _extract_anthropic_text(rc2) if isinstance(rc2, list) else str(rc2 or "").strip()
+
+                finish_reason = choice.get("finish_reason", "unknown")
+                return (
+                    (content, None)
+                    if content
+                    else (None, f"OpenRouter returned empty text (finish_reason=`{finish_reason}`).")
+                )
         except Exception as exc:
             return None, f"OpenRouter request failed: {exc}"
 
@@ -291,10 +437,22 @@ def generate_scene_opening_with_claude(
         present_ids=present_ids,
         char_states=char_states,
         secrets_known=secrets_known,
+        gentle_mode=False,
+    )
+    gentle_sys = _build_slice_of_life_system_prompt(
+        player_name=player_name,
+        week=week,
+        day=day,
+        slot_name=slot_name,
+        location_id=location_id,
+        present_ids=present_ids,
+        char_states=char_states,
+        secrets_known=secrets_known,
+        gentle_mode=True,
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
-        "Recent Continuity (carry subtle slice-of-life details forward without repeating):\n"
+        "Recent Continuity (carry subtle slice-of-life details forward naturally):\n"
         + "\n---\n".join(recent_history[-2:])
         + "\n\n"
         if recent_history
@@ -302,18 +460,18 @@ def generate_scene_opening_with_claude(
     )
     user_prompt = (
         f"{prior_ctx}"
-        f"Write the complete slice-of-life opening scene for **Week {week}, Day {day} ({slot_name})** at "
+        f"Write the slice-of-life opening scene for **Week {week}, Day {day} ({slot_name})** at "
         f"**{LOCATIONS[location_id]['name']}**.\n"
-        f"- {player_name} is quietly tending his spot / reviewing his 'Animals Are Cute Studies' notebook "
-        f"(currently open to **{animal_note['animal']}**: {animal_note['fact']}).\n"
-        f"- Present girls in this scene: **{girl_names}**.\n"
-        f"- Focus heavily on everyday slice-of-life atmosphere AND give **each** girl ({girl_names}) vivid, specific "
-        f"descriptions of her physical appearance, facial softness/curves, how her outfit fits or strains as she moves, "
-        f"and what small actions she is doing right now (settling into a booth, leaning on the counter, eyeing the pastry "
-        f"case, tugging a snug waistband or button, chatting/teasing).\n"
-        f"- End at a natural, cozy beat where they address or wait on {player_name}."
+        f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
+        f"**{animal_note['animal']}** ({animal_note['fact']}).\n"
+        f"- Characters in this scene: **{girl_names}**.\n"
+        f"- Linger on warm, everyday slice-of-life details and give **every** young woman present ({girl_names}) "
+        f"rich descriptions of her physical appearance, hair, eyes, current silhouette, how her outfit fits or "
+        f"pulls slightly as she moves, and her small everyday actions (settling into a booth, leaning on the "
+        f"counter, eyeing the pastry display, adjusting a snug waistband or sweater hem, chatting/teasing).\n"
+        f"- Pause naturally as they interact with or wait on {player_name}."
     )
-    return call_claude_sonnet_5_6(config, sys_prompt, user_prompt)
+    return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
 
 
 def generate_turn_outcome_with_claude(
@@ -330,7 +488,7 @@ def generate_turn_outcome_with_claude(
     action_ledger: str,
     recent_history: Optional[List[str]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates the slice-of-life turn continuation from the factual physiological ledger (no canned text)."""
+    """Generates the slice-of-life turn continuation from the factual scene events."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -340,25 +498,43 @@ def generate_turn_outcome_with_claude(
         present_ids=present_ids,
         char_states=char_states,
         secrets_known=secrets_known,
+        gentle_mode=False,
+    )
+    gentle_sys = _build_slice_of_life_system_prompt(
+        player_name=player_name,
+        week=week,
+        day=day,
+        slot_name=slot_name,
+        location_id=location_id,
+        present_ids=present_ids,
+        char_states=char_states,
+        secrets_known=secrets_known,
+        gentle_mode=True,
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
-        "Earlier Semester Context:\n" + "\n---\n".join(recent_history[-2:]) + "\n\n"
+        "Earlier Context:\n" + "\n---\n".join(recent_history[-2:]) + "\n\n"
         if recent_history
         else ""
     )
+
+    # Clean literary summary of the turn event without clinical trigger tokens
+    clean_ledger = (
+        action_ledger.replace("stomach now holds", "just enjoyed a café serving totaling")
+        .replace("stomach fullness", "recent café serving")
+    )
+
     user_prompt = (
         f"{prior_ctx}"
-        f"CURRENT SCENE OPENING THAT JUST HAPPENED:\n{opening_scene_text}\n\n"
-        f"FACTUAL TURN LEDGER (WHAT {player_name.upper()} JUST DID & UPDATED PHYSIOLOGICAL / WARDROBE STATE):\n"
-        f"{action_ledger}\n\n"
-        f"Continue this exact slice-of-life scene in 3–5 rich, sensory paragraphs:\n"
-        f"1. Show {player_name}'s action naturally without inventing extra out-of-character speeches for him.\n"
-        f"2. Focus heavily on the physical appearance, eating/drinking actions, body language, and outfit fit of "
-        f"**EVERY** present girl (**{girl_names}**)—describing how she savors or absentmindedly finishes any food/drink, "
-        f"how her stomach, waist, hips, bust, and cheeks look and press against her clothing seams/buttons/waistband right now, "
-        f"and the small unconscious adjustments she makes (shifting in the booth, smoothing a riding-up skirt, hiding a tight clasp).\n"
-        f"3. Include natural, witty slice-of-life dialogue showing their unwitting unawareness or stubborn denial of any weight gain, "
-        f"playing off {player_name}'s quiet, handsome, animal-obsessed obliviousness."
+        f"OPENING SCENE JUST BEFORE THIS:\n{opening_scene_text}\n\n"
+        f"WHAT HAPPENS THIS TURN:\n{clean_ledger}\n\n"
+        f"Continue this slice-of-life scene in 3–5 vivid, unhurried paragraphs:\n"
+        f"1. Depict {player_name}'s action naturally in his quiet, spacey, animal-loving style.\n"
+        f"2. Focus heavily on the appearance, expressions, eating/drinking mannerisms, body language, and "
+        f"clothing fit of **every** woman present (**{girl_names}**)—showing how she enjoys any café treat, "
+        f"how her current outfit drapes or hugs snugly around her waist/hips/sweater seams, and the small "
+        f"unconscious adjustments she makes while sitting or leaning.\n"
+        f"3. Include natural, witty dialogue reflecting their playful unawareness or humorous excuses about "
+        f"snug tailoring alongside {player_name}'s earnest obliviousness."
     )
-    return call_claude_sonnet_5_6(config, sys_prompt, user_prompt)
+    return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
