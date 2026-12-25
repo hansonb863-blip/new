@@ -157,6 +157,7 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
         "tissue_gain_kg": 0.0,              # fat_gain_kg + lean_gain_kg (TRUE permanent gain)
         "stomach_food_kg": 0.0,             # Physical food/liquid bolus in stomach (fades/digests per girl's hourly rate)
         "stomach_fat_g": 0.0,               # Undigested dietary fat in stomach (modulates live CCK gastric-emptying speed)
+        "gastric_stretch_kg": 0.0,          # Habitual stomach capacity accommodation (+kg above base_stomach_capacity_kg)
         "glycogen_water_kg": 0.0,           # Transient carb/sodium water retention (drains per girl's hourly water rate)
         "current_meal_kcal": 0.0,           # Undigested calories currently sitting in stomach
         "unabsorbed_surplus_kcal": 0.0,     # Net surplus kcal in gut waiting to convert to tissue as bloat digests
@@ -194,6 +195,12 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
     char_state["tissue_gain_kg"] = float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0))
     char_state.setdefault("stomach_food_kg", 0.0)
     char_state.setdefault("stomach_fat_g", 0.0)
+    if "gastric_stretch_kg" not in char_state:
+        # Backfill realistic stomach stretching on existing saves from prior pastries & gained weight
+        pastries = int(char_state.get("pastries_eaten", 0))
+        s_rate = float(spec.get("gastric_stretch_rate", 0.016))
+        max_s = float(spec.get("max_gastric_stretch_kg", 0.55))
+        char_state["gastric_stretch_kg"] = round(min(max_s, pastries * s_rate * 0.45), 3)
     char_state.setdefault("glycogen_water_kg", 0.0)
     char_state.setdefault("current_meal_kcal", 0.0)
     char_state.setdefault("unabsorbed_surplus_kcal", 0.0)
@@ -226,23 +233,40 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
         ]
 
 
+def get_gastric_capacity_kg(char_state: Dict[str, Any]) -> float:
+    """Returns comfortable stomach capacity (kg), expanding individually as regular pastries stretch gastric compliance."""
+    _upgrade_legacy_char_state(char_state)
+    spec = CHARACTERS[char_state["id"]]
+    base_cap = float(spec.get("base_stomach_capacity_kg", 0.82))
+    max_stretch = float(spec.get("max_gastric_stretch_kg", 0.55))
+    stretch = min(max_stretch, max(0.0, float(char_state.get("gastric_stretch_kg", 0.0))))
+    return round(base_cap + stretch, 2)
+
+
 def get_effective_hourly_digestion_rates(char_state: Dict[str, Any]) -> Tuple[float, float]:
     """
-    Returns (hourly_stomach_rate, hourly_water_rate) tailored to THIS girl's individual physiology
-    (from Saskia's 12.5%/hr sleepy stargazer digestion up to Ione's 25.0%/hr athletic digestion),
-    modulated dynamically by undigested butterfat/ganache in her stomach (real CCK pyloric slowing).
+    Returns (hourly_stomach_rate, hourly_water_rate) tailored to THIS girl's individual physiology AND current weight:
+      1. Personal baseline speed (Saskia 12.5%/hr up to Ione 25.0%/hr).
+      2. Individual weight-gain motility & water-clearance slowdown (`digestion_slowdown_per_kg` up to `digestion_max_slowdown`)
+         as gained adipose curves & snug outfits reduce brisk movement (and recovers if she trims back down!).
+      3. Live dietary-fat CCK slowing when rich butterfat/ganache (>25g) is currently digesting.
     """
     _upgrade_legacy_char_state(char_state)
     spec = CHARACTERS[char_state["id"]]
     base_stomach_hr = float(spec.get("hourly_stomach_digestion_rate", 0.175))
     base_water_hr = float(spec.get("hourly_water_clearance_rate", 0.140))
 
-    # Heavy dietary butterfat/ganache (>25g fat sitting in stomach) gently slows hourly gastric emptying up to 12%
+    true_gain_kg = max(0.0, float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0)))
+    slow_per_kg = float(spec.get("digestion_slowdown_per_kg", 0.011))
+    max_slow = float(spec.get("digestion_max_slowdown", 0.22))
+    weight_slowdown = min(max_slow, true_gain_kg * slow_per_kg)
+    water_weight_slowdown = weight_slowdown * 0.90
+
     stomach_fat = max(0.0, float(char_state.get("stomach_fat_g", 0.0)))
     cck_fat_slowdown = max(0.88, 1.0 - max(0.0, stomach_fat - 25.0) * 0.0022)
 
-    eff_stomach_hr = min(0.42, max(0.08, base_stomach_hr * cck_fat_slowdown))
-    eff_water_hr = min(0.36, max(0.07, base_water_hr))
+    eff_stomach_hr = min(0.42, max(0.075, base_stomach_hr * (1.0 - weight_slowdown) * cck_fat_slowdown))
+    eff_water_hr = min(0.36, max(0.065, base_water_hr * (1.0 - water_weight_slowdown)))
     return eff_stomach_hr, eff_water_hr
 
 
@@ -455,15 +479,27 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
 
     stage = get_weight_stage(max(0.0, true_gain_kg))
 
+    base_cap_kg = float(spec.get("base_stomach_capacity_kg", 0.82))
+    stomach_cap_kg = get_gastric_capacity_kg(char_state)
+    gastric_stretch_kg = max(0.0, stomach_cap_kg - base_cap_kg)
+    stretch_ratio = gastric_stretch_kg / max(0.5, base_cap_kg)
+    stomach_fill_pct = min(180.0, (stomach_bloat_kg / max(0.5, stomach_cap_kg)) * 100.0)
+
     if bloat_waist_cm < 0.45 and total_bloat_kg < 0.20:
         bloat_level = 0
         bloat_label = "Flat / Settled Stomach"
     elif bloat_waist_cm < 2.00:
         bloat_level = 1
-        bloat_label = "Warm Post-Pastry Tummy Swell"
+        bloat_label = (
+            "Comfortably Full (Stretched Appetite)" if (gastric_stretch_kg >= 0.18 and stomach_fill_pct < 75.0)
+            else "Warm Post-Pastry Tummy Swell"
+        )
     else:
         bloat_level = 2
-        bloat_label = "Stuffed & Tightly Bloated Tummy"
+        bloat_label = (
+            "Visibly Bloated (Yet Barely Feels Stuffed!)" if (gastric_stretch_kg >= 0.25 and stomach_fill_pct < 95.0)
+            else "Stuffed & Tightly Bloated Tummy"
+        )
 
     has_real_gain = stage >= 1 or true_gain_kg >= 1.5
     has_active_bloat = bloat_level >= 1
@@ -481,11 +517,14 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         bvg_state = "gain_plus_bloat"
         bvg_badge = "🍑+🎈 Permanent Curves + Active Meal Bloat"
 
-    eff_consumption = spec["consumption_rate"]
+    # Gastric accommodation gently boosts her comfortable portion size (+up to ~18% as stomach stretches!)
+    eff_consumption = spec["consumption_rate"] * (1.0 + stretch_ratio * 0.24)
     if cid == "delphine" and char_state["affection"] > 45:
         eff_consumption += min(0.16, (char_state["affection"] - 45) * 0.003)
 
+    base_stomach_hr = float(spec.get("hourly_stomach_digestion_rate", 0.175))
     eff_stomach_hr, eff_water_hr = get_effective_hourly_digestion_rates(char_state)
+    digestion_delta_pct = (eff_stomach_hr - base_stomach_hr) * 100.0
     slot_hrs = INTRADAY_SLOT_HOURS.get(0, 4.5)
     slot_digestion_pct = (1.0 - ((1.0 - eff_stomach_hr) ** slot_hrs)) * 100.0
     gastric_half_life_hrs = math.log(0.5) / math.log(1.0 - eff_stomach_hr)
@@ -499,10 +538,16 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "stomach_bloat_kg": round(stomach_bloat_kg, 2),
         "glycogen_water_kg": round(water_bloat_kg, 2),
         "total_bloat_kg": round(total_bloat_kg, 2),
+        "base_hourly_stomach_rate_pct": round(base_stomach_hr * 100.0, 1),
         "hourly_stomach_rate_pct": round(eff_stomach_hr * 100.0, 1),
+        "digestion_delta_pct": round(digestion_delta_pct, 1),
         "hourly_water_rate_pct": round(eff_water_hr * 100.0, 1),
         "slot_digestion_pct": round(slot_digestion_pct, 1),
         "gastric_half_life_hrs": round(gastric_half_life_hrs, 1),
+        "base_stomach_capacity_kg": round(base_cap_kg, 2),
+        "stomach_capacity_kg": round(stomach_cap_kg, 2),
+        "gastric_stretch_kg": round(gastric_stretch_kg, 2),
+        "stomach_fill_pct": round(stomach_fill_pct, 0),
         "digestion_label": spec.get("digestion_label", "Balanced Digestion"),
         "last_bloat_faded_kg": round(float(char_state.get("last_bloat_faded_kg", 0.0)), 2),
         "last_bloat_converted_kg": round(float(char_state.get("last_bloat_converted_kg", 0.0)), 3),
@@ -553,8 +598,12 @@ def apply_cafe_treat(
     """
     _upgrade_legacy_char_state(char_state)
     spec = CHARACTERS[char_state["id"]]
+    base_cap = float(spec.get("base_stomach_capacity_kg", 0.82))
+    cur_stretch = float(char_state.get("gastric_stretch_kg", 0.0))
+    stretch_mult = 1.0 + (cur_stretch / max(0.5, base_cap)) * 0.24
+
     leo_mult = 1.42 if extra_airheaded_portion else 1.0
-    girl_rate = spec["consumption_rate"] if menu_item["kcal"] > 100 else 1.0
+    girl_rate = (spec["consumption_rate"] * stretch_mult) if menu_item["kcal"] > 100 else 1.0
     total_mult = leo_mult * girl_rate
 
     kcal = round(menu_item["kcal"] * total_mult)
@@ -562,9 +611,9 @@ def apply_cafe_treat(
     fat_g = menu_item.get("fat_g", 0.0) * total_mult
 
     base_bolus = 0.22 if menu_item["kcal"] <= 100 else (0.34 + menu_item["kcal"] / 3200.0)
-    bolus_kg = round(base_bolus * (1.26 if extra_airheaded_portion else 1.0) * min(1.30, girl_rate), 2)
+    bolus_kg = round(base_bolus * (1.26 if extra_airheaded_portion else 1.0) * min(1.38, girl_rate), 2)
 
-    char_state["stomach_food_kg"] = round(min(2.40, char_state["stomach_food_kg"] + bolus_kg), 3)
+    char_state["stomach_food_kg"] = round(min(2.60, char_state["stomach_food_kg"] + bolus_kg), 3)
     char_state["stomach_fat_g"] = round(min(160.0, float(char_state.get("stomach_fat_g", 0.0)) + fat_g), 1)
     char_state["current_meal_kcal"] += kcal
     char_state["last_cafe_kcal"] += kcal
@@ -573,8 +622,15 @@ def apply_cafe_treat(
     if kcal > 100:
         char_state["pastries_eaten"] += 1
         char_state["cafe_habit"] = min(0.95, char_state["cafe_habit"] + menu_item["craving_boost"])
-        # Net surplus fraction after partial dinner displacement + TEF (10%) + NEAT fidgeting
-        non_displaced_kcal = kcal * (1.0 - spec["satiety_displacement"])
+        # Habitual rich servings gradually stretch comfortable stomach capacity at her individual gastric_stretch_rate
+        s_rate = float(spec.get("gastric_stretch_rate", 0.016))
+        max_s = float(spec.get("max_gastric_stretch_kg", 0.55))
+        stretch_gain = s_rate * (0.55 if extra_airheaded_portion else 0.35)
+        char_state["gastric_stretch_kg"] = round(min(max_s, cur_stretch + stretch_gain), 3)
+
+        # Stretched stomach displaces slightly less regular dinner!
+        eff_disp = max(0.08, spec["satiety_displacement"] * (1.0 - (cur_stretch / max(0.5, base_cap)) * 0.25))
+        non_displaced_kcal = kcal * (1.0 - eff_disp)
         net_factor = max(0.70, 1.0 - (0.10 + spec["neat_adaptation_rate"]))
         queued_surplus = round(non_displaced_kcal * net_factor, 1)
         char_state["unabsorbed_surplus_kcal"] = float(char_state.get("unabsorbed_surplus_kcal", 0.0)) + queued_surplus
@@ -649,26 +705,41 @@ def simulate_end_of_day_metabolism(
         visited_cafe_today = cid in interacted_today_at_cafe
         cafe_kcal_today = cstate["last_cafe_kcal"]
 
+        base_cap = float(spec.get("base_stomach_capacity_kg", 0.82))
+        cur_stretch = float(cstate.get("gastric_stretch_kg", 0.0))
+        stretch_mult = 1.0 + (cur_stretch / max(0.5, base_cap)) * 0.24
+        s_rate = float(spec.get("gastric_stretch_rate", 0.016))
+        max_s = float(spec.get("max_gastric_stretch_kg", 0.55))
+
         if not visited_cafe_today:
             focus_boost = 0.28 if cid in focus_set else 0.0
             visit_prob = min(0.96, (cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost)
             if rng.random() < visit_prob:
                 visited_cafe_today = True
                 chosen = [rng.choice(rich_items)]
-                second_item_prob = spec["sweet_tooth"] * 0.48 * spec["consumption_rate"] * regime["portion_mult"]
-                if rng.random() < min(0.88, second_item_prob):
+                second_item_prob = spec["sweet_tooth"] * 0.48 * spec["consumption_rate"] * stretch_mult * regime["portion_mult"]
+                if rng.random() < min(0.90, second_item_prob):
                     chosen.append(rng.choice(rich_items))
 
-                girl_rate = spec["consumption_rate"] * regime["portion_mult"]
+                girl_rate = spec["consumption_rate"] * stretch_mult * regime["portion_mult"]
                 for item in chosen:
                     item_kcal = round(item["kcal"] * girl_rate)
                     cafe_kcal_today += item_kcal
                     if item_kcal > 100:
                         cstate["pastries_eaten"] += 1
+                        cur_stretch = min(max_s, cur_stretch + s_rate * 0.35)
                     cstate["last_order_names"].append(item["name"])
                 cstate["cafe_visits"] += 1
                 if cafe_kcal_today > 500:
                     cstate["cafe_habit"] = min(0.95, cstate["cafe_habit"] + 0.012)
+
+        if tg_day_index is not None:
+            # Multi-course Thanksgiving banquets strongly stretch stomach accommodation!
+            cur_stretch = min(max_s, cur_stretch + s_rate * 0.85)
+        elif not visited_cafe_today or cafe_kcal_today < 150:
+            # Low-volume days gently tone stomach capacity back by ~2.5%
+            cur_stretch = max(0.0, cur_stretch * 0.975)
+        cstate["gastric_stretch_kg"] = round(cur_stretch, 3)
 
         if visited_cafe_today and cid == "ione":
             pal -= 0.08
@@ -697,14 +768,15 @@ def simulate_end_of_day_metabolism(
         if tg_day_index is not None:
             day_curve = {1: 1.00, 2: 0.86, 3: 0.82, 4: 0.78}.get(tg_day_index, 0.85)
             tg_feast_kcal = round(
-                spec["thanksgiving_feast_kcal"] * thanksgiving_kcal_scale * day_curve * rng.uniform(0.95, 1.06)
+                spec["thanksgiving_feast_kcal"] * stretch_mult * thanksgiving_kcal_scale * day_curve * rng.uniform(0.95, 1.06)
             )
             total_intake = tg_feast_kcal + (cafe_kcal_today * 0.55)
             cstate["thanksgiving_feasts"] += 1
             cstate["thanksgiving_kcal_total"] += round(total_intake)
         else:
+            eff_disp = max(0.08, spec["satiety_displacement"] * (1.0 - (cur_stretch / max(0.5, base_cap)) * 0.25))
             habitual_meals_kcal = orig_tdee + spec["non_cafe_balance_kcal"] + rng.uniform(-80.0, 90.0)
-            meal_displacement = cafe_kcal_today * spec["satiety_displacement"]
+            meal_displacement = cafe_kcal_today * eff_disp
             total_intake = habitual_meals_kcal - meal_displacement + cafe_kcal_today
 
         raw_balance = total_intake - tdee

@@ -40,8 +40,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.375,
         "consumption_rate": 1.14,
         "satiety_displacement": 0.19,
-        "hourly_stomach_digestion_rate": 0.160,  # 16.0%/hr — poised stationary posture + high-butterfat mascarpone/breve slows gastric emptying
-        "hourly_water_clearance_rate": 0.130,    # 13.0%/hr water bloat clearance
+        "hourly_stomach_digestion_rate": 0.160,  # 16.0%/hr baseline -> slows toward 12.3%/hr as curves & snug couture restrict her stride
+        "hourly_water_clearance_rate": 0.130,
+        "digestion_slowdown_per_kg": 0.0120,     # -1.20% relative digestion speed per +1 kg permanent gain
+        "digestion_max_slowdown": 0.23,          # Caps at -23% slower hourly emptying
+        "base_stomach_capacity_kg": 0.82,        # Dainty baseline capacity that stretches on 'one more sliver' cream tarts
+        "gastric_stretch_rate": 0.016,           # Individual stomach-wall accommodation rate per rich serving
+        "max_gastric_stretch_kg": 0.52,
         "digestion_label": "Pampered Rich-Cream Digestion",
         "thanksgiving_feast_kcal": 4350,
         "non_cafe_balance_kcal": 15,
@@ -90,8 +95,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.36,
         "consumption_rate": 1.15,
         "satiety_displacement": 0.20,
-        "hourly_stomach_digestion_rate": 0.155,  # 15.5%/hr — relaxed booth lounger grazing unhurriedly over hours
+        "hourly_stomach_digestion_rate": 0.155,  # 15.5%/hr baseline -> slows toward 12.1%/hr as she lounges deeper in booths
         "hourly_water_clearance_rate": 0.125,
+        "digestion_slowdown_per_kg": 0.0115,
+        "digestion_max_slowdown": 0.22,
+        "base_stomach_capacity_kg": 0.85,
+        "gastric_stretch_rate": 0.017,
+        "max_gastric_stretch_kg": 0.55,
         "digestion_label": "Relaxed Booth-Lounger Digestion",
         "thanksgiving_feast_kcal": 4450,
         "non_cafe_balance_kcal": 20,
@@ -135,8 +145,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.62,
         "consumption_rate": 1.36,
         "satiety_displacement": 0.18,
-        "hourly_stomach_digestion_rate": 0.250,  # 25.0%/hr — fastest in cast! Active kinesiology movement & muscle GLUT4 uptake clear bloat fast
+        "hourly_stomach_digestion_rate": 0.250,  # 25.0%/hr baseline -> steepest athletic deconditioning drop (to ~18.5%/hr) as weight replaces drills!
         "hourly_water_clearance_rate": 0.200,
+        "digestion_slowdown_per_kg": 0.0145,     # Fastest relative drop when extra mass & café hangouts cut kinesiology movement
+        "digestion_max_slowdown": 0.26,
+        "base_stomach_capacity_kg": 1.05,        # High post-workout stomach capacity that stretches rapidly on double scones
+        "gastric_stretch_rate": 0.023,
+        "max_gastric_stretch_kg": 0.70,
         "digestion_label": "Rapid Athletic Digestion",
         "thanksgiving_feast_kcal": 5250,
         "non_cafe_balance_kcal": -35,
@@ -179,8 +194,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.30,
         "consumption_rate": 0.94,
         "satiety_displacement": 0.23,
-        "hourly_stomach_digestion_rate": 0.135,  # 13.5%/hr — feline stillness + ultra-dense dark ganache fat slows pyloric emptying
+        "hourly_stomach_digestion_rate": 0.135,  # 13.5%/hr baseline -> slows toward 10.7%/hr with lush ganache curves
         "hourly_water_clearance_rate": 0.110,
+        "digestion_slowdown_per_kg": 0.0110,
+        "digestion_max_slowdown": 0.21,
+        "base_stomach_capacity_kg": 0.74,
+        "gastric_stretch_rate": 0.012,
+        "max_gastric_stretch_kg": 0.42,
         "digestion_label": "Slow Feline-Stillness Digestion",
         "thanksgiving_feast_kcal": 3650,
         "non_cafe_balance_kcal": 10,
@@ -223,8 +243,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.39,
         "consumption_rate": 1.26,
         "satiety_displacement": 0.16,
-        "hourly_stomach_digestion_rate": 0.200,  # 20.0%/hr — bouncy energy & quick-digesting sweet carbs
+        "hourly_stomach_digestion_rate": 0.200,  # 20.0%/hr baseline -> slows gently toward 16.2%/hr while her petite stomach stretches fast!
         "hourly_water_clearance_rate": 0.160,
+        "digestion_slowdown_per_kg": 0.0100,
+        "digestion_max_slowdown": 0.19,
+        "base_stomach_capacity_kg": 0.78,
+        "gastric_stretch_rate": 0.021,           # Eager sweet-tooth stretching from extra whipped cream & bonus tarts
+        "max_gastric_stretch_kg": 0.60,
         "digestion_label": "Bouncy Sweet-Carb Digestion",
         "thanksgiving_feast_kcal": 4650,
         "non_cafe_balance_kcal": 25,
@@ -267,8 +292,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.33,
         "consumption_rate": 0.98,
         "satiety_displacement": 0.25,
-        "hourly_stomach_digestion_rate": 0.180,  # 18.0%/hr — upright aristocratic posture & methodical chewing
+        "hourly_stomach_digestion_rate": 0.180,  # 18.0%/hr baseline -> ruler-straight posture moderates slowdown (to ~14.8%/hr)
         "hourly_water_clearance_rate": 0.145,
+        "digestion_slowdown_per_kg": 0.0095,
+        "digestion_max_slowdown": 0.18,
+        "base_stomach_capacity_kg": 0.80,
+        "gastric_stretch_rate": 0.013,
+        "max_gastric_stretch_kg": 0.45,
         "digestion_label": "Steady Methodical Digestion",
         "thanksgiving_feast_kcal": 3850,
         "non_cafe_balance_kcal": -10,
@@ -311,8 +341,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.29,
         "consumption_rate": 1.22,
         "satiety_displacement": 0.15,
-        "hourly_stomach_digestion_rate": 0.125,  # 12.5%/hr — slowest in cast! Curled motionless for hours over star charts; bloat lingers all evening
+        "hourly_stomach_digestion_rate": 0.125,  # 12.5%/hr baseline -> slows down to 10.0%/hr (t½ ~ 6.6h) as she curls up softer & sleepier
         "hourly_water_clearance_rate": 0.105,
+        "digestion_slowdown_per_kg": 0.0105,
+        "digestion_max_slowdown": 0.20,
+        "base_stomach_capacity_kg": 0.75,
+        "gastric_stretch_rate": 0.019,           # Absentmindedly clears whole pastry baskets without noticing stomach stretch
+        "max_gastric_stretch_kg": 0.58,
         "digestion_label": "Sleepy Stargazer Digestion",
         "thanksgiving_feast_kcal": 4550,
         "non_cafe_balance_kcal": 15,
@@ -355,8 +390,13 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "activity_pal": 1.46,
         "consumption_rate": 1.18,
         "satiety_displacement": 0.21,
-        "hourly_stomach_digestion_rate": 0.220,  # 22.0%/hr — briskly power-walking across campus venues with clipboard
+        "hourly_stomach_digestion_rate": 0.220,  # 22.0%/hr baseline -> slows toward 16.7%/hr as tight skirts & curves slow her brisk laps
         "hourly_water_clearance_rate": 0.175,
+        "digestion_slowdown_per_kg": 0.0130,
+        "digestion_max_slowdown": 0.24,
+        "base_stomach_capacity_kg": 0.92,
+        "gastric_stretch_rate": 0.018,           # Fast stress-eater stomach stretching
+        "max_gastric_stretch_kg": 0.58,
         "digestion_label": "Brisk On-Her-Feet Digestion",
         "thanksgiving_feast_kcal": 4400,
         "non_cafe_balance_kcal": 5,
