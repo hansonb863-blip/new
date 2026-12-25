@@ -23,7 +23,7 @@ from rpg.leo_persona import (
     pick_girl_tailored_leo_remark,
     match_animal_from_text,
 )
-from rpg.metabolism import get_character_metrics, apply_cafe_treat
+from rpg.metabolism import get_character_metrics, apply_cafe_treat, settle_bloat_via_tea_and_walk
 from rpg.appearance import describe_female_character, get_character_micro_action
 
 
@@ -611,26 +611,30 @@ def resolve_player_choice(
         for cid in present_ids:
             spec = CHARACTERS[cid]
             cstate = char_states[cid]
-            cstate["stomach_food_kg"] = round(max(0.0, cstate.get("stomach_food_kg", 0.0) * 0.55), 3)
-            cstate["glycogen_water_kg"] = round(max(0.0, cstate.get("glycogen_water_kg", 0.0) * 0.85), 3)
+            walk_res = settle_bloat_via_tea_and_walk(cstate)
             cstate["affection"] = min(100, cstate["affection"] + 5)
 
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
+            faded_clause = (
+                f" (-{walk_res['bloat_faded_kg']:.2f} kg of bloat settled & ~{walk_res['kcal_walked_off']:.0f} kcal walked off before converting to fat)"
+                if walk_res["bloat_faded_kg"] >= 0.05 or walk_res["kcal_walked_off"] >= 15
+                else ""
+            )
 
             if m["stage"] >= 2:
                 paragraphs.append(
-                    f"**{spec['name']}** sips the warm herbal infusion gratefully as her stomach settles—only to privately realize "
-                    f"that even *without* bloat, her {spot['outfit']} still clings tightly ({m['resting_fit_status'].lower()}) across "
+                    f"**{spec['name']}** sips the warm herbal infusion gratefully as her stomach settles{faded_clause}—only to privately realize "
+                    f"that even as temporary bloat fades away, her {spot['outfit']} still clings tightly ({m['resting_fit_status'].lower()}) across "
                     f"her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF)!"
                 )
             else:
                 paragraphs.append(
-                    f"**{spec['name']}** feels light and comfortable on the walk as any afternoon fullness fades right back to "
-                    f"her {m['true_weight_kg']:.1f} kg frame, unwinding in your zero-pressure company."
+                    f"**{spec['name']}** feels noticeably lighter on the walk as her temporary fullness settles right down{faded_clause}, "
+                    f"returning toward her {m['true_weight_kg']:.1f} kg frame in your zero-pressure company."
                 )
             ledger_lines.append(
-                f"- {spec['name']} sipped herbal tea and walked off partial bloat. State: {m['bloat_vs_gain_badge']} | "
+                f"- {spec['name']} sipped herbal tea and walked off bloat{faded_clause}. State: {m['bloat_vs_gain_badge']} | "
                 f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Resting Fit: {m['resting_fit_status']}."
             )
 

@@ -768,6 +768,12 @@ with tab_play:
                 if m["bloat_waist_cm"] >= 0.5
                 else f"{m['resting_waist_cm']:.0f}W cm (unbloated)"
             )
+            digestion_line = (
+                f"<br/><b>Recent Digestion:</b> -{m['last_bloat_faded_kg']:.2f} kg temporary bloat faded · "
+                f"+{m['last_bloat_converted_kg']:.2f} kg converted to real tissue"
+                if (m.get("last_bloat_faded_kg", 0.0) >= 0.08 or m.get("last_bloat_converted_kg", 0.0) >= 0.02)
+                else ""
+            )
             st.markdown(
                 f"""
                 <div class="spotlight-card">
@@ -779,7 +785,7 @@ with tab_play:
                         <b>True Permanent Weight:</b> {m['true_weight_kg']:.1f} kg ({m['true_weight_lbs']:.1f} lbs | {true_sign}{m['true_gain_kg']:.2f} kg real tissue) ·
                         <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}%)<br/>
                         <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
-                        <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg<br/>
+                        <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg{digestion_line}<br/>
                         <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm<br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
@@ -873,9 +879,10 @@ with tab_mechanics:
     st.subheader("⚖️ Physiological Separation: Temporary Bloat vs. Actual Permanent Weight Gain")
     st.markdown(
         """
-        The engine tracks **temporary bloat** and **actual permanent weight gain** in strictly separate physiological compartments:
-        - **Temporary Bloat (`stomach_food_kg + glycogen_water_kg`):** Eating pastries or drinking heavy-cream mochas immediately adds `0.24–0.68+ kg` of physical food/liquid mass into the stomach plus `0.1–1.5 kg` of carbohydrate-bound water. This distends **only** the live waistline (`+1 to +6 cm` post-meal tummy roundness), making a wrap tie or bottom cardigan button snug for the afternoon—then **stomach fullness digests 100% overnight** (and glycogen water sheds on herbal-tea / non-café days).
-        - **Actual Permanent Weight Gain (`fat_gain_kg + lean_gain_kg`):** Synthesizes overnight from true net caloric surplus above individual $\\text{TDEE}$ ($9,400\\text{ kcal/kg}$ Adipose Fat, $1,800\\text{ kcal/kg}$ Lean Mass). Permanent gain raises **True Body Fat %** and expands cheeks, arms, bust, hips, thighs, AND empty-stomach resting waist—meaning her skirt and blazer STILL strain at 9:00 AM before breakfast even when she tries to blame "temporary coffee bloat"!
+        The engine tracks **temporary bloat**, **hourly/overnight digestion**, and **actual permanent weight gain** in realistic physiological compartments:
+        - **1. Acute Meal Bloat (`stomach_food_kg + glycogen_water_kg`):** Eating pastries or drinking heavy-cream mochas immediately adds `0.30–0.68+ kg` of physical food/liquid mass into the stomach plus `0.10–0.22 kg` of transient carb-bound water, expanding **only** the live waistline (`+1 to +4 cm` post-meal tummy roundness).
+        - **2. How Bloats Naturally Fade & Convert (`decay_intraday_bloat` & `simulate_end_of_day_metabolism`):** As hours pass between campus slots (`Morning → Afternoon → Evening`) and overnight, **~85–90% of the physical drink/food/water bloat mass fades away** via normal digestion, respiration, and hydration balance (dropping all the way back to `0.00 kg` by morning on normal days, or faster with herbal tea & a walk). Meanwhile, any **true net caloric surplus** absorbed from that meal above $\\text{TDEE}$ converts via Forbes/Hall partitioning ($9,400\\text{ kcal/kg}$ Adipose Fat, $1,800\\text{ kcal/kg}$ Lean Mass) into **`~0.05–0.13 kg` of actual permanent tissue**!
+        - **3. Actual Permanent Weight Gain (`fat_gain_kg + lean_gain_kg`):** Raises **True Body Fat %** and permanently expands cheeks, arms, bust, hips, thighs, AND empty-stomach resting waist—staying with her 24/7 even when her stomach is completely flat and unbloated at 9:00 AM!
         """
     )
 

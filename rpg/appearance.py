@@ -323,6 +323,16 @@ def describe_female_character(
     )
 
     if bvg == "baseline_clean":
+        faded_note = (
+            f" *(+{metrics['last_bloat_faded_kg']:.2f} kg of earlier meal bloat has digested away"
+            + (
+                f", leaving +{metrics['last_bloat_converted_kg']:.2f} kg as real tissue)*"
+                if metrics["last_bloat_converted_kg"] >= 0.02
+                else " cleanly back to flat)*"
+            )
+            if metrics["last_bloat_faded_kg"] >= 0.12
+            else ""
+        )
         physique_prose = (
             f"At a true baseline weight of {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, {bf_str}), "
             f"she retains {spec['base_build']}—her cheekbones, arms, and "
@@ -331,7 +341,7 @@ def describe_female_character(
         )
         fit_prose = (
             f"Wearing {outfit}, the fabric drapes cleanly with effortless breathing room and a flat, unbloated "
-            f"{metrics['waist_cm']:.1f} cm waist."
+            f"{metrics['waist_cm']:.1f} cm waist.{faded_note}"
         )
         denial_line = DENIAL_QUOTES[spec["denial_archetype"]][0]
 
@@ -342,13 +352,18 @@ def describe_female_character(
             f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting proportions "
             f"completely unchanged beneath {spec['skin']}."
         )
+        bloat_detail = (
+            f"+{metrics['stomach_bloat_kg']:.2f} kg of digesting food/drink (~{char_state['current_meal_kcal']:.0f} kcal in her stomach) "
+            f"and +{metrics['glycogen_water_kg']:.2f} kg of carb water"
+            if metrics["stomach_bloat_kg"] >= 0.05
+            else f"+{metrics['glycogen_water_kg']:.2f} kg of lingering holiday/carb water puffiness on an empty stomach (draining away over the next few hours)"
+        )
         fit_prose = (
-            f"**Temporary Bloat Only:** Although she hasn't gained real body fat yet, +{metrics['total_bloat_kg']:.2f} kg of "
-            f"fresh café food/drink and glycogen water ({char_state['current_meal_kcal']:.0f} kcal in her stomach) has temporarily "
+            f"**Temporary Bloat Only:** Although she hasn't gained real body fat yet, {bloat_detail} has temporarily "
             f"distended her waist from {metrics['resting_waist_cm']:.1f} cm out to **{metrics['waist_cm']:.1f} cm "
             f"(+{metrics['bloat_waist_cm']:.1f} cm bloat)**. Wearing {outfit}, it still fits her trim hips and shoulders cleanly, "
-            f"yet feels {metrics['fit_status'].lower()} right across her warm, rounded post-pastry tummy—a temporary food baby "
-            f"that will flatten back out overnight."
+            f"yet feels {metrics['fit_status'].lower()} right across her warm, rounded post-pastry tummy—most of that volume "
+            f"will fade away as water/digestion while only net surplus calories convert into lasting tissue."
         )
         denial_line = BLOAT_ONLY_QUOTES[spec["denial_archetype"]]
 

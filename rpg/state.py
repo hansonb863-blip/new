@@ -36,6 +36,7 @@ from rpg.metabolism import (
     simulate_timeskip,
     _upgrade_legacy_char_state,
 )
+from rpg.appearance import describe_female_character
 from rpg.narrative import select_present_girls, build_scene_opening
 from rpg.llm import generate_scene_opening_with_claude
 
@@ -350,6 +351,12 @@ def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, 
         sc["animal_note"] = draw_fresh_animal_note(random.SystemRandom(), speech_memory=mem)
     if "leo_cadence" not in sc:
         sc["leo_cadence"] = draw_leo_cadence(random.SystemRandom(), speech_memory=mem)
+    if sc.get("present_ids"):
+        sc["spotlights"] = [
+            describe_female_character(game["characters"][cid], game["location_id"], game["week"])
+            for cid in sc["present_ids"]
+            if cid in game["characters"]
+        ]
 
     game.setdefault("last_action_ledger", "")
     game.setdefault("last_outcome_generated_by", "")
@@ -366,9 +373,6 @@ def advance_to_next_slot(
     """Advances time by one slot, updates bloat/metabolism, opens next scene with fresh Leo trivia, and auto-saves."""
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
     mem = ensure_leo_speech_memory(game)
-
-    for cstate in game["characters"].values():
-        decay_intraday_bloat(cstate, overnight=False)
 
     game["slot_idx"] += 1
     game["daily_metabolism_notes"] = []
@@ -390,6 +394,9 @@ def advance_to_next_slot(
         if game["day"] > DAYS_PER_WEEK:
             game["day"] = 1
             game["week"] = min(SEMESTER_WEEKS, game["week"] + 1)
+    else:
+        for cstate in game["characters"].values():
+            decay_intraday_bloat(cstate, overnight=False)
 
     game["location_id"] = next_location_id
     game["turn_count"] += 1
