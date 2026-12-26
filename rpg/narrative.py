@@ -1,6 +1,7 @@
 """
 Slice-of-life multi-girl scene generation, time-skip montages, and player turn resolution
-with diversified Leo speech cadences, 56+ cute-animal fun facts, heroine-tailored banter,
+with sharply contrasting per-heroine speech patterns (1–2 signature quotes + ~82% improvised dialogue),
+diversified Leo speech cadences, 64 cute-animal fun facts, heroine-tailored banter,
 and explicit distinction between TEMPORARY BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
@@ -23,6 +24,7 @@ from rpg.leo_persona import (
     pick_girl_tailored_leo_remark,
     match_animal_from_text,
 )
+from rpg.heroine_speech import improvise_heroine_turn_reaction
 from rpg.metabolism import get_character_metrics, apply_cafe_treat, settle_bloat_via_tea_and_walk
 from rpg.appearance import describe_female_character, get_character_micro_action
 
@@ -206,6 +208,16 @@ def build_timeskip_montage_prose(
         )
 
         if row["delta_kg"] >= 0.8:
+            spoken = improvise_heroine_turn_reaction(
+                cid=cid,
+                char_state=char_states[cid],
+                metrics=m,
+                outfit=spot["outfit"],
+                location_id=location_id,
+                week=week,
+                action_kind="timeskip",
+                animal_name=animal_str,
+            )
             paragraphs.append(
                 f"When **{spec['name']}** arrives at **{LOCATIONS[location_id]['name']}** on a fresh morning stomach, "
                 f"there's no mistaking **actual permanent weight gain** for temporary afternoon bloat anymore: after "
@@ -215,7 +227,7 @@ def build_timeskip_montage_prose(
                 f"{row['delta_kg']:+.2f} kg permanent tissue, +{row['bloat_kg']:.2f} kg residual water bloat)**! "
                 f"Her cheeks, hips (+{row['delta_hips_cm']:.1f} cm), and resting waist (+{row['delta_waist_cm']:.1f} cm) fill "
                 f"her {spot['outfit']} to **{m['resting_fit_status'].lower()}** before she's ordered a single sip, as she "
-                f"{sol['fit_action']} and still tries to blame water retention: *{spot['denial_quote']}*"
+                f"{sol['fit_action']} and rationalizes in her unmistakable cadence: *{spoken}*"
             )
         else:
             paragraphs.append(
@@ -240,7 +252,10 @@ def build_scene_opening(
     timeskip_report: Optional[Dict[str, Any]] = None,
     speech_memory: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Constructs a slice-of-life opening scene using non-repeating cute-animal notes and varied Leo vignettes."""
+    """Constructs a slice-of-life opening scene advancing per-girl dialogue_step for fresh improvised lines."""
+    for cid in present_ids:
+        char_states[cid]["dialogue_step"] = int(char_states[cid].get("dialogue_step", 0)) + 1
+
     loc = LOCATIONS[location_id]
     animal_note = draw_fresh_animal_note(rng, speech_memory=speech_memory)
     leo_cadence = draw_leo_cadence(rng, speech_memory=speech_memory)
@@ -455,11 +470,13 @@ def resolve_player_choice(
     speech_memory: Optional[Dict[str, Any]] = None,
     active_animal_note: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str, List[Dict[str, Any]], List[str]]:
-    """Executes player interaction with richly diversified Leo speech, animal fun facts, and bloat-vs-gain mechanics."""
+    """Executes player interaction with diversified Leo speech, distinct heroine speech patterns, and improvised denial."""
+    for cid in present_ids:
+        char_states[cid]["dialogue_step"] = int(char_states[cid].get("dialogue_step", 0)) + 1
+
     menu_lookup = {m["id"]: m for m in CAFE_MENU}
     chosen_item = menu_lookup.get(menu_item_id, CAFE_MENU[0])
 
-    # Honor the active binder flashcard if present (or rotate a fresh non-repeating animal!)
     if active_animal_note is not None:
         animal_note = dict(active_animal_note)
         lines = animal_note.get("oblivious_lines") or [animal_note["oblivious_line"]]
@@ -496,7 +513,6 @@ def resolve_player_choice(
             f"Player Action: {leo_serve_prose} (Cute-animal tie-in: {animal_note['animal']} — {animal_note['fact']})"
         )
 
-        # Weave in a heroine-tailored Leo aside 60% of the time for extra conversational flavor!
         tailored_aside = pick_girl_tailored_leo_remark(present_ids, rng, speech_memory) if rng.random() < 0.65 else None
         if tailored_aside:
             paragraphs.append(tailored_aside)
@@ -515,7 +531,17 @@ def resolve_player_choice(
             m = spot["metrics"]
 
             reaction_body = _describe_post_treat_bloat_vs_gain(cid, spot, res["kcal_added"], res["bolus_kg_added"])
-            paragraphs.append(f"{reaction_body} *{spot['denial_quote']}*")
+            spoken_line = improvise_heroine_turn_reaction(
+                cid=cid,
+                char_state=cstate,
+                metrics=m,
+                outfit=spot["outfit"],
+                location_id=location_id,
+                week=week,
+                action_kind="serve_rich_treat",
+                animal_name=animal_note["animal"],
+            )
+            paragraphs.append(f"{reaction_body} *{spoken_line}*")
             ledger_lines.append(
                 f"- {spec['name']} enjoyed {res['item_label']} (+{res['kcal_added']} kcal, +{res['bolus_kg_added']:.2f} kg immediate food/liquid volume). "
                 f"BLOAT vs. ACTUAL GAIN STATE: {m['bloat_vs_gain_badge']} | Permanent True Weight: {m['true_weight_kg']:.1f} kg "
@@ -575,24 +601,34 @@ def resolve_player_choice(
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
             sol = spot["micro_actions"]
+            spoken_line = improvise_heroine_turn_reaction(
+                cid=cid,
+                char_state=cstate,
+                metrics=m,
+                outfit=spot["outfit"],
+                location_id=location_id,
+                week=week,
+                action_kind=choice_type,
+                animal_name=featured_animal_name,
+            )
 
             if m["bloat_vs_gain_state"] == "baseline_clean":
                 paragraphs.append(
                     f"**{spec['name']}** blinks at your serene, handsome face in disbelief as she {sol['fit_action']}, "
-                    f"wondering how your entire worldview revolves around round critters like **{featured_animal_name}**.{ate_stress_snack} *{spot['denial_quote']}*"
+                    f"wondering how your entire worldview revolves around round critters like **{featured_animal_name}**.{ate_stress_snack} *{spoken_line}*"
                 )
             elif m["bloat_vs_gain_state"] == "bloat_only":
                 paragraphs.append(
                     f"**{spec['name']}** blushes over her temporarily rounded, post-treat tummy (+{m['bloat_waist_cm']:.1f} cm waist bloat "
                     f"on an otherwise still-trim {m['true_weight_kg']:.1f} kg frame) as she {sol['fit_action']}.{ate_stress_snack} "
-                    f"*{spot['denial_quote']}*"
+                    f"*{spoken_line}*"
                 )
             else:
                 paragraphs.append(
                     f"**{spec['name']}** flushes crimson, pressing a self-conscious hand to her {m['fit_status'].lower()} {spot['outfit']} "
                     f"(+{m['true_gain_kg']:.1f} kg of permanent curves at {m['body_fat_pct']:.1f}% BF, plus +{m['bloat_waist_cm']:.1f} cm "
                     f"active bloat) as she {sol['fit_action']}—desperately hoping you didn't just compare her to a cozy, well-fed "
-                    f"{featured_animal_name.lower()}!{ate_stress_snack} *{spot['denial_quote']}*"
+                    f"{featured_animal_name.lower()}!{ate_stress_snack} *{spoken_line}*"
                 )
             ledger_lines.append(
                 f"- {spec['name']}: {ledger_snack} State: {m['bloat_vs_gain_badge']} | True Weight {m['true_weight_kg']:.1f} kg "
@@ -623,10 +659,20 @@ def resolve_player_choice(
             )
 
             if m["stage"] >= 2:
+                spoken_line = improvise_heroine_turn_reaction(
+                    cid=cid,
+                    char_state=cstate,
+                    metrics=m,
+                    outfit=spot["outfit"],
+                    location_id=location_id,
+                    week=week,
+                    action_kind="light_tea_and_walk",
+                    animal_name=animal_note["animal"],
+                )
                 paragraphs.append(
                     f"**{spec['name']}** sips the warm herbal infusion gratefully as her stomach settles{faded_clause}—only to privately realize "
                     f"that even as temporary bloat fades away, her {spot['outfit']} still clings tightly ({m['resting_fit_status'].lower()}) across "
-                    f"her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF)!"
+                    f"her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF)! *{spoken_line}*"
                 )
             else:
                 paragraphs.append(
@@ -677,9 +723,19 @@ def resolve_player_choice(
                         f"(+{res['kcal_added']} kcal, adding +{m['bloat_waist_cm']:.1f} cm of warm stomach fullness against her "
                         f"{m['fit_status'].lower()} waistband)."
                     )
+                spoken_line = improvise_heroine_turn_reaction(
+                    cid=cid,
+                    char_state=cstate,
+                    metrics=m,
+                    outfit=spot["outfit"],
+                    location_id=location_id,
+                    week=week,
+                    action_kind="sincere_moment",
+                    animal_name=animal_note["animal"],
+                )
                 paragraphs.append(
                     f"**{spec['name']}** softens visibly at your quiet, handsome sincerity, her usual poise melting into a flustered "
-                    f"warmth as she {sol['fit_action']}.{extra_bite}"
+                    f"warmth as she {sol['fit_action']}.{extra_bite} *{spoken_line}*"
                 )
                 ledger_lines.append(
                     f"- {spec['name']} was deeply charmed. State: {m['bloat_vs_gain_badge']} | True Weight {m['true_weight_kg']:.1f} kg "
@@ -737,19 +793,29 @@ def resolve_player_choice(
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
             sol = spot["micro_actions"]
+            spoken_line = improvise_heroine_turn_reaction(
+                cid=cid,
+                char_state=cstate,
+                metrics=m,
+                outfit=spot["outfit"],
+                location_id=location_id,
+                week=week,
+                action_kind="oblivious_animal_comment" if mentions_fit else "custom",
+                animal_name=animal_note["animal"],
+            )
 
             if mentions_fit:
                 cstate["flustered"] = min(100, cstate["flustered"] + 15)
                 paragraphs.append(
                     f"**{spec['name']}** gasps in flustered disbelief, instinctively {sol['fit_action']} ({m['bloat_vs_gain_badge']} — "
                     f"{m['true_weight_kg']:.1f} kg true weight, {m['body_fat_pct']:.1f}% BF, waist {m['resting_waist_cm']:.0f}→{m['waist_cm']:.0f} cm)!{treat_note} "
-                    f"*{spot['denial_quote']}*"
+                    f"*{spoken_line}*"
                 )
             else:
                 cstate["flustered"] = min(100, cstate["flustered"] + 6)
                 paragraphs.append(
                     f"**{spec['name']}** responds in signature slice-of-life fashion—{sol['idle_habit']} while she {sol['fit_action']} "
-                    f"({m['bloat_vs_gain_badge']}).{treat_note} *{spot['denial_quote']}*"
+                    f"({m['bloat_vs_gain_badge']}).{treat_note} *{spoken_line}*"
                 )
 
             ledger_lines.append(

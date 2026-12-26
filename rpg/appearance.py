@@ -1,90 +1,14 @@
 """
 Dynamic multi-stage physical appearance, Body Fat %, clothing fit, slice-of-life micro-actions,
+distinct heroine speech profiles (1–2 signature denial quotes + ~82% live improvisation),
 and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
 from typing import Dict, Any
 from rpg.data import CHARACTERS
 from rpg.metabolism import get_character_metrics
+from rpg.heroine_speech import HEROINE_SPEECH_PROFILES, generate_heroine_denial_quote
 
-
-DENIAL_QUOTES: Dict[str, Dict[int, str]] = {
-    "aristocratic_blame": {  # Delphine
-        0: "\"Honestly, the posture in these café booths is dreadful, though naturally I still look immaculate.\"",
-        1: "\"My dry cleaner clearly over-steamed this bouclé wool—or else espresso foam causes absurd afternoon bloating!\"",
-        2: "\"I am *not* filling out permanently! High-waisted tweed is supposed to sit snugly, and steamed milk always puffs one up temporarily!\"",
-        3: "\"Stop staring at my blouse buttons! It's merely lingering holiday water retention—and humid café air warping the silk!\"",
-        4: "\"Whoever tailored this zipper used substandard thread! Even if it's morning and I haven't eaten yet, water bloat can obviously last three weeks!\"",
-        5: "\"I—it's simply winter cashmere layering and horrible lighting! A Vauclair does *not* put on permanent weight from coffee foam!\"",
-    },
-    "psych_rationalizer": {  # Nessa
-        0: "\"I'm only ordering a brioche so I have props while watching Della make a fool of herself.\"",
-        1: "\"Fun psychology fact: warm lighting and a full cup of steamed milk create a temporary figure-ground illusion at the waist.\"",
-        2: "\"Okay, these jeans were tumbled on high heat—and half of this snugness is literally just temporary pastry bloat anyway.\"",
-        3: "\"Look, cortisol and late-November sodium cause prolonged water retention! Never mind that it's tight around my thighs too!\"",
-        4: "\"I'm not getting chubby—I'm cultivating an approachable counselor presence! Why is this waistband tight BEFORE breakfast?!\"",
-        5: "\"Fine, this booth feels narrower even on an empty stomach, which clearly means the café renovated the tables!\"",
-    },
-    "athlete_muscle_claim": {  # Ione
-        0: "\"Good thing I ran drills earlier—means I can demolish two scones and sleep off the food baby by morning!\"",
-        1: "\"Huh, jeans feel tight around the quads and glutes even before lunch. Must've really crushed leg day this month!\"",
-        2: "\"It's called glycogen supercompensation, obviously! Kinesiology 101—intramuscular water makes everything look softer and fuller.\"",
-        3: "\"Weird, my track jacket zipper's catching across my stomach before I've even eaten today... must be deep core hypertrophy!\"",
-        4: "\"Okay, maybe off-season recovery mass doesn't flatten out overnight anymore, but athletes *need* winter reserves!\"",
-        5: "\"Don't give me that innocent look, Leo! So it stayed on permanently—it's powerlifter momentum, not all those maple brioches!\"",
-    },
-    "european_sizing_snob": {  # Maëlys
-        0: "\"Just an espresso—well, and perhaps that little bat-stenciled cream puff since you already plated it.\"",
-        1: "\"Whole steamed milk causes tedious temporary fullness, and American detergents ruin fine rib-knit elasticity.\"",
-        2: "\"How tiresome. Boutique designers have clearly cut their autumn skirts narrower across the hips this season.\"",
-        3: "\"I assure you, darling, dark monochrome fabrics merely catch shadows—and café cocoa is notoriously high in sodium retention.\"",
-        4: "\"This clasp is defective Milanese hardware. How could one still be 'bloated' at nine in the morning before ordering anything?!\"",
-        5: "\"Say one word about how snug this velvet looks and I'll have The Caldemere Whisper preoccupied for a month. It's plush couture.\"",
-    },
-    "dorm_dryer_shrinkage": {  # Elowen
-        0: "\"Ooh, my tummy's super full from that mocha and seal tart! Good thing food babies vanish by tomorrow morning!\"",
-        1: "\"Ugh, the residence hall dryers are total monsters! My pleated skirt feels snug even *before* my afternoon pastry!\"",
-        2: "\"Wait, why are my cheeks rosy and squishy in the morning mirror too? Must be chilly November wind puffing my face up!\"",
-        3: "\"Big Sis tried to say you don't get 'pastry bloat' in your hips and cardigan sleeves! Clearly campus water shrinks wool!\"",
-        4: "\"Whoa—okay, maybe my tummy stays soft and round even when I wake up hungry now, ratify that under 'cozy studio-art curves'!\"",
-        5: "\"I'm not chubby, I'm just permanently Baroque-proportioned! We literally studied Rubens in Art History last week!\"",
-    },
-    "logical_fallacy_debater": {  # Yselle
-        0: "\"A temporary post-meal gastric volume increase is transient physics, wholly distinct from adipose storage.\"",
-        1: "\"Correlation is not causation. A tighter morning waistcoat button indicates wool contraction, not permanent fat gain.\"",
-        2: "\"Premise one: carbohydrate glycogen binds three parts water. Conclusion: any perceived hip fullness is merely hydration variance.\"",
-        3: "\"To suggest my trousers strain at nine a.m. due to actual weight gain commits a hasty generalization. The tailor mismeasured.\"",
-        4: "\"I simply unbuttoned my blazer for diaphragm expansion! Temporary bloat can empirically persist across fiscal quarters!\"",
-        5: "\"I refuse to concede this point! Even if this curvature no longer recedes overnight, my calorie math was unimpeachable!\"",
-    },
-    "absentminded_oversized_sweaters": {  # Saskia
-        0: "\"Oh! Did I finish the whole basket of chouquettes? No wonder my stomach feels so warm and full right now...\"",
-        1: "\"Hm? My skirt hook was snug when I got dressed this morning too... maybe I slept funny and retained water?\"",
-        2: "\"These oversized sweaters used to hang loose before lunch... wait, when did my hips and lap get this soft permanently?\"",
-        3: "\"Oh, um, I haven't even ordered a pastry yet today and my cardigan buttons are already pulling... did the knit shrink?\"",
-        4: "\"Wait—how did my biggest observatory sweatshirt become form-fitting on an empty stomach?! Gravitational lensing?!\"",
-        5: "\"I genuinely thought it was just cozy afternoon pastry fullness until none of my winter skirts zipped up this morning!\"",
-    },
-    "stress_posture_excuse": {  # Léonie
-        0: "\"Whew, eating that brioche in ninety seconds gave me a bit of a full stomach—nothing a brisk venue walk won't settle.\"",
-        1: "\"Sitting at budget meetings makes anyone's pencil skirt feel tight—plus catering coffee has way too much sodium bloat.\"",
-        2: "\"Ugh, my blazer lapels won't lie flat even first thing in the morning. I must be tensing my upper back over invoices.\"",
-        3: "\"This skirt vent isn't splitting from real weight—it's just stubborn post-banquet water retention... around my hips?!\"",
-        4: "\"Why is this waistband pinching BEFORE I've even had my stress-brioche?! Stupid dry-clean-only poly-silk shrinking!\"",
-        5: "\"Do *not* compare me to a well-fed winter marmot while I'm holding a clipboard! This pencil skirt was sewn wrong!\"",
-    },
-}
-
-BLOAT_ONLY_QUOTES: Dict[str, str] = {
-    "aristocratic_blame": "\"Wrap styles are *meant* to be eased half an inch after steamed whole milk, darling—it's elementary tailoring, not gluttony.\"",
-    "psych_rationalizer": "\"Whew, okay, rich brioche plus a whole mug of breve definitely sits heavy for an hour—good thing temporary fullness isn't real weight.\"",
-    "athlete_muscle_claim": "\"Man, that pastry-and-breve combo hits like a brick! Totally just a post-meal food baby though—I'll burn it right off by tomorrow.\"",
-    "european_sizing_snob": "\"American baristas steam far too much air into whole milk; it creates the most inconvenient temporary waist pressure.\"",
-    "dorm_dryer_shrinkage": "\"That's just my 'post-tart breathing button'! Everyone unbuttons the bottom of their cardigan after hot chocolate, it flattens right out by morning!\"",
-    "logical_fallacy_debater": "\"Transient gastric distension from steamed cream has zero bearing on baseline body composition. It will equilibrate overnight.\"",
-    "absentminded_oversized_sweaters": "\"Oh... my stomach feels awfully round and warm under my sweater all of a sudden. Did I really drink that whole white mocha already?\"",
-    "stress_posture_excuse": "\"Ugh, drinking a heavy breve too fast while reading spreadsheets always makes my waistband feel tight for the afternoon.\"",
-}
 
 CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
     "delphine": {
@@ -305,7 +229,7 @@ def describe_female_character(
     location_id: str,
     week: int,
 ) -> Dict[str, Any]:
-    """Generates physical, Body Fat %, wardrobe, and slice-of-life spotlight explicitly separating bloat from real gain."""
+    """Generates physical, Body Fat %, wardrobe, slice-of-life spotlight, and speech-pattern-authentic denial line."""
     cid = char_state["id"]
     spec = CHARACTERS[cid]
     metrics = get_character_metrics(char_state)
@@ -343,7 +267,6 @@ def describe_female_character(
             f"Wearing {outfit}, the fabric drapes cleanly with effortless breathing room and a flat, unbloated "
             f"{metrics['waist_cm']:.1f} cm waist.{faded_note}"
         )
-        denial_line = DENIAL_QUOTES[spec["denial_archetype"]][0]
 
     elif bvg == "bloat_only":
         physique_prose = (
@@ -365,7 +288,6 @@ def describe_female_character(
             f"yet feels {metrics['fit_status'].lower()} right across her warm, rounded post-pastry tummy—most of that volume "
             f"will fade away as water/digestion while only net surplus calories convert into lasting tissue."
         )
-        denial_line = BLOAT_ONLY_QUOTES[spec["denial_archetype"]]
 
     else:
         if stage == 1:
@@ -418,8 +340,16 @@ def describe_female_character(
                 f"{metrics['resting_waist_cm']:.1f} cm out to **{metrics['waist_cm']:.1f} cm (+{metrics['bloat_waist_cm']:.1f} cm)**, "
                 f"escalating her waistband to **{metrics['fit_status'].lower()}**!"
             )
-        denial_line = DENIAL_QUOTES[spec["denial_archetype"]][stage]
 
+    denial_line, denial_mode = generate_heroine_denial_quote(
+        cid=cid,
+        char_state=char_state,
+        metrics=metrics,
+        outfit=outfit,
+        location_id=location_id,
+        week=week,
+    )
+    voice_profile = HEROINE_SPEECH_PROFILES[cid]
     action_prose = f" Right now, she {sol['idle_habit']}, and {sol['fit_action']}."
 
     return {
@@ -429,6 +359,8 @@ def describe_female_character(
         "metrics": metrics,
         "outfit": outfit,
         "micro_actions": sol,
+        "voice_short": voice_profile["voice_short"],
+        "denial_mode": denial_mode,
         "full_description": f"{header_prose} {physique_prose} {fit_prose}{action_prose}",
         "denial_quote": denial_line,
     }
