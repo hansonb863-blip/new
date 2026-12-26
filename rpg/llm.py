@@ -143,30 +143,52 @@ def _describe_stage_for_novelist(
         ),
     }[stage]
 
+    cap_summary = (
+        f" [Live stomach fill: {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg ({m['stomach_fill_pct']:.0f}% of comfortable capacity)"
+        + (
+            f"; ~{m['current_meal_kcal']:,} kcal digesting -> ~+{m['pending_tissue_kg']:.2f} kg permanent tissue converting as bloat fades]"
+            if m.get("pending_tissue_kg", 0.0) >= 0.04
+            else "]"
+        )
+        if m["stomach_bloat_kg"] >= 0.05
+        else ""
+    )
+
     if bvg == "baseline_clean":
         bloat_note = (
-            f"TEMPORARY BLOAT STATUS (UNBLOATED): Her stomach is settled and flat (+0.0 cm waist bloat). "
+            f"TEMPORARY BLOAT STATUS (UNBLOATED): Her stomach is settled and flat (+0.0 cm waist bloat; 0.00 / {m['stomach_capacity_kg']:.2f} kg capacity). "
             f"Her {spot['outfit']} drapes cleanly and comfortably with easy breathing room."
         )
     elif bvg == "bloat_only":
+        over_hint = (
+            f" Her stomach is stuffed to/past its {m['stomach_capacity_kg']:.2f} kg capacity ({m['stomach_fill_pct']:.0f}% full)!"
+            if m["stomach_fill_pct"] >= 98.0
+            else ""
+        )
         bloat_note = (
             f"TEMPORARY BLOAT STATUS (TEMPORARY BLOAT ONLY — NOT REAL FAT GAIN): She just ate/drank +{m['total_bloat_kg']:.2f} kg "
-            f"of rich café treats, temporarily rounding ONLY her stomach/waistline (+{m['bloat_waist_cm']:.1f} cm waist fullness). "
-            f"Keep her face, arms, hips, and thighs completely trim! Show only a warm, pleasantly full post-pastry tummy making "
-            f"the waistband/tie/bottom button of her {spot['outfit']} feel temporarily snug right now."
+            f"of rich café treats (+{m['stomach_bloat_kg']:.2f} kg physical bolus + +{m['glycogen_water_kg']:.2f} kg carb water){cap_summary}, "
+            f"temporarily rounding ONLY her stomach/waistline (+{m['bloat_waist_cm']:.1f} cm waist fullness).{over_hint} "
+            f"Keep her face, arms, hips, and thighs completely trim! Show her rounded post-treat belly pressing against "
+            f"the waistband/tie/buttons of her {spot['outfit']} ({m['fit_status']})."
         )
     elif bvg == "actual_gain_unbloated":
         bloat_note = (
-            f"TEMPORARY BLOAT STATUS (ZERO ACTIVE BLOAT — 100% REAL PERMANENT GAIN): Her stomach is completely empty/settled right now, "
-            f"yet her {spot['outfit']} STILL sits at '{m['resting_fit_status']}' across her hips, thighs, chest, and waist! "
-            f"Highlight the comedic irony if she tries to blame 'temporary coffee/water bloat' when her skirt/jacket is tight around "
-            f"her hips and arms before she's even eaten!"
+            f"TEMPORARY BLOAT STATUS (ZERO ACTIVE BLOAT — 100% REAL PERMANENT GAIN): Her stomach is completely empty/settled right now "
+            f"(0.00 / {m['stomach_capacity_kg']:.2f} kg), yet her {spot['outfit']} STILL sits at '{m['resting_fit_status']}' across her "
+            f"hips, thighs, chest, and waist! Highlight the comedic irony if she tries to blame 'temporary coffee/water bloat' when her "
+            f"skirt/jacket is tight around her hips and arms before she's even eaten!"
         )
     else:
+        over_hint = (
+            f" She has been fed right up to/past her {m['stomach_capacity_kg']:.2f} kg stomach capacity ({m['stomach_fill_pct']:.0f}% full)!"
+            if m["stomach_fill_pct"] >= 98.0
+            else ""
+        )
         bloat_note = (
             f"TEMPORARY BLOAT STATUS (ACTIVE BLOAT STACKED ON REAL GAIN): On top of her permanent +{m['true_gain_kg']:.1f} kg curves "
             f"(which already leave {spot['outfit']} at '{m['resting_fit_status']}'), +{m['total_bloat_kg']:.2f} kg of fresh pastry/drink "
-            f"fullness adds +{m['bloat_waist_cm']:.1f} cm of immediate belly roundness, pushing her waistband to '{m['fit_status']}'!"
+            f"fullness{cap_summary} adds +{m['bloat_waist_cm']:.1f} cm of immediate belly roundness, pushing her waistband to '{m['fit_status']}'!{over_hint}"
         )
 
     voice_directive = build_claude_heroine_voice_directive(

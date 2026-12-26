@@ -275,8 +275,19 @@ def describe_female_character(
             f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting proportions "
             f"completely unchanged beneath {spec['skin']}."
         )
+        cap_clause = (
+            f" — packing her stomach to **{metrics['stomach_bloat_kg']:.2f} / {metrics['stomach_capacity_kg']:.2f} kg "
+            f"({metrics['stomach_fill_pct']:.0f}% capacity)**"
+            if metrics["stomach_fill_pct"] >= 95.0
+            else f" ({metrics['stomach_fill_pct']:.0f}% of her {metrics['stomach_capacity_kg']:.2f} kg stomach capacity)"
+        )
+        conv_clause = (
+            f", set to synthesize **~+{metrics['pending_tissue_kg']:.2f} kg** of lasting curves as those calories digest"
+            if metrics.get("pending_tissue_kg", 0.0) >= 0.05
+            else " while only net surplus calories convert into lasting tissue"
+        )
         bloat_detail = (
-            f"+{metrics['stomach_bloat_kg']:.2f} kg of digesting food/drink (~{char_state['current_meal_kcal']:.0f} kcal in her stomach) "
+            f"+{metrics['stomach_bloat_kg']:.2f} kg of digesting food/drink (~{char_state['current_meal_kcal']:.0f} kcal in her stomach{cap_clause}) "
             f"and +{metrics['glycogen_water_kg']:.2f} kg of carb water"
             if metrics["stomach_bloat_kg"] >= 0.05
             else f"+{metrics['glycogen_water_kg']:.2f} kg of lingering holiday/carb water puffiness on an empty stomach (draining away over the next few hours)"
@@ -285,12 +296,12 @@ def describe_female_character(
             f"**Temporary Bloat Only:** Although she hasn't gained real body fat yet, {bloat_detail} has temporarily "
             f"distended her waist from {metrics['resting_waist_cm']:.1f} cm out to **{metrics['waist_cm']:.1f} cm "
             f"(+{metrics['bloat_waist_cm']:.1f} cm bloat)**. Wearing {outfit}, it still fits her trim hips and shoulders cleanly, "
-            f"yet feels {metrics['fit_status'].lower()} right across her warm, rounded post-pastry tummy—most of that volume "
-            f"will fade away as water/digestion while only net surplus calories convert into lasting tissue."
+            f"yet feels {metrics['fit_status'].lower()} right across her warm, rounded post-pastry tummy—most of that physical volume "
+            f"will fade away as water/digestion{conv_clause}."
         )
 
     else:
-        if stage == 1:
+        if stage <= 1:
             physique_prose = (
                 f"At a permanent tissue weight of {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), a subtle, lasting autumn softness has "
@@ -334,9 +345,20 @@ def describe_female_character(
                 f"{metrics['resting_waist_cm']:.1f} cm waist—proving it isn't temporary coffee fullness anymore."
             )
         else:
+            cap_note = (
+                f" (~{char_state['current_meal_kcal']:.0f} kcal filling her stomach to **{metrics['stomach_bloat_kg']:.2f} / "
+                f"{metrics['stomach_capacity_kg']:.2f} kg [{metrics['stomach_fill_pct']:.0f}% capacity]**"
+                + (
+                    f", converting **~+{metrics['pending_tissue_kg']:.2f} kg** into real tissue as it digests)"
+                    if metrics.get("pending_tissue_kg", 0.0) >= 0.05
+                    else ")"
+                )
+                if metrics["stomach_bloat_kg"] >= 0.05
+                else ""
+            )
             fit_prose = (
                 f"**Permanent Gain + Active Bloat:** On top of {outfit} already sitting at *{metrics['resting_fit_status'].lower()}* "
-                f"on an empty stomach, +{metrics['total_bloat_kg']:.2f} kg of fresh treat bloat pushes her waist from "
+                f"on an empty stomach, +{metrics['total_bloat_kg']:.2f} kg of fresh treat bloat{cap_note} pushes her waist from "
                 f"{metrics['resting_waist_cm']:.1f} cm out to **{metrics['waist_cm']:.1f} cm (+{metrics['bloat_waist_cm']:.1f} cm)**, "
                 f"escalating her waistband to **{metrics['fit_status'].lower()}**!"
             )

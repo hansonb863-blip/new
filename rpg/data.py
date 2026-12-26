@@ -418,6 +418,9 @@ CAFE_MENU: List[Dict[str, Any]] = [
     {
         "id": "otter_mocha",
         "name": "Sea-Otter Hand-Holding White Mocha (with Whipped Heavy Cream)",
+        "unit_noun": "whipped white mocha",
+        "is_drink": True,
+        "serving_mass_kg": 0.46,
         "kcal": 640,
         "carbs_g": 74,
         "fat_g": 34,
@@ -428,6 +431,9 @@ CAFE_MENU: List[Dict[str, Any]] = [
     {
         "id": "capybara_tart",
         "name": "Capybara Hot-Spring Salted Caramel Mascarpone Tart",
+        "unit_noun": "salted-caramel mascarpone tart",
+        "is_drink": False,
+        "serving_mass_kg": 0.24,
         "kcal": 780,
         "carbs_g": 82,
         "fat_g": 46,
@@ -438,6 +444,9 @@ CAFE_MENU: List[Dict[str, Any]] = [
     {
         "id": "red_panda_brioche",
         "name": "Red-Panda Cinnamon Maple Brown-Butter Brioche",
+        "unit_noun": "cinnamon-maple brioche",
+        "is_drink": False,
+        "serving_mass_kg": 0.23,
         "kcal": 710,
         "carbs_g": 88,
         "fat_g": 35,
@@ -448,6 +457,9 @@ CAFE_MENU: List[Dict[str, Any]] = [
     {
         "id": "wombat_breve",
         "name": "Chubby Wombat Honey-Hazelnut Breve Latte",
+        "unit_noun": "honey-hazelnut breve latte",
+        "is_drink": True,
+        "serving_mass_kg": 0.44,
         "kcal": 590,
         "carbs_g": 52,
         "fat_g": 39,
@@ -458,6 +470,9 @@ CAFE_MENU: List[Dict[str, Any]] = [
     {
         "id": "pallas_cat_puff",
         "name": "Pallas's-Cat Double-Cream Custard Chouquette Box",
+        "unit_noun": "double-cream chouquette box",
+        "is_drink": False,
+        "serving_mass_kg": 0.27,
         "kcal": 860,
         "carbs_g": 91,
         "fat_g": 51,
@@ -468,6 +483,9 @@ CAFE_MENU: List[Dict[str, Any]] = [
     {
         "id": "pumpkin_pecan_pie",
         "name": "Chipmunk-Cheek Thanksgiving Maple Pecan & Mascarpone Pie Slice",
+        "unit_noun": "maple-pecan pie slice",
+        "is_drink": False,
+        "serving_mass_kg": 0.29,
         "kcal": 980,
         "carbs_g": 96,
         "fat_g": 58,
@@ -478,6 +496,9 @@ CAFE_MENU: List[Dict[str, Any]] = [
     {
         "id": "herbal_tea",
         "name": "Plain Chamomile & Lemon Balm Infusion (Zero-Surplus)",
+        "unit_noun": "cup of herbal tea",
+        "is_drink": True,
+        "serving_mass_kg": 0.33,
         "kcal": 15,
         "carbs_g": 3,
         "fat_g": 0,

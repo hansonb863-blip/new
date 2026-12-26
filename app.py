@@ -549,41 +549,59 @@ with tab_play:
             st.markdown("#### 🧁 Café Counter & Oblivious Slice-of-Life Actions")
 
             menu_options = {
-                m["id"]: f"{m['name']} ({m['kcal']} base kcal | {m['carbs_g']}g C / {m['fat_g']}g F)"
+                m["id"]: f"{m['name']} ({m['kcal']} kcal · ~{m.get('serving_mass_kg', 0.25):.2f} kg | {m['carbs_g']}g C / {m['fat_g']}g F)"
                 for m in CAFE_MENU
             }
-            selected_menu_id = st.selectbox(
-                "Select Gilded Finch Specialty on Hand (adds immediate stomach fullness now; net surplus converts to permanent curves overnight):",
-                options=list(menu_options.keys()),
-                format_func=lambda k: menu_options[k],
-            )
+            m_col, q_col = st.columns([0.76, 0.24])
+            with m_col:
+                selected_menu_id = st.selectbox(
+                    "Select Gilded Finch Specialty on Hand (adds immediate stomach mass now; net surplus converts to permanent kg as bloat digests):",
+                    options=list(menu_options.keys()),
+                    format_func=lambda k: menu_options[k],
+                )
+            with q_col:
+                serve_quantity = st.number_input(
+                    "Servings (organic ±)",
+                    min_value=1,
+                    max_value=25,
+                    value=1,
+                    step=1,
+                    help="Set a multi-item batch (e.g. 5 tarts or drinks) — handmade bakery cuts & pours naturally vary rather than landing bang-on!",
+                )
             extra_portion = st.checkbox(
-                "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+42% Whipped Breve Cream & Free Test-Batch Scone)",
+                "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
                 value=True,
             )
 
             c1, c2 = st.columns(2)
             action_triggered = None
             custom_text = ""
+            serve_btn_label = (
+                f"🥐 Serve {serve_quantity}× Specialty & Foam Art"
+                if serve_quantity > 1
+                else "🥐 Serve Specialty & Custom Foam Animal"
+            )
 
             with c1:
-                if st.button("🥐 Serve Specialty & Custom Foam Animal", use_container_width=True, type="primary"):
+                if st.button(serve_btn_label, use_container_width=True, type="primary"):
                     action_triggered = "serve_rich_treat"
-                if st.button("🐾 Make Girl-Specific Cute-Animal Parallel", use_container_width=True):
-                    action_triggered = "heroine_animal_parallel"
+                if st.button("🍽️ Feed Till Stomach Capacity (& More)", use_container_width=True):
+                    action_triggered = "serve_to_capacity"
                 if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat)", use_container_width=True):
                     action_triggered = "light_tea_and_walk"
 
             with c2:
                 if st.button(f"🦦 Share '{animal['animal'].split('(')[0].strip()}' Fun Fact", use_container_width=True):
                     action_triggered = "oblivious_animal_comment"
+                if st.button("🐾 Make Girl-Specific Cute-Animal Parallel", use_container_width=True):
+                    action_triggered = "heroine_animal_parallel"
                 if st.button("✨ Quiet, Sincere Penguin-Pebble Smile", use_container_width=True):
                     action_triggered = "sincere_moment"
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write custom dialogue, mention any animal, or type a time skip (e.g. 'Tell her about sea bunnies' or 'Skip 1 month'):",
-                    placeholder="e.g., Show them my Shima Enaga doodle while sliding over warm tarts, or 'A couple weeks pass...'",
+                    "Or write custom RP (supports quantities like '5 strawberry tarts' / '4 drinks', 'feed them till their stomach capacity', animal facts, or 'Skip 2 weeks'):",
+                    placeholder="e.g., Slide over five strawberry tarts, 'I feed them till their stomach capacity and more', or 'A couple weeks pass...'",
                 )
                 submitted = st.form_submit_button("Act / Speak / Time-Skip")
                 if submitted and typed_action.strip():
@@ -624,6 +642,7 @@ with tab_play:
                     custom_text=custom_text,
                     speech_memory=mem,
                     active_animal_note=scene["animal_note"],
+                    serve_quantity=float(serve_quantity),
                 )
                 for fid in fed_ids:
                     if fid not in game["fed_at_cafe_today"]:
@@ -774,6 +793,15 @@ with tab_play:
                 if (m.get("last_bloat_faded_kg", 0.0) >= 0.08 or m.get("last_bloat_converted_kg", 0.0) >= 0.02)
                 else ""
             )
+            stomach_fill_line = (
+                f"<b>Stomach Fill:</b> {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg "
+                f"(<b>{m['stomach_fill_pct']:.0f}%</b> · +{m['gastric_stretch_kg']:.2f} kg stretched)"
+            )
+            pending_conv_line = (
+                f" · <b>Digesting → Tissue:</b> ~{m['current_meal_kcal']:,} kcal → <b>~+{m['pending_tissue_kg']:.2f} kg</b> real curves"
+                if m.get("pending_tissue_kg", 0.0) >= 0.03
+                else ""
+            )
             st.markdown(
                 f"""
                 <div class="spotlight-card">
@@ -786,8 +814,8 @@ with tab_play:
                         <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}%)<br/>
                         <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
                         <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg<br/>
-                        <b>Intraday Digestion:</b> {m['hourly_stomach_rate_pct']:.1f}%/hr ({m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}% · ~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h) ·
-                        <b>Stomach Cap:</b> {m['stomach_capacity_kg']:.2f} kg (+{m['gastric_stretch_kg']:.2f} kg stretched){digestion_line}<br/>
+                        <b>Intraday Digestion:</b> {m['hourly_stomach_rate_pct']:.1f}%/hr ({m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}% · ~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h)<br/>
+                        {stomach_fill_line}{pending_conv_line}{digestion_line}<br/>
                         <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm<br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
@@ -832,13 +860,18 @@ with tab_dossiers:
                 f"{m['digestion_delta_pct']:+.1f}%/hr (Start {m['base_hourly_stomach_rate_pct']:.1f}%) · ~{m['slot_digestion_pct']:.0f}%/slot",
             )
             mc6.metric(
-                "Stomach Cap / Appetite",
-                f"{m['stomach_capacity_kg']:.2f} kg / {m['consumption_rate']:.2f}x",
-                f"+{m['gastric_stretch_kg']:.2f} kg stretched · {m['tdee']} kcal TDEE",
+                "Stomach Fill / Cap",
+                f"{m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg",
+                f"{m['stomach_fill_pct']:.0f}% full (+{m['gastric_stretch_kg']:.2f} kg stretched)",
             )
 
+            conv_summary = (
+                f" · **Digesting → Real Curves:** `~{m['current_meal_kcal']:,} kcal → ~+{m['pending_tissue_kg']:.2f} kg`"
+                if m.get("pending_tissue_kg", 0.0) >= 0.03
+                else ""
+            )
             st.markdown(
-                f"**Status:** `{m['bloat_vs_gain_badge']}` · **Digestion:** *{m['digestion_label']}* (t½ `{m['gastric_half_life_hrs']:.1f}h`) · "
+                f"**Status:** `{m['bloat_vs_gain_badge']}` · **Digestion:** *{m['digestion_label']}* (t½ `{m['gastric_half_life_hrs']:.1f}h`){conv_summary} · "
                 f"**Fit:** `{m['resting_fit_status']}` (empty) → `{m['fit_status']}` (live) · **Lore:** {spec['bio']}"
             )
             st.markdown(spot["full_description"])

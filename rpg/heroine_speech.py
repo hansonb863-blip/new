@@ -219,23 +219,56 @@ def extract_live_garment_focus(outfit: str, bvg_state: str) -> str:
 
 
 def extract_live_treat_focus(char_state: Dict[str, Any], bvg_state: str) -> str:
-    """Extracts a natural conversational name for what she most recently ate/drank (or empty stomach note)."""
+    """Extracts a natural conversational name (including multi-serving or capacity scale) for what she just ate/drank."""
+    import re as _re
+
     orders: List[str] = char_state.get("last_order_names") or []
-    raw_last = orders[-1].lower() if orders else ""
+    raw_entry = orders[-1] if orders else ""
+    raw_last = raw_entry.lower()
+
+    qty_val = 1.0
+    m_q = _re.match(r"^\s*~?(\d+(?:\.\d+)?)\s*[×x]\s*", raw_last)
+    if m_q:
+        try:
+            qty_val = float(m_q.group(1))
+        except ValueError:
+            qty_val = 1.0
+
+    is_cap = "stomach capacity" in raw_last
+
+    def _pluralize_treat(singular: str, plural: str) -> str:
+        if qty_val >= 1.75:
+            if abs(qty_val - round(qty_val)) < 0.15:
+                n_int = int(round(qty_val))
+                num_words = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 12: "twelve"}
+                n_str = num_words.get(n_int, str(n_int))
+                return f"all {n_str} of those {plural}"
+            return f"nearly {int(round(qty_val + 0.35))} whole {plural}"
+        if is_cap:
+            return f"that entire round of {plural}"
+        return f"that {singular}"
+
     if "mocha" in raw_last:
-        return "that whipped white mocha"
-    if "tart" in raw_last or "caramel" in raw_last or "mascarpone" in raw_last:
-        return "that salted-caramel tart"
-    if "brioche" in raw_last or "cinnamon" in raw_last:
-        return "that warm maple brioche"
+        return _pluralize_treat("whipped white mocha", "whipped white mochas")
+    if "capybara" in raw_last or "mascarpone tart" in raw_last or "salted caramel" in raw_last:
+        return _pluralize_treat("salted-caramel tart", "salted-caramel tarts")
+    if "brioche" in raw_last or "red-panda" in raw_last:
+        return _pluralize_treat("warm maple brioche", "warm maple brioches")
     if "breve" in raw_last or "hazelnut" in raw_last:
-        return "that rich honey-hazelnut breve"
+        return _pluralize_treat("rich honey-hazelnut breve", "rich honey-hazelnut breves")
     if "chouquette" in raw_last or "puff" in raw_last or "custard" in raw_last:
-        return "those vanilla custard puffs"
+        return f"all {int(round(qty_val))} boxes of those vanilla custard puffs" if qty_val >= 1.75 else "those vanilla custard puffs"
     if "pie" in raw_last or "pecan" in raw_last:
-        return "that maple-pecan pie slice"
-    if "chamomile" in raw_last or "tea" in raw_last:
-        return "that cup of herbal tea"
+        return _pluralize_treat("maple-pecan pie slice", "maple-pecan pie slices")
+    if "chamomile" in raw_last or "herbal tea" in raw_last:
+        return _pluralize_treat("cup of herbal tea", "cups of herbal tea")
+    if raw_entry and ("×" in raw_entry or "tart" in raw_last or "drink" in raw_last or "latte" in raw_last or "shake" in raw_last or "scone" in raw_last or "cake" in raw_last or "donut" in raw_last or "cookie" in raw_last or "croissant" in raw_last):
+        clean_base = _re.sub(r"^\s*~?\d+(?:\.\d+)?\s*[×x]\s*", "", raw_entry)
+        clean_base = _re.sub(r"\s*\(\+.*?\)", "", clean_base)
+        clean_base = _re.sub(r"\s*\[.*?\]", "", clean_base).strip().lower()
+        if clean_base:
+            plural_base = clean_base if clean_base.endswith("s") else (clean_base + "es" if clean_base.endswith("ch") else clean_base + "s")
+            return _pluralize_treat(clean_base, plural_base)
     if "bloat" in bvg_state:
         return "all that steamed cream and pastry"
     return "yesterday's café stop"
