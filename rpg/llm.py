@@ -1,9 +1,9 @@
 """
 Main Slice-of-Life Narrative & Game Master Engine powered by Anthropic Claude Sonnet 5.6 (claude-sonnet-5-6),
-with sharply contrasting per-heroine speech patterns (1–2 signature denial catchphrases + ~82% live improvisation),
-diversified Leo vocal cadences, non-repeating cute-animal fun-fact packets,
-trainable consumption limits, post-feast next-morning satiety hangover, heavy-weight satiety resistance,
-and explicit physiological grounding distinguishing TEMPORARY STOMACH BLOAT from ACTUAL PERMANENT WEIGHT GAIN.
+grounded in the Canadian Academic Calendar & Daily Weather Tracker, Canadian Holiday Event Foods & Venues,
+diversified 80-outfit wardrobes, dynamic 6-posture body language, highlighted Wardrobe Malfunctions,
+contrasting heroine speech patterns, trainable consumption limits, post-feast satiety hangover,
+heavy-weight satiety resistance, and TEMPORARY STOMACH BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
 import os
@@ -14,6 +14,7 @@ import httpx
 import streamlit as st
 
 from rpg.data import CHARACTERS, LOCATIONS, SEMESTER_MILESTONES
+from rpg.canadian_calendar import get_daily_canadian_weather
 from rpg.leo_persona import (
     LEO_SPEECH_CADENCES,
     LEO_GIRL_SPECIFIC_BANTER,
@@ -21,7 +22,7 @@ from rpg.leo_persona import (
 )
 from rpg.heroine_speech import build_claude_heroine_voice_directive
 from rpg.metabolism import get_character_metrics
-from rpg.appearance import describe_female_character, get_character_micro_action
+from rpg.appearance import describe_female_character
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-6"
 FALLBACK_CLAUDE_MODEL = "claude-sonnet-5-5"
@@ -99,20 +100,33 @@ def _describe_stage_for_novelist(
     char_state: Dict[str, Any],
     location_id: str,
     week: int,
+    day: int = 1,
+    slot_idx: int = 1,
+    seed: int = 2026,
     slot_name: str = "Afternoon Café Shift",
     player_name: str = "Leo",
+    wardrobe_override: str = "auto",
+    posture_override: str = "auto",
 ) -> str:
     """
-    Translates live Python stats into literary & vocal notes for Claude Sonnet 5.6, explicitly separating:
-      1. ACTUAL PERMANENT WEIGHT GAIN (cheeks, arms, hips, thighs, chest, and resting waist)
-      2. TEMPORARY BLOAT (immediate post-pastry/drink stomach fullness & water retention at the waistband ONLY)
-      3. CONSUMPTION LIMIT, POST-FEAST SATIETY HANGOVER & HEAVY-WEIGHT RESISTANCE
-      4. DISTINCT SPEECH PATTERN + 1-2 Signature Callbacks (~18%) vs. Fresh Improvisation (~82%)
+    Translates live Python stats, diversified Canadian outfit, dynamic posture, and Wardrobe Malfunction
+    into literary & vocal notes for Claude Sonnet 5.6.
     """
     spec = CHARACTERS[cid]
     m = get_character_metrics(char_state)
-    spot = describe_female_character(char_state, location_id, week)
-    sol = get_character_micro_action(cid, m["stage"], m["bloat_level"])
+    spot = describe_female_character(
+        char_state,
+        location_id,
+        week,
+        day=day,
+        slot_idx=slot_idx,
+        seed=seed,
+        wardrobe_override=wardrobe_override,
+        posture_override=posture_override,
+    )
+    sol = spot["micro_actions"]
+    posture = spot["posture"]
+    malf = spot["wardrobe_malfunction"]
     stage = m["stage"]
     bvg = m["bloat_vs_gain_state"]
 
@@ -180,7 +194,7 @@ def _describe_stage_for_novelist(
             f"TEMPORARY BLOAT STATUS (ZERO ACTIVE BLOAT — 100% REAL PERMANENT GAIN): Her stomach is completely empty/settled right now "
             f"(0.00 / {m['stomach_capacity_kg']:.2f} kg), yet her {spot['outfit']} STILL sits at '{m['resting_fit_status']}' across her "
             f"hips, thighs, chest, and waist! Highlight the comedic irony if she tries to blame 'temporary coffee/water bloat' when her "
-            f"skirt/jacket is tight around her hips and arms before she's even eaten!"
+            f"outfit is straining around her hips and bust before she's even eaten!"
         )
     else:
         over_hint = (
@@ -201,6 +215,14 @@ def _describe_stage_for_novelist(
         f"live appetite: {m['appetite_status_label']} (heavy-weight post-feast hangover resistance: {m['heavy_resistance_pct']}%)."
     )
 
+    malfunction_note = (
+        f"ACTIVE OUTFIT, DYNAMIC POSTURE & HIGHLIGHTED WARDROBE MALFUNCTION:\n"
+        f"  * Outfit ({spot['outfit_label']}): {spot['outfit']}\n"
+        f"  * Active Posture ({posture['label']}): She {posture['prose']}.\n"
+        f"  * Wardrobe Malfunction ({malf['tier_badge']} — {malf['cause_tag']}): {malf['detail']} "
+        f"(Weave this specific posture and garment malfunction naturally and vividly into the scene!)"
+    )
+
     voice_directive = build_claude_heroine_voice_directive(
         cid=cid,
         char_state=char_state,
@@ -218,13 +240,12 @@ def _describe_stage_for_novelist(
         f"- Personality, Appetite, Metabolism & Weight-Adapted Hourly Digestion: {', '.join(spec['personality_tags'])} "
         f"(consumption pace {m['consumption_rate']:.2f}x, comfortable stomach limit {m['stomach_capacity_kg']:.2f} kg "
         f"[{m['stretch_trained_pct']}% trained, max push {m['max_push_capacity_kg']:.2f} kg], metabolic speed {m['metabolic_factor']:.2f}x, "
-        f"hourly intraday digestion {m['hourly_stomach_rate_pct']:.1f}%/hr [{m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}%/hr start · "
-        f"{m['digestion_label']}, clears ~{m['slot_digestion_pct']:.0f}%/4.5h slot, half-life {m['gastric_half_life_hrs']:.1f}h]). {spec['bio']}\n"
+        f"hourly intraday digestion {m['hourly_stomach_rate_pct']:.1f}%/hr). {spec['bio']}\n"
         f"- {permanent_body_notes}\n"
         f"- {bloat_note}\n"
         f"- {appetite_limit_note}\n"
-        f"- Everyday Slice-of-Life Body Language: She {sol['idle_habit']}; when eating, she {sol['eating_habit']}; "
-        f"physically right now, she {sol['fit_action']}.\n"
+        f"- {malfunction_note}\n"
+        f"- Eating Habit: When eating, she {sol['eating_habit']}.\n"
         f"{voice_directive}\n"
         f"- Warmth/Fondness toward {player_name}: {char_state['affection']}/100 | Flustered/Blushing Level: {char_state['flustered']}/100."
     )
@@ -236,10 +257,7 @@ def _build_leo_voice_variety_packet(
     primary_animal: Optional[Dict[str, Any]] = None,
     leo_cadence: Optional[Dict[str, str]] = None,
 ) -> str:
-    """
-    Constructs a fresh, non-repeating Leo Vocal Cadence + 3-Species Cute-Animal Trivia & Foam-Art Packet
-    so Claude Sonnet 5.6 dramatically diversifies Leo's speech, metaphors, and fun facts every single turn.
-    """
+    """Constructs a fresh, non-repeating Leo Vocal Cadence + 3-Species Cute-Animal Trivia & Foam-Art Packet."""
     rng = random.SystemRandom()
     cadence = leo_cadence or rng.choice(LEO_SPEECH_CADENCES)
     excl = [primary_animal["id"]] if (primary_animal and "id" in primary_animal) else []
@@ -268,11 +286,11 @@ def _build_leo_voice_variety_packet(
         f"LEO'S DYNAMIC VOICE, SPEECH CADENCE & CUTE-ANIMAL REPERTOIRE (ROTATE FRESHLY — NEVER REPEAT STOCK CATCHPHRASES):\n"
         f"- **Active Conversational Cadence This Turn — {cadence['label']}:** {cadence['claude_directive']}\n"
         f"- **Physical Barista/Student Micro-Habit:** {player_name} {cadence['mannerism']}.\n"
-        f"- **Anti-Repetition Speech Rule:** Vary {player_name}'s phrasing richly from turn to turn! Do NOT reuse generic stock phrases "
-        f"(like always saying 'winter mammal insulation'). Mix gentle half-sentences, baking/proofing comparisons, literal-minded "
-        f"comfort fixes for 'shrinking wool / stiff buttons', earnest pop-quiz questions from his flashcards, and quiet 'penguin-pebble' "
-        f"sincerity delivered with zero awareness of romantic subtext.\n"
-        f"- **Fresh ETHO-204 Cute-Animal Facts Available This Turn (weave 1 or 2 naturally into his speech or foam art without repeating prior turns):**\n"
+        f"- **Anti-Repetition Speech Rule:** Vary {player_name}'s phrasing richly from turn to turn! Mix gentle half-sentences, "
+        f"baking/proofing comparisons, literal-minded comfort fixes for 'shrinking Canadian winter wool / stiff buttons', "
+        f"earnest pop-quiz questions from his flashcards, and quiet 'penguin-pebble' sincerity with zero awareness of romantic subtext "
+        f"or wardrobe malfunctions.\n"
+        f"- **Fresh ETHO-204 Cute-Animal Facts Available This Turn:**\n"
         + "\n".join(animal_lines)
         + ("\n- **Heroine-Tailored Oblivious Banter Inspiration:**\n" + "\n".join(heroine_hooks) if heroine_hooks else "")
     )
@@ -290,15 +308,45 @@ def _build_slice_of_life_system_prompt(
     primary_animal: Optional[Dict[str, Any]] = None,
     leo_cadence: Optional[Dict[str, str]] = None,
     gentle_mode: bool = False,
+    slot_idx: int = 1,
+    seed: int = 2026,
+    wardrobe_overrides: Optional[Dict[str, str]] = None,
+    posture_overrides: Optional[Dict[str, str]] = None,
 ) -> str:
-    """Builds a warm, literary slice-of-life light-novel System Prompt with contrasting heroine voices & improvised denial."""
+    """Builds a warm, literary Canadian slice-of-life System Prompt with weather, holidays, postures & malfunctions."""
     loc = LOCATIONS[location_id]
+    weather = get_daily_canadian_weather(week, day, seed)
+    active_hol = weather.get("active_holiday")
+    upcoming_hol = weather.get("upcoming_holiday")
     milestone = SEMESTER_MILESTONES.get(week, {})
-    ms_line = f"- Campus Season Note: {milestone.get('title')} — {milestone.get('summary')}" if milestone else ""
+    ms_line = f"- Campus Week Milestone: {milestone.get('title')} — {milestone.get('summary')}" if milestone else ""
+    hol_line = (
+        f"- ACTIVE CANADIAN HOLIDAY TODAY: **{active_hol['name']}** — {active_hol['summary']}"
+        if active_hol
+        else (
+            f"- Next Upcoming Canadian Holiday: {upcoming_hol['short_badge']} in {upcoming_hol['days_until']} day(s) ({upcoming_hol['start_date_str']})"
+            if upcoming_hol
+            else ""
+        )
+    )
     present_names_str = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
 
+    w_ov = wardrobe_overrides or {}
+    p_ov = posture_overrides or {}
     cast_notes = "\n\n".join(
-        _describe_stage_for_novelist(cid, char_states[cid], location_id, week, slot_name=slot_name, player_name=player_name)
+        _describe_stage_for_novelist(
+            cid,
+            char_states[cid],
+            location_id,
+            week,
+            day=day,
+            slot_idx=slot_idx,
+            seed=seed,
+            slot_name=slot_name,
+            player_name=player_name,
+            wardrobe_override=w_ov.get(cid, "auto"),
+            posture_override=p_ov.get(cid, "auto"),
+        )
         for cid in present_ids
     )
     leo_packet = _build_leo_voice_variety_packet(
@@ -315,45 +363,44 @@ def _build_slice_of_life_system_prompt(
     )
 
     bloat_vs_gain_rule = (
-        "CRITICAL REALISM RULE — DISTINGUISH TEMPORARY BLOAT, PERMANENT GAIN & POST-FEAST SATIETY HANGOVER:\n"
-        "   - **Temporary Bloat** (right after eating pastries or drinking steamed cream when Permanent Physique has no/low gain) "
-        "affects ONLY the stomach/waistband—leaving cheeks, arms, hips, and legs trim while making a wrap tie, cardigan bottom button, "
-        "or skirt waist feel warmly snug after a meal.\n"
-        "   - **Actual Permanent Weight Gain** softens cheeks, arms, hips, thighs, chest, AND baseline waist 24/7—even in the morning "
-        "on an empty stomach before eating!\n"
-        "   - **Consumption Limit & Post-Feast Hangover:** Honor the ledger's `consumption outcome` verbatim! If she hits her single-meal "
-        "push ceiling, show her physically tapping out and leaving remaining pastries behind; if she has a post-feast satiety hangover "
-        "(like the morning after Thanksgiving), show her unhungry and barely nibbling—whereas if she has reached a fairly heavy permanent "
-        "weight with high hangover resistance, highlight how effortlessly her heavy-weight appetite shrugs off yesterday's feast!"
+        "CRITICAL REALISM RULE — CANADIAN SEASONS, POSTURES, WARDROBE MALFUNCTIONS & BLOAT VS. PERMANENT GAIN:\n"
+        "   - **Canadian Season & Weather Grounding:** Ground the sensory atmosphere in today's exact Canadian date, temperature/windchill (°C), "
+        "snow/rain/maple leaves, and any active Canadian holiday (October Canadian Thanksgiving, Boxing Day, Winterlude, Family Day, Cabane à Sucre, etc.).\n"
+        "   - **Dynamic Postures & Highlighted Wardrobe Malfunctions:** Show each heroine in her exact `Active Posture` and highlight her specific "
+        "`Wardrobe Malfunction` (gapping pearl/cardigan buttons, snagged parka/track zippers, riding-up hems exposing a soft waist roll, or secretly "
+        "popped/unhooked skirt clasps hidden behind binders/tablets/handbags—while Leo remains 100% innocently oblivious!).\n"
+        "   - **Temporary Bloat vs. Actual Permanent Gain:** Temporary bloat affects ONLY the stomach/waistband, whereas permanent gain softens cheeks, "
+        "arms, hips, thighs, chest, AND resting waist 24/7 even on an empty morning stomach.\n"
+        "   - **Consumption Limit & Post-Feast Hangover:** Honor the ledger's `consumption outcome` verbatim!"
         if not gentle_mode
-        else "Focus warmly on each young woman's hair, eyes, expressive gestures, autumn outfit details, cozy café habits, "
-        "and lighthearted banter."
+        else "Focus warmly on the Canadian seasonal atmosphere, each young woman's hair, eyes, posture, outfit details, cozy café habits, and lighthearted banter."
     )
 
-    return f"""You are writing scenes for **Caldemere Café Chronicles**, an upbeat, cozy college **slice-of-life** romantic-comedy light novel set at Caldemere University (all characters are adult university women).
+    return f"""You are writing scenes for **Caldemere Café Chronicles**, an upbeat, cozy Canadian college **slice-of-life** romantic-comedy light novel set at Caldemere University (all characters are adult university women).
 
 STORYTELLING & SCENE GUIDELINES:
-1. **Unhurried Cozy Slice-of-Life Atmosphere:**
-   - Write warm, sensory everyday scenes filled with espresso steam, browned-butter pastry aromas, sunlight or autumn breeze against wooden café booths, clinking porcelain forks, open study binders, and natural college banter.
-2. **Rich Visual & Behavioral Focus on EVERY Woman Present ({present_names_str}):**
+1. **Unhurried Cozy Canadian Slice-of-Life Atmosphere:**
+   - Write warm, sensory everyday scenes filled with espresso steam, maple butter tarts, browned-butter aromas, Canadian autumn leaves or sub-zero window frost, clinking porcelain forks, open study binders, and natural college banter.
+2. **Rich Visual, Posture & Wardrobe-Malfunction Focus on EVERY Woman Present ({present_names_str}):**
    - Give vivid, equal screen time to **each** character in the scene ({present_names_str}).
    - {bloat_vs_gain_rule}
-   - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry, easing a wrap tie after a filling drink, smoothing a skirt hem, or blaming dry cleaners and laundry heat.
 3. **Sharply Contrasting Speech Patterns & Improvised Denial (CRITICAL VOICE RULE):**
-   - **Every heroine MUST sound unmistakably different** in grammar, rhythm, contractions, punctuation, and vocabulary—you should be able to cover up dialogue attributions and still tell immediately who is speaking (e.g., Yselle uses *zero* contractions and debate premises; Ione drops subjects in punchy athlete fragments; Maëlys murmurs in quiet ellipses with *zero* exclamation marks; Elowen chirps in breathless run-on exclamations; Saskia trails off in shy ellipses and starry physics metaphors; Nessa gives wry booth-side psych commentary calling Leo 'chef'; Léonie clips sentences like brisk clipboard bullet points; Delphine glides in haughty couture poise until flustered em-dashes crack her voice).
-   - **1–2 Signature Denial Quotes Only on Rare Callback Turns; Improvise Everything Else:** Follow each character's `Denial & Dialogue Improvisation Directive` below. Never repeat canned catchphrases turn after turn—improvise fresh, spontaneous, unscripted dialogue and rationalizations tied directly to what she actually ate/drank (or couldn't eat due to post-feast fullness!), the specific garment seam/button she is wearing right now, the time of day, and {player_name}'s remark!
+   - **Every heroine MUST sound unmistakably different** in grammar, rhythm, contractions, punctuation, and vocabulary.
+   - Follow each character's `Denial & Dialogue Improvisation Directive` below—improvising fresh, spontaneous rationalizations tied directly to her current diversified outfit, posture, wardrobe malfunction, weather, and what she actually ate/drank!
 4. **All-Female Campus Cast:**
    - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
-5. **The Oblivious Barista Protagonist ({player_name}) — Richly Varied Speech & Cute-Animal Trivia:**
-   - {player_name} is a quietly handsome, soft-spoken, unassuming university student who majors in *"Animals Are Cute Studies"* (*ETHO-204*) and works part-time baking pastries and sculpting chubby animal foam art at **The Gilded Finch**. He is sweet-natured, very airheaded, introverted, and blissfully oblivious to both romantic schemes and why the girls get flustered over snug outfits.
-   - Give {player_name} natural, memorable spoken dialogue in every scene using the rotating vocal cadence and fresh cute-animal trivia packet below!
+5. **The Oblivious Barista Protagonist ({player_name}):**
+   - {player_name} is a quietly handsome, soft-spoken, unassuming university student majoring in *"Animals Are Cute Studies"* (*ETHO-204*) and working part-time at **The Gilded Finch** (and its seasonal Canadian campus pop-ups). He is sweet-natured, very airheaded, introverted, and 100% oblivious to both romance and wardrobe malfunctions.
 6. **Continuity & Secrets:**
 {secrets_rules}
 
 {leo_packet}
 
-CURRENT SCENE SETTING:
-- Academic Year Week {week}, Day {day} ({slot_name}) — **{loc['name']}** ({loc['desc']})
+CURRENT CANADIAN CALENDAR, LIVE WEATHER & VENUE:
+- Canadian Academic Calendar: Week {week}, Day {day} — **{weather['date_pretty']}** ({weather['season_label']})
+- Live Daily Weather: {weather['icon']} **{weather['condition']}** | High **{weather['high_c']}°C** / Low **{weather['low_c']}°C** (Feels Like **{weather['feels_like_c']}°C**, Wind {weather['wind_kmh']} km/h — {weather['precip_note']}). {weather['layer_cue']}
+{hol_line}
+- Time Slot & Venue: {slot_name} — **{loc['name']}** ({loc['desc']})
 {ms_line}
 
 CHARACTERS IN THIS SCENE:
@@ -569,8 +616,12 @@ def generate_scene_opening_with_claude(
     recent_history: Optional[List[str]] = None,
     timeskip_report: Optional[Dict[str, Any]] = None,
     leo_cadence: Optional[Dict[str, str]] = None,
+    slot_idx: int = 1,
+    seed: int = 2026,
+    wardrobe_overrides: Optional[Dict[str, str]] = None,
+    posture_overrides: Optional[Dict[str, str]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates a slice-of-life opening scene with contrasting heroine speech patterns & fresh Leo trivia."""
+    """Generates a Canadian slice-of-life opening scene with daily weather, postures & wardrobe malfunctions."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -583,6 +634,10 @@ def generate_scene_opening_with_claude(
         primary_animal=animal_note,
         leo_cadence=leo_cadence,
         gentle_mode=False,
+        slot_idx=slot_idx,
+        seed=seed,
+        wardrobe_overrides=wardrobe_overrides,
+        posture_overrides=posture_overrides,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
         player_name=player_name,
@@ -596,7 +651,14 @@ def generate_scene_opening_with_claude(
         primary_animal=animal_note,
         leo_cadence=leo_cadence,
         gentle_mode=True,
+        slot_idx=slot_idx,
+        seed=seed,
+        wardrobe_overrides=wardrobe_overrides,
+        posture_overrides=posture_overrides,
     )
+    weather = get_daily_canadian_weather(week, day, seed)
+    active_hol = weather.get("active_holiday")
+    hol_note = f" Today is **{active_hol['name']}** ({active_hol['summary']})." if active_hol else ""
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
         "Recent Continuity (do NOT repeat the same animal fact, heroine denial line, or Leo dialogue used here):\n"
@@ -614,41 +676,38 @@ def generate_scene_opening_with_claude(
         skip_lines = []
         for cid in present_ids:
             r = rep_map[cid]
-            tg_str = f", including {r['thanksgiving_kcal']:,} kcal across Thanksgiving feasts/pies" if r["thanksgiving_kcal"] > 0 else ""
+            tg_str = f", including {r['thanksgiving_kcal']:,} kcal across Canadian holiday feasts" if r["thanksgiving_kcal"] > 0 else ""
             skip_lines.append(
                 f"- {r['name']}: visited the café {r['visits_during_skip']} times ({r['pastries_during_skip']} rich servings{tg_str}); "
                 f"PERMANENT TRUE WEIGHT went from {r['start_kg']:.1f} kg ({r['start_bf_pct']:.1f}% BF) to {r['end_kg']:.1f} kg "
                 f"({r['end_bf_pct']:.1f}% BF, {r['delta_kg']:+.2f} kg permanent tissue, plus +{r['bloat_kg']:.2f} kg residual water bloat); "
                 f"empty-stomach outfit fit is now '{r['fit_status']}'."
             )
-        tg_banner = " This time skip spanned Caldemere's 4-day Thanksgiving Harvest Break & Banquet!" if tg_days > 0 else ""
+        tg_banner = f" This time skip spanned {tg_days} Canadian Holiday Feast day(s)!" if tg_days > 0 else ""
         user_prompt = (
             f"{prior_ctx}"
-            f"TIME SKIP JUST OCCURRED: **{days} days** have elapsed ({timeskip_report['regime_label']}).{tg_banner}\n"
+            f"TIME SKIP JUST OCCURRED: **{days} days** have elapsed ({timeskip_report['regime_label']}), landing on "
+            f"**{weather['date_pretty']}** ({weather['season_label']}, {weather['condition']} {weather['high_c']}°C / Feels Like {weather['feels_like_c']}°C).{tg_banner}{hol_note}\n"
             f"Permanent tissue vs. residual bloat changes over these {days} days for **{girl_names}**:\n"
             + "\n".join(skip_lines)
             + f"\n\nWrite a vivid 4–5 paragraph slice-of-life 'weeks later' scene at **{LOCATIONS[location_id]['name']}** "
-            f"(Week {week}, Day {day}, {slot_name}) where {player_name} is tending his spot with his 'Animals Are Cute Studies' "
-            f"notebook open to **{animal_note['animal']}** ({animal_note['fact']}) and sculpting **{foam_hint}**:\n"
-            f"1. Evoke the cozy passage of those {days} days, making clear that any temporary meal fullness from earlier weeks "
-            f"didn't all vanish—for frequent café visitors, real permanent softness stayed on their cheeks, hips, thighs, and waist "
-            f"even before ordering anything today!\n"
+            f"(Week {week}, Day {day}, {slot_name}) where {player_name} has his 'Animals Are Cute Studies' "
+            f"notebook open to **{animal_note['animal']}** ({animal_note['fact']}) and is sculpting **{foam_hint}**:\n"
+            f"1. Evoke the shifting Canadian weather/season and show each heroine in her exact diversified seasonal outfit, active posture, and highlighted wardrobe malfunction!\n"
             f"2. Give each woman present (**{girl_names}**) spoken lines in her own unmistakable speech pattern, improvising "
-            f"fresh, moment-specific rationalizations for why her current outfit sits snug while {player_name} shares his "
-            f"**{animal_note['animal']}** trivia in this turn's active vocal cadence."
+            f"fresh rationalizations while {player_name} shares his **{animal_note['animal']}** trivia in his active cadence."
         )
     else:
         user_prompt = (
             f"{prior_ctx}"
-            f"Write the slice-of-life opening scene for **Week {week}, Day {day} ({slot_name})** at "
-            f"**{LOCATIONS[location_id]['name']}**.\n"
+            f"Write the slice-of-life opening scene for **Week {week}, Day {day} ({weather['date_pretty']}, {slot_name})** at "
+            f"**{LOCATIONS[location_id]['name']}** during **{weather['icon']} {weather['condition']} ({weather['high_c']}°C, Feels Like {weather['feels_like_c']}°C)**.{hol_note}\n"
             f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
             f"**{animal_note['animal']}** ({animal_note['fact']}) and practicing **{foam_hint}**.\n"
             f"- Characters in this scene: **{girl_names}**.\n"
-            f"- Give **every** young woman present ({girl_names}) rich descriptions of her appearance, outfit fit, live appetite/post-feast state, small "
-            f"everyday actions, and spoken banter in her **distinct speech pattern**—improvising fresh, unscripted lines "
-            f"that match her live bloat-vs-permanent-gain state (never repeating stock catchphrases back-to-back).\n"
-            f"- Include a brief, warmly voiced greeting or cute-animal musing from {player_name} in his active cadence, pausing naturally for the player's next choice."
+            f"- Give **every** young woman present ({girl_names}) rich descriptions of her appearance, diversified seasonal outfit, "
+            f"exact active posture, highlighted wardrobe malfunction, live appetite/post-feast state, and spoken banter in her **distinct speech pattern**.\n"
+            f"- Include a brief, warmly voiced greeting or cute-animal musing from {player_name} in his active cadence."
         )
 
     return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
@@ -669,8 +728,12 @@ def generate_turn_outcome_with_claude(
     recent_history: Optional[List[str]] = None,
     animal_note: Optional[Dict[str, Any]] = None,
     leo_cadence: Optional[Dict[str, str]] = None,
+    slot_idx: int = 1,
+    seed: int = 2026,
+    wardrobe_overrides: Optional[Dict[str, str]] = None,
+    posture_overrides: Optional[Dict[str, str]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
-    """Generates the slice-of-life turn continuation with contrasting heroine speech patterns & improvised denial."""
+    """Generates the slice-of-life turn continuation with postures, wardrobe malfunctions & improvised denial."""
     sys_prompt = _build_slice_of_life_system_prompt(
         player_name=player_name,
         week=week,
@@ -683,6 +746,10 @@ def generate_turn_outcome_with_claude(
         primary_animal=animal_note,
         leo_cadence=leo_cadence,
         gentle_mode=False,
+        slot_idx=slot_idx,
+        seed=seed,
+        wardrobe_overrides=wardrobe_overrides,
+        posture_overrides=posture_overrides,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
         player_name=player_name,
@@ -696,6 +763,10 @@ def generate_turn_outcome_with_claude(
         primary_animal=animal_note,
         leo_cadence=leo_cadence,
         gentle_mode=True,
+        slot_idx=slot_idx,
+        seed=seed,
+        wardrobe_overrides=wardrobe_overrides,
+        posture_overrides=posture_overrides,
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
@@ -714,12 +785,11 @@ def generate_turn_outcome_with_claude(
     user_prompt = (
         f"{prior_ctx}"
         f"OPENING SCENE JUST BEFORE THIS:\n{opening_scene_text}\n\n"
-        f"WHAT HAPPENS THIS TURN (INCLUDING LEO'S CADENCE, ANIMAL TRIVIA, CONSUMPTION LIMITS & BLOAT vs. PERMANENT GAIN STATE):\n{clean_ledger}\n\n"
+        f"WHAT HAPPENS THIS TURN (INCLUDING CANADIAN WEATHER, LEO'S CADENCE, CONSUMPTION LIMITS, POSTURES & WARDROBE MALFUNCTIONS):\n{clean_ledger}\n\n"
         f"Continue this slice-of-life scene in 3–5 vivid, unhurried paragraphs:\n"
-        f"1. Give {player_name} expressive, fresh spoken dialogue matching his active vocal cadence and the cute-animal fun facts in the ledger—never repeating stock lines from earlier turns.\n"
-        f"2. Focus heavily on the appearance, eating/drinking mannerisms (including whether she pushed past her comfortable limit, hit her physical push ceiling, barely nibbled due to a Thanksgiving-style post-feast hangover, or shrugged off yesterday's feast thanks to her heavy weight!), body language, and clothing fit of **every** "
-        f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach fullness/bloat** from **actual permanent curves**.\n"
-        f"3. Make **each** woman's spoken dialogue unmistakably distinct in syntax, contractions, tempo, and word choice "
-        f"per her Speech Pattern Blueprint—improvising fresh, moment-specific excuses on the spot alongside {player_name}'s endearing obliviousness."
+        f"1. Give {player_name} expressive, fresh spoken dialogue matching his active vocal cadence and the cute-animal fun facts in the ledger.\n"
+        f"2. Focus heavily on the appearance, eating/drinking mannerisms, active posture, and **highlighted wardrobe malfunction** of **every** "
+        f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach bloat** from **actual permanent curves**.\n"
+        f"3. Make **each** woman's spoken dialogue unmistakably distinct per her Speech Pattern Blueprint—improvising fresh excuses on the spot alongside {player_name}'s endearing obliviousness."
     )
     return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)

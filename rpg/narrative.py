@@ -1,8 +1,8 @@
 """
 Slice-of-life multi-girl scene generation, time-skip montages, and player turn resolution
-with sharply contrasting per-heroine speech patterns (1–2 signature quotes + ~82% improvised dialogue),
-diversified Leo speech cadences, 64 cute-animal fun facts, heroine-tailored banter,
-trainable consumption limits, pushable single-meal ceilings, post-feast next-morning satiety hangover,
+with daily Canadian weather & statutory/campus holidays, 4 Canadian event venues,
+diversified 10-outfit wardrobes, dynamic 6-posture body language, highlighted Wardrobe Malfunctions,
+contrasting heroine speech patterns, trainable consumption limits, post-feast satiety hangover,
 heavy-weight appetite resistance, and TEMPORARY BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
@@ -13,6 +13,7 @@ from rpg.data import (
     CAFE_MENU,
     LOCATIONS,
 )
+from rpg.canadian_calendar import get_daily_canadian_weather
 from rpg.leo_persona import (
     LEO_SERVE_EXTRA_SPEECH,
     LEO_SERVE_STANDARD_SPEECH,
@@ -27,13 +28,12 @@ from rpg.leo_persona import (
 )
 from rpg.heroine_speech import improvise_heroine_turn_reaction
 from rpg.metabolism import (
-    get_character_metrics,
     apply_cafe_treat,
     apply_feeding_plan,
     parse_feeding_intent_from_text,
     settle_bloat_via_tea_and_walk,
 )
-from rpg.appearance import describe_female_character, get_character_micro_action
+from rpg.appearance import describe_female_character
 
 
 GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
@@ -41,11 +41,15 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
         "cafe": (
             "The brass door chime announces **Delphine Vauclair**, who steps into the warm espresso-scented air as though "
             "entering a Paris salon—until her sapphire eyes lock onto Leo behind the counter and she slows down to arrange "
-            "herself at the nearest counter stool, pretending she merely happened to be passing by."
+            "herself near the front stool, pretending she merely happened to be passing by."
         ),
         "campus": (
             "Near the stone pathway, **Delphine Vauclair** slows her pace the instant she spots Leo and his ethology binder, "
             "casually flipping her champagne-blonde hair over one shoulder while waiting for him to look up and admire her."
+        ),
+        "event": (
+            "Drawing glances across the seasonal crowd, **Delphine Vauclair** drifts toward Leo's holiday counter with "
+            "regal composure, pretending she came strictly to critique the seasonal décor rather than monopolize his attention."
         ),
     },
     "nessa": {
@@ -58,6 +62,10 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
             "**Nessa Quillan** strolls up with a coffee sleeve in hand and a mischievous curve to her lips, clearly delighted "
             "to stumble across Leo's quiet study spot away from noisy lecture halls."
         ),
+        "event": (
+            "**Nessa Quillan** claims the best spectator perch beside Leo's festive counter with a steaming mug already in hand, "
+            "grinning as she soaks up the Canadian holiday bustle and first dibs on fresh event treats."
+        ),
     },
     "ione": {
         "cafe": (
@@ -68,15 +76,23 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
             "**Ione Mercer** jogs lightly down the path with her gym bag slung over one shoulder, spotting Leo and immediately "
             "veering over with a bright, unpretentious wave."
         ),
+        "event": (
+            "Radiating rosy-cheeked Canadian outdoor energy, **Ione Mercer** strides right up to Leo's seasonal station "
+            "rubbing her hands together and grinning enthusiastically at the hot holiday menu."
+        ),
     },
     "maelys": {
         "cafe": (
-            "Over by the rain-speckled front window, **Maëlys Corven** glides into a velvet-cushioned chair with catlike quietness, "
+            "Over by the frost-kissed front window, **Maëlys Corven** glides into a velvet-cushioned chair with catlike quietness, "
             "setting her designer handbag aside as her cool silver-gray eyes take in every subtle glance around Leo's counter."
         ),
         "campus": (
             "**Maëlys Corven** pauses beneath the archway with a sleek notebook against her hip, her knowing half-smile "
             "suggesting she finds Leo's peaceful obliviousness infinitely more intriguing than campus politics."
+        ),
+        "event": (
+            "Lingering just inside the warm lantern glow, **Maëlys Corven** observes the festive Canadian crowd in velvet silence "
+            "before drifting effortlessly to the quietest corner of Leo's counter."
         ),
     },
     "elowen": {
@@ -88,6 +104,10 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
             "**Elowen Vauclair** trots over carrying an oversized Art History portfolio under one arm, beaming cheerfully "
             "the moment she recognizes Leo's messy animal-doodle notebook."
         ),
+        "event": (
+            "**Elowen Vauclair** practically skips up to Leo's seasonal stall with her camera out and her cheeks flushed pink "
+            "from the crisp Canadian air, gasping happily at today's festive specials."
+        ),
     },
     "yselle": {
         "cafe": (
@@ -97,6 +117,10 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
         "campus": (
             "**Yselle Marceau** walks past with immaculate posture and a stack of political philosophy volumes, pausing "
             "with a raised silver eyebrow when she sees what Leo is earnestly sketching in his seminar margins."
+        ),
+        "event": (
+            "Maintaining austere parliamentary dignity amid the festive lights, **Yselle Marceau** steps up to Leo's seasonal "
+            "counter insisting she requires only a brief thermal respite—while her violet eyes linger on the warm maple pastries."
         ),
     },
     "saskia": {
@@ -108,6 +132,10 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
             "**Saskia Bellant** nearly wanders past with her nose buried in an orbital mechanics textbook before blinking "
             "warmly in recognition and drifting shyly toward Leo's bench."
         ),
+        "event": (
+            "Bundled cozily against the Canadian weather, **Saskia Bellant** drifts toward the warmth of Leo's festive counter "
+            "with starry eyes and fogged reading glasses, drawn automatically by the smell of maple and hot chocolate."
+        ),
     },
     "leonie": {
         "cafe": (
@@ -118,8 +146,40 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
             "**Léonie Serrat** briskly checks off three venue items on her clipboard before slowing beside Leo's spot, "
             "visibly relieved to stand next to someone who isn't demanding an emergency gala budget increase."
         ),
+        "event": (
+            "Doing a brisk coordinator walkthrough of the seasonal venue with her tablet in hand, **Léonie Serrat** Bee-lines "
+            "straight for Leo's catering station for an 'emergency five-minute calorie audit.'"
+        ),
     },
 }
+
+
+def _build_spotlights_for_present(
+    present_ids: List[str],
+    char_states: Dict[str, Dict[str, Any]],
+    location_id: str,
+    week: int,
+    day: int = 1,
+    slot_idx: int = 1,
+    seed: int = 2026,
+    wardrobe_overrides: Optional[Dict[str, str]] = None,
+    posture_overrides: Optional[Dict[str, str]] = None,
+) -> List[Dict[str, Any]]:
+    w_ov = wardrobe_overrides or {}
+    p_ov = posture_overrides or {}
+    return [
+        describe_female_character(
+            char_states[cid],
+            location_id,
+            week,
+            day=day,
+            slot_idx=slot_idx,
+            seed=seed,
+            wardrobe_override=w_ov.get(cid, "auto"),
+            posture_override=p_ov.get(cid, "auto"),
+        )
+        for cid in present_ids
+    ]
 
 
 def select_present_girls(
@@ -155,7 +215,7 @@ def select_present_girls(
         weights = [1.0 for _ in candidates]
 
     target_count = 2 if (loc["is_cafe"] or rng.random() < 0.70) else 1
-    if loc["is_cafe"] and rng.random() < 0.45:
+    if loc["is_cafe"] and (loc.get("is_event_venue") or rng.random() < 0.45):
         target_count = 3
 
     while len(selected) < target_count and candidates:
@@ -175,19 +235,24 @@ def build_timeskip_montage_prose(
     char_states: Dict[str, Dict[str, Any]],
     location_id: str,
     week: int,
+    day: int = 1,
+    slot_idx: int = 1,
+    seed: int = 2026,
     animal_note: Optional[Dict[str, Any]] = None,
+    wardrobe_overrides: Optional[Dict[str, str]] = None,
+    posture_overrides: Optional[Dict[str, str]] = None,
 ) -> str:
     """Builds a multi-week / 1-month time-skip montage explicitly contrasting permanent gain vs. temporary holiday bloat."""
     days = timeskip_report["days_skipped"]
+    weather = get_daily_canadian_weather(week, day, seed)
     span_label = (
         "one full month"
         if 27 <= days <= 33
-        else (f"about {round(days / 7)} weeks ({days} days)" if days >= 10 else f"{days} autumn days")
+        else (f"about {round(days / 7)} weeks ({days} days)" if days >= 10 else f"{days} Canadian campus days")
     )
     tg_days = timeskip_report.get("thanksgiving_days_included", 0)
     tg_clause = (
-        "—spanning **Caldemere's 4-day Thanksgiving Harvest Feast**, complete with multi-course turkey banquets, "
-        "butter-basted sides, and mountains of maple-pecan pie—"
+        f"—spanning **{tg_days} Canadian Holiday Feast days** of roast-turkey banquets, maple butter tarts, Nanaimo bars, and pies—"
         if tg_days > 0
         else "—"
     )
@@ -196,20 +261,29 @@ def build_timeskip_montage_prose(
 
     report_lookup = {row["id"]: row for row in timeskip_report["per_girl"]}
     paragraphs: List[str] = [
-        f"⏳ **Time Skip ({days} Days Elapsed):** Almost before you (**{player_name}**) even realize the calendar pages turned, "
+        f"⏳ **Time Skip ({days} Days Elapsed → {weather['date_pretty']}, {weather['season_label']}):** "
+        f"Almost before you (**{player_name}**) even realize the calendar pages turned into **{weather['icon']} {weather['condition']} "
+        f"({weather['high_c']}°C / Low {weather['low_c']}°C, Feels Like {weather['feels_like_c']}°C)**, "
         f"**{span_label}** slip by in a cozy blur{tg_clause}while you peacefully pull espresso shots, perfect **{foam_str}**, "
         f"and fill another *Animals Are Cute Studies* notebook with sketches of **{animal_str}**."
     ]
 
+    spots = _build_spotlights_for_present(
+        present_ids, char_states, location_id, week, day=day, slot_idx=slot_idx, seed=seed,
+        wardrobe_overrides=wardrobe_overrides, posture_overrides=posture_overrides,
+    )
+    spot_map = {s["id"]: s for s in spots}
+
     for cid in present_ids:
         spec = CHARACTERS[cid]
         row = report_lookup[cid]
-        spot = describe_female_character(char_states[cid], location_id, week)
+        spot = spot_map[cid]
         m = spot["metrics"]
-        sol = get_character_micro_action(cid, m["stage"], m["bloat_level"])
+        sol = spot["micro_actions"]
+        malf = spot["wardrobe_malfunction"]
 
         tg_note = (
-            f" (plus **{row['thanksgiving_kcal']:,} kcal** across Thanksgiving banquets and pies)"
+            f" (plus **{row['thanksgiving_kcal']:,} kcal** across Canadian holiday feasts)"
             if row["thanksgiving_kcal"] > 0
             else ""
         )
@@ -225,6 +299,7 @@ def build_timeskip_montage_prose(
                 action_kind="timeskip",
                 animal_name=animal_str,
             )
+            malf_tag = f" (**{malf['tier_badge']}**)" if malf["severity"] >= 2 else ""
             paragraphs.append(
                 f"When **{spec['name']}** arrives at **{LOCATIONS[location_id]['name']}** on a fresh morning stomach, "
                 f"there's no mistaking **actual permanent weight gain** for temporary afternoon bloat anymore: after "
@@ -233,14 +308,14 @@ def build_timeskip_montage_prose(
                 f"({row['start_bf_pct']:.1f}% BF)** to **{row['end_kg']:.1f} kg ({row['end_bf_pct']:.1f}% BF | "
                 f"{row['delta_kg']:+.2f} kg permanent tissue, +{row['bloat_kg']:.2f} kg residual water bloat)**! "
                 f"Her cheeks, hips (+{row['delta_hips_cm']:.1f} cm), and resting waist (+{row['delta_waist_cm']:.1f} cm) fill "
-                f"her {spot['outfit']} to **{m['resting_fit_status'].lower()}** before she's ordered a single sip, as she "
-                f"{sol['fit_action']} and rationalizes in her unmistakable cadence: *{spoken}*"
+                f"her {spot['outfit']} to **{m['resting_fit_status'].lower()}**{malf_tag} before she's ordered a single sip, "
+                f"as she {spot['posture']['prose']}, {sol['fit_action']}, and rationalizes in her unmistakable cadence: *{spoken}*"
             )
         else:
             paragraphs.append(
                 f"**{spec['name']}** arrives with any prior meal bloat long since digested away ({row['start_kg']:.1f} kg → "
                 f"{row['end_kg']:.1f} kg true weight, {row['end_bf_pct']:.1f}% BF after {row['visits_during_skip']} café stops{tg_note}), "
-                f"proving temporary fullness fades clean off when daily calories stay balanced as she {sol['idle_habit']}."
+                f"proving temporary fullness fades clean off when daily calories stay balanced as she {spot['posture']['prose']}."
             )
 
     return "\n\n".join(paragraphs)
@@ -258,15 +333,32 @@ def build_scene_opening(
     rng: random.Random,
     timeskip_report: Optional[Dict[str, Any]] = None,
     speech_memory: Optional[Dict[str, Any]] = None,
+    slot_idx: int = 1,
+    seed: int = 2026,
+    wardrobe_overrides: Optional[Dict[str, str]] = None,
+    posture_overrides: Optional[Dict[str, str]] = None,
 ) -> Dict[str, Any]:
-    """Constructs a slice-of-life opening scene advancing per-girl dialogue_step for fresh improvised lines."""
+    """Constructs a slice-of-life opening scene grounded in today's Canadian weather, holidays, postures & malfunctions."""
     for cid in present_ids:
         char_states[cid]["dialogue_step"] = int(char_states[cid].get("dialogue_step", 0)) + 1
 
     loc = LOCATIONS[location_id]
+    weather = get_daily_canadian_weather(week, day, seed)
+    active_hol = weather.get("active_holiday")
     animal_note = draw_fresh_animal_note(rng, speech_memory=speech_memory)
     leo_cadence = draw_leo_cadence(rng, speech_memory=speech_memory)
-    spotlights = [describe_female_character(char_states[cid], location_id, week) for cid in present_ids]
+
+    spotlights = _build_spotlights_for_present(
+        present_ids=present_ids,
+        char_states=char_states,
+        location_id=location_id,
+        week=week,
+        day=day,
+        slot_idx=slot_idx,
+        seed=seed,
+        wardrobe_overrides=wardrobe_overrides,
+        posture_overrides=posture_overrides,
+    )
     spot_map = {s["id"]: s for s in spotlights}
 
     if timeskip_report is not None:
@@ -277,7 +369,12 @@ def build_scene_opening(
             char_states=char_states,
             location_id=location_id,
             week=week,
+            day=day,
+            slot_idx=slot_idx,
+            seed=seed,
             animal_note=animal_note,
+            wardrobe_overrides=wardrobe_overrides,
+            posture_overrides=posture_overrides,
         )
         return {
             "full_narrative": full_text,
@@ -286,10 +383,23 @@ def build_scene_opening(
             "leo_cadence": leo_cadence,
             "present_ids": present_ids,
             "timeskip_report": timeskip_report,
+            "daily_weather": weather,
         }
 
     paragraphs: List[str] = []
     foam_art = animal_note.get("foam_art", "a round little foam animal")
+
+    hol_clause = (
+        f" Today marks **{active_hol['name']}**—*{active_hol['summary']}*"
+        if active_hol
+        else f" {weather['layer_cue']}"
+    )
+    weather_lead = (
+        f"{weather['icon']} **{weather['date_pretty']} ({weather['season_label']}) — {weather['condition']} "
+        f"({weather['high_c']}°C / Low {weather['low_c']}°C · Feels Like {weather['feels_like_c']}°C):** "
+        f"*{weather['precip_note']}.*{hol_clause}"
+    )
+    paragraphs.append(weather_lead)
 
     if loc["is_cafe"]:
         tpl = draw_from_speech_pool("open_cafe", LEO_SCENE_OPENING_VIGNETTES["cafe"], rng, speech_memory)
@@ -311,14 +421,14 @@ def build_scene_opening(
                 foam_art=foam_art,
             )
         )
-    elif location_id == "valecourt_house" and week in (7, 11, 14, 32):
+    elif location_id == "valecourt_house" and (week in (7, 11, 14, 32) or active_hol):
         event_map = {
-            7: "The Founders' Masquerade",
-            11: "The Thanksgiving Harvest Reception",
+            7: "The Post-Thanksgiving Founders' Masquerade",
+            11: "The Grey Cup & Autumn Reception",
             14: "The Winter Charity Gala",
             32: "The Grand Spring Garden Reception",
         }
-        event_name = event_map.get(week, "Formal Reception")
+        event_name = active_hol["name"] if active_hol else event_map.get(week, "Formal Reception")
         tpl = draw_from_speech_pool("open_valecourt", LEO_SCENE_OPENING_VIGNETTES["valecourt_formal"], rng, speech_memory)
         paragraphs.append(
             tpl.format(
@@ -341,12 +451,16 @@ def build_scene_opening(
             )
         )
 
-    env_key = "cafe" if loc["is_cafe"] else "campus"
+    is_event_spot = bool(loc.get("is_event_venue")) and location_id != "valecourt_house"
+    env_key = "event" if is_event_spot else ("cafe" if loc["is_cafe"] else "campus")
+
     for cid in present_ids:
         spec = CHARACTERS[cid]
         spot = spot_map[cid]
         m = spot["metrics"]
-        sol = get_character_micro_action(cid, m["stage"], m["bloat_level"])
+        sol = spot["micro_actions"]
+        posture = spot["posture"]
+        malf = spot["wardrobe_malfunction"]
         bvg = m["bloat_vs_gain_state"]
 
         if location_id == "lantern_dice" and cid == "delphine":
@@ -363,7 +477,7 @@ def build_scene_opening(
                     "a dice roll before brightening awkwardly when she sees you."
                 )
         else:
-            lead_in = GIRL_SCENE_ARRIVALS[cid][env_key]
+            lead_in = GIRL_SCENE_ARRIVALS[cid].get(env_key, GIRL_SCENE_ARRIVALS[cid]["cafe"])
 
         hang_morning_aside = ""
         if m.get("satiety_hangover", 0.0) >= 0.52 and m["stomach_bloat_kg"] < 0.08:
@@ -376,31 +490,35 @@ def build_scene_opening(
                 f" Lingering fullness from her earlier feast still blunts her appetite to **{m['appetite_readiness_pct']}%**."
             )
 
+        malf_highlight = f" (**{malf['tier_badge']}**)" if malf["severity"] >= 2 else ""
+
         if bvg == "baseline_clean":
             body_clause = (
                 f"Her {spec['hair']} frames {spec['eyes']}, and at a true {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF, "
-                f"unbloated {m['waist_cm']:.0f} cm waist), {spot['outfit']} drapes cleanly along {spec['base_build']} as she {sol['idle_habit']}.{hang_morning_aside}"
+                f"unbloated {m['waist_cm']:.0f} cm waist), {spot['outfit']} drapes cleanly along {spec['base_build']} as she "
+                f"{posture['prose']}.{hang_morning_aside}"
             )
         elif bvg == "bloat_only":
             body_clause = (
                 f"Her {spec['hair']} frames {spec['eyes']} and her baseline {m['true_weight_kg']:.1f} kg frame ({m['body_fat_pct']:.1f}% BF) "
                 f"remains completely trim through the cheeks and hips—yet +{m['total_bloat_kg']:.2f} kg of lingering treat fullness "
-                f"has her waist temporarily bloated out to {m['waist_cm']:.1f} cm (+{m['bloat_waist_cm']:.1f} cm), making {spot['outfit']} "
-                f"sit snug at the middle as she {sol['fit_action']}."
+                f"has her waist temporarily bloated out to {m['waist_cm']:.1f} cm (+{m['bloat_waist_cm']:.1f} cm){malf_highlight}, "
+                f"making {spot['outfit']} sit snug at the middle as she {posture['prose']} and {sol['fit_action']}."
             )
         elif bvg == "actual_gain_unbloated":
             body_clause = (
                 f"Her {spec['hair']} catches the light around genuinely softer cheeks and {spec['eyes']}. Even with an unbloated, "
                 f"settled stomach right now, her permanent tissue weight stands at {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg "
-                f"real gain, {m['body_fat_pct']:.1f}% BF), leaving her {spot['outfit']} at {m['resting_fit_status'].lower()} across her "
-                f"permanently fuller {m['hips_cm']:.0f} cm hips and {m['resting_waist_cm']:.0f} cm waist as she {sol['fit_action']}.{hang_morning_aside}"
+                f"real gain, {m['body_fat_pct']:.1f}% BF), leaving her {spot['outfit']} at {m['resting_fit_status'].lower()}{malf_highlight} "
+                f"across her permanently fuller {m['hips_cm']:.0f} cm hips and {m['resting_waist_cm']:.0f} cm waist as she "
+                f"{posture['prose']} and {sol['fit_action']}.{hang_morning_aside}"
             )
         else:
             body_clause = (
                 f"Her {spec['hair']} frames noticeably rounder cheeks and {spec['eyes']}. Carrying +{m['true_gain_kg']:.1f} kg of real, "
                 f"lasting curves ({m['true_weight_kg']:.1f} kg true mass, {m['body_fat_pct']:.1f}% BF) *plus* +{m['total_bloat_kg']:.2f} kg "
-                f"of active stomach bloat pushing her waist out to {m['waist_cm']:.1f} cm, her {spot['outfit']} faces {m['fit_status'].lower()} "
-                f"as she {sol['idle_habit']} and {sol['fit_action']}."
+                f"of active stomach bloat pushing her waist out to {m['waist_cm']:.1f} cm, her {spot['outfit']} faces "
+                f"{m['fit_status'].lower()}{malf_highlight} as she {posture['prose']} and {sol['fit_action']}."
             )
         paragraphs.append(f"{lead_in} {body_clause}")
 
@@ -435,7 +553,7 @@ def build_scene_opening(
             )
         else:
             paragraphs.append(
-                f"An easy, unhurried slice-of-life rhythm settles over {', '.join(names)} as the scent of warm vanilla and espresso "
+                f"An easy, unhurried slice-of-life rhythm settles over {', '.join(names)} as the scent of warm maple, vanilla, and espresso "
                 f"draws their focus toward your counter and the quiet, judgment-free calm you radiate."
             )
 
@@ -446,18 +564,19 @@ def build_scene_opening(
         "leo_cadence": leo_cadence,
         "present_ids": present_ids,
         "timeskip_report": None,
+        "daily_weather": weather,
     }
 
 
 def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res: Dict[str, Any]) -> str:
     """
     Produces a rich slice-of-life paragraph covering consumption limits, push ceilings,
-    Thanksgiving-style post-feast satiety hangover, heavy-weight hangover shrug-offs,
-    and temporary bloat vs. calorie-to-kilogram permanent tissue conversion.
+    post-feast satiety hangover, heavy-weight shrug-offs, dynamic posture, and wardrobe malfunctions.
     """
     spec = CHARACTERS[cid]
     m = spot["metrics"]
     sol = spot["micro_actions"]
+    malf = spot["wardrobe_malfunction"]
 
     kcal_added = feed_res["kcal_added"]
     bolus_kg = feed_res["bolus_kg_added"]
@@ -474,21 +593,22 @@ def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res:
     stretch_add = feed_res.get("gastric_stretch_added_kg", 0.0)
     trained_pct = feed_res.get("stretch_trained_pct", m.get("stretch_trained_pct", 0))
     heavy_res_pct = feed_res.get("heavy_resistance_pct", m.get("heavy_resistance_pct", 0))
+    malf_tag = f" [**{malf['tier_badge']}**]" if malf["severity"] >= 2 else ""
 
     if outcome == "at_physical_limit":
         return (
             f"**{spec['name']}** presses a hand over her drum-tight midsection and waves the plate away with a breathless blush—"
             f"already stuffed right up against her **{max_push_kg:.2f} kg physical single-meal push ceiling** "
-            f"(**{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% of comfortable limit]**), she literally **cannot fit another bite** "
+            f"(**{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% of comfortable limit]**){malf_tag}, she literally **cannot fit another bite** "
             f"right now as she {sol['fit_action']}."
         )
 
     if outcome == "post_feast_unhungry":
         return (
             f"Still hit by a **post-feast satiety hangover** from pushing past her limit earlier—just like waking up the morning "
-            f"after a huge Thanksgiving dinner with zero appetite left—**{spec['name']}** can barely manage a tiny polite taste "
+            f"after a huge Canadian Thanksgiving dinner with zero appetite left—**{spec['name']}** can barely manage a tiny polite taste "
             f"(~**{servings:.2f}× serving, +{kcal_added:,} kcal**) before sliding the rest back untouched! Even with her waist at "
-            f"**{m['waist_cm']:.1f} cm** ({m['fit_status'].lower()}), her stomach refuses to be stuffed right now as she {sol['fit_action']}."
+            f"**{m['waist_cm']:.1f} cm** ({m['fit_status'].lower()}{malf_tag}), her stomach refuses to be stuffed right now as she {sol['fit_action']}."
         )
 
     if outcome == "post_feast_reduced":
@@ -496,7 +616,7 @@ def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res:
         return (
             f"With lingering post-feast fullness still curbing her appetite, **{spec['name']}** eats **significantly less** than usual—"
             f"slowing down after ~**{servings:.1f}× portions** (**+{kcal_added:,} kcal, +{bolus_kg:.2f} kg**{left_clause}, stopping well "
-            f"below a feast push at **{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% capacity]**) as she {sol['fit_action']}."
+            f"below a feast push at **{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% capacity]**{malf_tag}) as she {sol['fit_action']}."
         )
 
     train_clause = (
@@ -551,7 +671,7 @@ def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res:
             f"**{spec['name']}** {amount_clause} (**+{kcal_added:,} kcal** total{conv_note}).{heavy_shrug_clause} "
             f"Her cheeks, shoulders, and {m['hips_cm']:.0f} cm hips remain completely at her trim baseline "
             f"({m['true_weight_kg']:.1f} kg true mass, {m['body_fat_pct']:.1f}% BF), yet her midsection swells temporarily "
-            f"by **+{m['bloat_waist_cm']:.1f} cm** (from {m['resting_waist_cm']:.1f} to **{m['waist_cm']:.1f} cm**)—a warm, taut "
+            f"by **+{m['bloat_waist_cm']:.1f} cm** (from {m['resting_waist_cm']:.1f} to **{m['waist_cm']:.1f} cm**){malf_tag}—a warm, taut "
             f"post-treat belly pressing against her {m['fit_status'].lower()} waistband as she {sol['fit_action']}.{hang_trigger_note}"
         )
     else:
@@ -560,7 +680,7 @@ def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res:
             f"**+{m['bloat_waist_cm']:.1f} cm of immediate stomach bloat** right on top of her **{m['true_weight_kg']:.1f} kg "
             f"(+{m['true_gain_kg']:.1f} kg permanent tissue, {m['body_fat_pct']:.1f}% BF)** curves!{heavy_shrug_clause} Pushing her "
             f"already-softened waist from {m['resting_waist_cm']:.1f} cm out to a taut **{m['waist_cm']:.1f} cm** "
-            f"({m['fit_status'].lower()}), she {sol['fit_action']}.{hang_trigger_note}"
+            f"({m['fit_status'].lower()}{malf_tag}), she {sol['fit_action']}.{hang_trigger_note}"
         )
 
 
@@ -579,10 +699,31 @@ def resolve_player_choice(
     speech_memory: Optional[Dict[str, Any]] = None,
     active_animal_note: Optional[Dict[str, Any]] = None,
     serve_quantity: float = 1.0,
+    day: int = 1,
+    slot_idx: int = 1,
+    seed: int = 2026,
+    wardrobe_overrides: Optional[Dict[str, str]] = None,
+    posture_overrides: Optional[Dict[str, str]] = None,
 ) -> Tuple[str, str, List[Dict[str, Any]], List[str]]:
-    """Executes player interaction with trainable consumption limits, pushable meal ceilings, and post-feast satiety hangover."""
+    """Executes player interaction with Canadian event foods, dynamic postures, wardrobe malfunctions & consumption limits."""
     for cid in present_ids:
         char_states[cid]["dialogue_step"] = int(char_states[cid].get("dialogue_step", 0)) + 1
+
+    w_ov = wardrobe_overrides or {}
+    p_ov = posture_overrides or {}
+    weather = get_daily_canadian_weather(week, day, seed)
+
+    def _spot(cid: str) -> Dict[str, Any]:
+        return describe_female_character(
+            char_states[cid],
+            location_id,
+            week,
+            day=day,
+            slot_idx=slot_idx,
+            seed=seed,
+            wardrobe_override=w_ov.get(cid, "auto"),
+            posture_override=p_ov.get(cid, "auto"),
+        )
 
     menu_lookup = {m["id"]: m for m in CAFE_MENU}
     chosen_item = menu_lookup.get(menu_item_id, CAFE_MENU[0])
@@ -603,8 +744,11 @@ def resolve_player_choice(
     foam_art = animal_note.get("foam_art", "a chubby sculpted foam animal")
     fed_today: List[str] = []
     paragraphs: List[str] = []
+    hol_str = f" | Active Canadian Holiday: {weather['active_holiday']['name']}" if weather.get("active_holiday") else ""
     ledger_lines: List[str] = [
-        f"Leo Active Vocal Cadence & Mannerism ({leo_cadence['label']}): {player_name} {leo_cadence['mannerism']}."
+        f"Canadian Date & Weather: {weather['date_pretty']} ({weather['season_label']}) — {weather['condition']} "
+        f"({weather['high_c']}°C / {weather['low_c']}°C, Feels Like {weather['feels_like_c']}°C){hol_str}.",
+        f"Leo Active Vocal Cadence & Mannerism ({leo_cadence['label']}): {player_name} {leo_cadence['mannerism']}.",
     ]
 
     if choice_type in ("serve_rich_treat", "serve_to_capacity", "serve_over_capacity"):
@@ -617,17 +761,17 @@ def resolve_player_choice(
 
         if cap_mode == "over_capacity":
             item_for_cap = chosen_item if chosen_item["kcal"] > 100 else next(
-                (m for m in CAFE_MENU if m["id"] == "capybara_tart"), CAFE_MENU[0]
+                (m for m in CAFE_MENU if m["id"] == "butter_tart_flight"), CAFE_MENU[0]
             )
             leo_serve_prose = (
                 f"Completely absorbed in a happy tangent about **{animal_note['animal']}**, you bring out an extravagant, "
-                f"Thanksgiving-worthy spread of warm **{item_for_cap['name']}** crowned with **{foam_art}** and extra heavy cream—"
+                f"Canadian-holiday-worthy spread of warm **{item_for_cap['name']}** crowned with **{foam_art}** and extra heavy cream—"
                 f"earnestly refilling plates right past comfortable limits until everyone hits whatever their appetite or physical "
                 f"meal ceiling can handle!"
             )
         elif cap_mode == "to_capacity":
             item_for_cap = chosen_item if chosen_item["kcal"] > 100 else next(
-                (m for m in CAFE_MENU if m["id"] == "capybara_tart"), CAFE_MENU[0]
+                (m for m in CAFE_MENU if m["id"] == "butter_tart_flight"), CAFE_MENU[0]
             )
             leo_serve_prose = (
                 f"Lost in an earnest explanation of **{animal_note['animal']}**, you keep sliding warm test-batch plates and "
@@ -679,8 +823,9 @@ def resolve_player_choice(
             cstate["affection"] = min(100, cstate["affection"] + (7 if (cap_mode != "none" or is_multi) else 5))
             cstate["flustered"] = min(100, cstate["flustered"] + (8 if (cap_mode != "none" or is_multi) else 4))
 
-            spot = describe_female_character(cstate, location_id, week)
+            spot = _spot(cid)
             m = spot["metrics"]
+            malf = spot["wardrobe_malfunction"]
 
             reaction_body = _describe_post_treat_bloat_vs_gain(cid, spot, res)
             spoken_line = improvise_heroine_turn_reaction(
@@ -703,7 +848,8 @@ def resolve_player_choice(
                 f"post-feast hangover {res['satiety_hangover_before']:.2f} -> {res['satiety_hangover_after']:.2f} "
                 f"[heavy-weight hangover resistance {res['heavy_resistance_pct']}%]; ~+{res['est_tissue_kg_converted']:.2f} kg real tissue converting). "
                 f"STATE: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF) | "
-                f"Appetite Status: {m['appetite_status_label']} | Fit: {m['resting_fit_status']} -> {m['fit_status']} in {spot['outfit']}."
+                f"Outfit ({spot['outfit_label']}): {spot['outfit']} | Posture: {spot['posture']['label']} | "
+                f"Wardrobe Malfunction ({malf['tier_badge']}): {malf['detail']}"
             )
 
     elif choice_type in ("oblivious_animal_comment", "heroine_animal_parallel"):
@@ -733,6 +879,11 @@ def resolve_player_choice(
 
         paragraphs.append(opening_leo_speech)
 
+        season_snacks = [
+            m for m in CAFE_MENU
+            if m["kcal"] > 500 and weather["season_key"] in m.get("featured_seasons", [weather["season_key"]])
+        ] or [m for m in CAFE_MENU if m["kcal"] > 500]
+
         for cid in present_ids:
             spec = CHARACTERS[cid]
             cstate = char_states[cid]
@@ -742,7 +893,7 @@ def resolve_player_choice(
             ate_stress_snack = ""
             ledger_snack = "Did not order extra pastry."
             if LOCATIONS[location_id]["is_cafe"] and rng.random() < 0.72:
-                snack = rng.choice([m for m in CAFE_MENU if m["kcal"] > 500])
+                snack = rng.choice(season_snacks)
                 res = apply_cafe_treat(cstate, snack, extra_airheaded_portion=False, rng=rng)
                 if res["kcal_added"] > 100:
                     fed_today.append(cid)
@@ -754,9 +905,10 @@ def resolve_player_choice(
                         f"Flustered stress-eating ({res['limit_outcome']}): {res['item_label']} (+{res['kcal_added']} kcal, +{res['bolus_kg_added']:.2f} kg)."
                     )
 
-            spot = describe_female_character(cstate, location_id, week)
+            spot = _spot(cid)
             m = spot["metrics"]
             sol = spot["micro_actions"]
+            malf = spot["wardrobe_malfunction"]
             spoken_line = improvise_heroine_turn_reaction(
                 cid=cid,
                 char_state=cstate,
@@ -770,7 +922,7 @@ def resolve_player_choice(
 
             if m["bloat_vs_gain_state"] == "baseline_clean":
                 paragraphs.append(
-                    f"**{spec['name']}** blinks at your serene, handsome face in disbelief as she {sol['fit_action']}, "
+                    f"**{spec['name']}** blinks at your serene, handsome face in disbelief as she {spot['posture']['prose']}, "
                     f"wondering how your entire worldview revolves around round critters like **{featured_animal_name}**.{ate_stress_snack} *{spoken_line}*"
                 )
             elif m["bloat_vs_gain_state"] == "bloat_only":
@@ -780,15 +932,16 @@ def resolve_player_choice(
                     f"*{spoken_line}*"
                 )
             else:
+                malf_tag = f" [**{malf['tier_badge']}**]" if malf["severity"] >= 2 else ""
                 paragraphs.append(
-                    f"**{spec['name']}** flushes crimson, pressing a self-conscious hand to her {m['fit_status'].lower()} {spot['outfit']} "
+                    f"**{spec['name']}** flushes crimson, pressing a self-conscious hand to her {m['fit_status'].lower()} {spot['outfit']}{malf_tag} "
                     f"(+{m['true_gain_kg']:.1f} kg of permanent curves at {m['body_fat_pct']:.1f}% BF, plus +{m['bloat_waist_cm']:.1f} cm "
                     f"active bloat) as she {sol['fit_action']}—desperately hoping you didn't just compare her to a cozy, well-fed "
                     f"{featured_animal_name.lower()}!{ate_stress_snack} *{spoken_line}*"
                 )
             ledger_lines.append(
                 f"- {spec['name']}: {ledger_snack} State: {m['bloat_vs_gain_badge']} | True Weight {m['true_weight_kg']:.1f} kg "
-                f"({m['body_fat_pct']:.1f}% BF) | Temporary Bloat +{m['total_bloat_kg']:.2f} kg (+{m['bloat_waist_cm']:.1f} cm waist)."
+                f"({m['body_fat_pct']:.1f}% BF) | Posture: {spot['posture']['label']} | Malfunction: {malf['tier_badge']} — {malf['detail']}"
             )
 
     elif choice_type == "light_tea_and_walk":
@@ -806,8 +959,9 @@ def resolve_player_choice(
             walk_res = settle_bloat_via_tea_and_walk(cstate)
             cstate["affection"] = min(100, cstate["affection"] + 5)
 
-            spot = describe_female_character(cstate, location_id, week)
+            spot = _spot(cid)
             m = spot["metrics"]
+            malf = spot["wardrobe_malfunction"]
             faded_clause = (
                 f" (-{walk_res['bloat_faded_kg']:.2f} kg of bloat settled & ~{walk_res['kcal_walked_off']:.0f} kcal walked off before converting to fat)"
                 if walk_res["bloat_faded_kg"] >= 0.05 or walk_res["kcal_walked_off"] >= 15
@@ -827,7 +981,7 @@ def resolve_player_choice(
                 )
                 paragraphs.append(
                     f"**{spec['name']}** sips the warm herbal infusion gratefully as her stomach and appetite settle{faded_clause}—only to privately realize "
-                    f"that even as temporary bloat fades away, her {spot['outfit']} still clings tightly ({m['resting_fit_status'].lower()}) across "
+                    f"that even as temporary bloat fades away, her {spot['outfit']} still triggers **{malf['tier_badge']}** ({m['resting_fit_status'].lower()}) across "
                     f"her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF)! *{spoken_line}*"
                 )
             else:
@@ -837,7 +991,7 @@ def resolve_player_choice(
                 )
             ledger_lines.append(
                 f"- {spec['name']} sipped herbal tea and walked off bloat{faded_clause}. State: {m['bloat_vs_gain_badge']} | "
-                f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Appetite: {m['appetite_status_label']}, Resting Fit: {m['resting_fit_status']}."
+                f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Posture: {spot['posture']['label']}, Malfunction: {malf['tier_badge']}."
             )
 
     elif choice_type == "sincere_moment":
@@ -853,7 +1007,7 @@ def resolve_player_choice(
             cstate = char_states[cid]
             cstate["affection"] = min(100, cstate["affection"] + 10)
             cstate["flustered"] = min(100, cstate["flustered"] + 8)
-            spot = describe_female_character(cstate, location_id, week)
+            spot = _spot(cid)
             m = spot["metrics"]
             sol = spot["micro_actions"]
 
@@ -863,7 +1017,7 @@ def resolve_player_choice(
                     f"**Delphine's** rehearsed confidence shatters completely. Her cheeks burn beneath her champagne-blonde curls "
                     f"as her chest rises against her {m['fit_status'].lower()} bodice; leaning over the counter in a breathless rush, "
                     f"she whispers—*\"Listen to me, {player_name}, if anyone ever mentions some foolish September wager Nessa started... "
-                    f"that hasn't been why I visit you for weeks, do you hear me?! Stop smiling like that and hand me a brioche!\"* "
+                    f"that hasn't been why I visit you for weeks, do you hear me?! Stop smiling like that and hand me a butter tart!\"* "
                     f"(**Secret Unlocked:** Delphine's Autumn Wager!)"
                 )
                 ledger_lines.append("- SECRET UNLOCKED: Delphine confessed the September wager hasn't been her motive for weeks!")
@@ -873,8 +1027,9 @@ def resolve_player_choice(
                     res = apply_cafe_treat(cstate, chosen_item, extra_airheaded_portion=False, rng=rng)
                     if res["kcal_added"] > 100:
                         fed_today.append(cid)
-                        spot = describe_female_character(cstate, location_id, week)
+                        spot = _spot(cid)
                         m = spot["metrics"]
+                        sol = spot["micro_actions"]
                         extra_bite = (
                             f" Hiding her warm blush behind a porcelain saucer, she absentmindedly enjoys **{res['item_label']}** "
                             f"(+{res['kcal_added']} kcal, adding +{m['bloat_waist_cm']:.1f} cm of warm stomach fullness against her "
@@ -892,11 +1047,11 @@ def resolve_player_choice(
                 )
                 paragraphs.append(
                     f"**{spec['name']}** softens visibly at your quiet, handsome sincerity, her usual poise melting into a flustered "
-                    f"warmth as she {sol['fit_action']}.{extra_bite} *{spoken_line}*"
+                    f"warmth as she {spot['posture']['prose']} and {sol['fit_action']}.{extra_bite} *{spoken_line}*"
                 )
                 ledger_lines.append(
                     f"- {spec['name']} was deeply charmed. State: {m['bloat_vs_gain_badge']} | True Weight {m['true_weight_kg']:.1f} kg "
-                    f"({m['body_fat_pct']:.1f}% BF) | Temporary Bloat +{m['total_bloat_kg']:.2f} kg (+{m['bloat_waist_cm']:.1f} cm waist)."
+                    f"({m['body_fat_pct']:.1f}% BF) | Malfunction: {spot['wardrobe_malfunction']['tier_badge']}."
                 )
 
     else:
@@ -915,7 +1070,7 @@ def resolve_player_choice(
         mentions_fit = any(
             kw in lowered
             for kw in [
-                "weight", "chubby", "plump", "soft", "tight", "button", "skirt", "round",
+                "weight", "chubby", "plump", "soft", "tight", "button", "skirt", "round", "malfunction", "zipper",
                 "waist", "gain", "full", "curve", "tummy", "belly", "fit", "seam", "shrink", "body fat", "bloat", "bloated", "stuffed",
             ]
         )
@@ -958,9 +1113,10 @@ def resolve_player_choice(
                     f"~+{feed_res['est_tissue_kg_converted']:.2f} kg permanent tissue converting)."
                 )
 
-            spot = describe_female_character(cstate, location_id, week)
+            spot = _spot(cid)
             m = spot["metrics"]
             sol = spot["micro_actions"]
+            malf = spot["wardrobe_malfunction"]
             spoken_line = improvise_heroine_turn_reaction(
                 cid=cid,
                 char_state=cstate,
@@ -979,37 +1135,22 @@ def resolve_player_choice(
             elif mentions_fit:
                 cstate["flustered"] = min(100, cstate["flustered"] + 15)
                 paragraphs.append(
-                    f"**{spec['name']}** gasps in flustered disbelief, instinctively {sol['fit_action']} ({m['bloat_vs_gain_badge']} — "
-                    f"{m['true_weight_kg']:.1f} kg true weight, {m['body_fat_pct']:.1f}% BF, waist {m['resting_waist_cm']:.0f}→{m['waist_cm']:.0f} cm)! "
-                    f"*{spoken_line}*"
+                    f"**{spec['name']}** gasps in flustered disbelief, instinctively {sol['fit_action']} "
+                    f"({malf['tier_badge']} · {m['bloat_vs_gain_badge']} — {m['true_weight_kg']:.1f} kg true weight, "
+                    f"{m['body_fat_pct']:.1f}% BF, waist {m['resting_waist_cm']:.0f}→{m['waist_cm']:.0f} cm)! *{spoken_line}*"
                 )
             else:
                 cstate["flustered"] = min(100, cstate["flustered"] + 6)
                 paragraphs.append(
-                    f"**{spec['name']}** responds in signature slice-of-life fashion—{sol['idle_habit']} while she {sol['fit_action']} "
+                    f"**{spec['name']}** responds in signature slice-of-life fashion—{spot['posture']['prose']} while she {sol['fit_action']} "
                     f"({m['bloat_vs_gain_badge']}). *{spoken_line}*"
                 )
 
             ledger_lines.append(
                 f"- {spec['name']}: {ledger_food} State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg "
-                f"({m['true_gain_kg']:+.2f} kg permanent, {m['body_fat_pct']:.1f}% BF) | Appetite: {m['appetite_status_label']} | "
-                f"Temporary Bloat: +{m['total_bloat_kg']:.2f} kg (stomach {m['stomach_bloat_kg']:.2f}/{m['stomach_capacity_kg']:.2f} kg "
-                f"[{m['stomach_fill_pct']:.0f}%], waist {m['resting_waist_cm']:.1f} -> {m['waist_cm']:.1f} cm) | Fit: {m['fit_status']}."
+                f"({m['true_gain_kg']:+.2f} kg permanent, {m['body_fat_pct']:.1f}% BF) | Posture: {spot['posture']['label']} | "
+                f"Wardrobe Malfunction ({malf['tier_badge']}): {malf['detail']}"
             )
 
-    updated_spotlights = [describe_female_character(char_states[cid], location_id, week) for cid in present_ids]
-
-    if week == 14 and location_id == "valecourt_house":
-        d_metrics = get_character_metrics(char_states["delphine"])
-        if char_states["delphine"]["affection"] >= 70:
-            climax = (
-                f"✨ **Winter Charity Gala Finale:** Beneath the crystal glow of Valecourt House, Delphine Vauclair—now "
-                f"{d_metrics['true_weight_kg']:.1f} kg of real, lasting autumn curves ({d_metrics['body_fat_pct']:.1f}% BF, "
-                f"+{d_metrics['true_gain_kg']:.1f} kg permanent gain straining her sapphire silk gown even before dessert)—abandons "
-                f"Nessa's wager entirely, pulling Leo aside to confess she fell hopelessly in love first... right as he innocently "
-                f"offers her a warm red-panda brioche."
-            )
-            paragraphs.append(climax)
-            ledger_lines.append(f"MILESTONE CLIMAX: {climax}")
-
+    updated_spotlights = [_spot(cid) for cid in present_ids]
     return "\n\n".join(paragraphs), "\n".join(ledger_lines), updated_spotlights, fed_today

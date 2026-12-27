@@ -194,7 +194,7 @@ def extract_live_garment_focus(outfit: str, bvg_state: str) -> str:
     if "velvet slip" in low:
         return "this obsidian velvet bias cut"
     if "pastel rose cardigan" in low or "navy pleated skirt" in low:
-        return "this bottom rose-cardigan button" if "bloat" in bvg_state else "this pleated skirt waistband and blouse placket"
+        return "this pastel rose cardigan" if "bloat" in bvg_state else "this pleated skirt waistband and blouse placket"
     if "cable-knit sweater" in low or "tartan" in low:
         return "this tartan skirt buckle" if "bloat" in bvg_state else "these tartan pleats and cable-knit hem"
     if "chiffon party dress" in low:
@@ -215,60 +215,55 @@ def extract_live_garment_focus(outfit: str, bvg_state: str) -> str:
         return "this trouser waistband" if "bloat" in bvg_state else "this tailored olive jacket and trouser seam"
     if "slate blazer" in low or "pencil skirt" in low:
         return "this high-waisted pencil skirt" if "bloat" in bvg_state else "these slate blazer lapels and pencil-skirt seam"
+    if "duffle" in low or "toggle" in low:
+        return "these wooden coat toggles"
+    if "parka" in low or "puffer" in low or "ski" in low:
+        return "this insulated winter zipper" if "bloat" in bvg_state else "this belted winter parka and thermal seams"
+    if "fair isle" in low or "nordic" in low or "holiday" in low or "star-knit" in low:
+        return "this festive holiday knit hem" if "bloat" in bvg_state else "this holiday sweater and skirt waist"
+    if "velvet" in low or "corset" in low or "sheath" in low or "gown" in low:
+        return "this fitted winter-velvet bodice seam"
+    if "hockey" in low or "flannel" in low or "shacket" in low:
+        return "this winter layer waistband"
+    if "trench" in low or "greatcoat" in low or "wrap coat" in low:
+        return "this belted winter wool coat"
     return "this waistband"
 
 
 def extract_live_treat_focus(char_state: Dict[str, Any], bvg_state: str) -> str:
-    """Extracts a natural conversational name (including multi-serving or capacity scale) for what she just ate/drank."""
-    import re as _re
-
+    """Extracts a natural conversational name for what she most recently ate/drank (or empty stomach note)."""
     orders: List[str] = char_state.get("last_order_names") or []
-    raw_entry = orders[-1] if orders else ""
-    raw_last = raw_entry.lower()
-
-    qty_val = 1.0
-    m_q = _re.match(r"^\s*~?(\d+(?:\.\d+)?)\s*[×x]\s*", raw_last)
-    if m_q:
-        try:
-            qty_val = float(m_q.group(1))
-        except ValueError:
-            qty_val = 1.0
-
-    is_cap = "stomach capacity" in raw_last
-
-    def _pluralize_treat(singular: str, plural: str) -> str:
-        if qty_val >= 1.75:
-            if abs(qty_val - round(qty_val)) < 0.15:
-                n_int = int(round(qty_val))
-                num_words = {2: "two", 3: "three", 4: "four", 5: "five", 6: "six", 7: "seven", 8: "eight", 9: "nine", 10: "ten", 12: "twelve"}
-                n_str = num_words.get(n_int, str(n_int))
-                return f"all {n_str} of those {plural}"
-            return f"nearly {int(round(qty_val + 0.35))} whole {plural}"
-        if is_cap:
-            return f"that entire round of {plural}"
-        return f"that {singular}"
-
+    raw_last = orders[-1].lower() if orders else ""
+    if "butter tart" in raw_last:
+        return "those gooey maple-pecan butter tarts"
+    if "turkey" in raw_last or "cranberry" in raw_last:
+        return "that Thanksgiving roast-turkey and brie brioche"
+    if "nanaimo" in raw_last:
+        return "that double-custard Nanaimo bar stack"
+    if "beavertail" in raw_last:
+        return "that hot cinnamon-maple BeaverTail"
+    if "poutine" in raw_last or "curd" in raw_last:
+        return "that loaded Quebec cheese-curd poutine bowl"
+    if "eggnog" in raw_last or "bûche" in raw_last or "buche" in raw_last:
+        return "that spiced eggnog breve and Bûche de Noël"
+    if "cabane" in raw_last or "taffy" in raw_last or "sucre" in raw_last:
+        return "that sugar-shack maple pie and snow taffy"
+    if "hot cross" in raw_last:
+        return "those warm maple hot-cross brioches"
     if "mocha" in raw_last:
-        return _pluralize_treat("whipped white mocha", "whipped white mochas")
-    if "capybara" in raw_last or "mascarpone tart" in raw_last or "salted caramel" in raw_last:
-        return _pluralize_treat("salted-caramel tart", "salted-caramel tarts")
-    if "brioche" in raw_last or "red-panda" in raw_last:
-        return _pluralize_treat("warm maple brioche", "warm maple brioches")
+        return "that whipped white mocha"
+    if "tart" in raw_last or "caramel" in raw_last or "mascarpone" in raw_last:
+        return "that salted-caramel tart"
+    if "brioche" in raw_last or "cinnamon" in raw_last:
+        return "that warm maple brioche"
     if "breve" in raw_last or "hazelnut" in raw_last:
-        return _pluralize_treat("rich honey-hazelnut breve", "rich honey-hazelnut breves")
+        return "that rich honey-hazelnut breve"
     if "chouquette" in raw_last or "puff" in raw_last or "custard" in raw_last:
-        return f"all {int(round(qty_val))} boxes of those vanilla custard puffs" if qty_val >= 1.75 else "those vanilla custard puffs"
+        return "those vanilla custard puffs"
     if "pie" in raw_last or "pecan" in raw_last:
-        return _pluralize_treat("maple-pecan pie slice", "maple-pecan pie slices")
-    if "chamomile" in raw_last or "herbal tea" in raw_last:
-        return _pluralize_treat("cup of herbal tea", "cups of herbal tea")
-    if raw_entry and ("×" in raw_entry or "tart" in raw_last or "drink" in raw_last or "latte" in raw_last or "shake" in raw_last or "scone" in raw_last or "cake" in raw_last or "donut" in raw_last or "cookie" in raw_last or "croissant" in raw_last):
-        clean_base = _re.sub(r"^\s*~?\d+(?:\.\d+)?\s*[×x]\s*", "", raw_entry)
-        clean_base = _re.sub(r"\s*\(\+.*?\)", "", clean_base)
-        clean_base = _re.sub(r"\s*\[.*?\]", "", clean_base).strip().lower()
-        if clean_base:
-            plural_base = clean_base if clean_base.endswith("s") else (clean_base + "es" if clean_base.endswith("ch") else clean_base + "s")
-            return _pluralize_treat(clean_base, plural_base)
+        return "that maple-pecan pie slice"
+    if "chamomile" in raw_last or "tea" in raw_last:
+        return "that cup of herbal tea"
     if "bloat" in bvg_state:
         return "all that steamed cream and pastry"
     return "yesterday's café stop"

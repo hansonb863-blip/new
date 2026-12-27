@@ -1,6 +1,12 @@
-"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Trainable Consumption Limits, Post-Feast Hangover & Heavy-Weight Adaptation)."""
+"""
+Caldemere Café Chronicles — Slice-of-Life Streamlit RPG
+Featuring Live Daily Canadian Weather & Statutory/Campus Holiday Tracker, Canadian Event Foods & Places,
+80 Diversified Seasonal Outfits (10 per Heroine), 48 Dynamic Postures (6 per Heroine),
+Highlighted Wardrobe Malfunction Alerts (Tiers 0–4), and Trainable Consumption Limits.
+"""
 
 import random
+import re
 import pandas as pd
 import altair as alt
 import streamlit as st
@@ -16,13 +22,22 @@ from rpg.data import (
     SEMESTER_MILESTONES,
     CUTE_ANIMAL_FACTS,
 )
+from rpg.canadian_calendar import (
+    CANADIAN_HOLIDAYS,
+    get_calendar_date,
+    get_daily_canadian_weather,
+)
 from rpg.leo_persona import ensure_leo_speech_memory
 from rpg.metabolism import (
     TIMESKIP_REGIMES,
     get_character_metrics,
     parse_timeskip_from_text,
 )
-from rpg.appearance import describe_female_character
+from rpg.appearance import (
+    WARDROBE_LABELS,
+    CHARACTER_POSTURES,
+    describe_female_character,
+)
 from rpg.narrative import resolve_player_choice
 from rpg.llm import (
     DEFAULT_CLAUDE_MODEL,
@@ -39,6 +54,7 @@ from rpg.state import (
     create_new_game,
     advance_to_next_slot,
     execute_multiweek_timeskip,
+    refresh_scene_spotlights,
     trigger_autosave,
     save_to_slot,
     list_saved_games,
@@ -51,8 +67,8 @@ from rpg.state import (
 )
 
 st.set_page_config(
-    page_title="Caldemere Café Chronicles — Claude Sonnet 5.6 Slice-of-Life RPG",
-    page_icon="🥐",
+    page_title="Caldemere Café Chronicles — Canadian Seasons, Postures & Wardrobe Malfunctions",
+    page_icon="🍁",
     layout="wide",
 )
 
@@ -64,17 +80,107 @@ st.markdown(
         border-left: 4px solid #B85D6F;
         padding: 1rem 1.2rem;
         border-radius: 0.5rem;
-        margin-bottom: 0.9rem;
+        margin-bottom: 0.55rem;
     }
     .bvg-pill {
         display: inline-block;
         background-color: #EAD8CE;
         color: #4A2C31;
-        font-size: 0.80rem;
+        font-size: 0.79rem;
         font-weight: 600;
-        padding: 0.2rem 0.55rem;
+        padding: 0.18rem 0.55rem;
         border-radius: 0.35rem;
-        margin-top: 0.3rem;
+        margin-top: 0.28rem;
+        margin-right: 0.35rem;
+    }
+    .posture-pill {
+        display: inline-block;
+        background-color: #E3ECF5;
+        color: #1F3A56;
+        font-size: 0.79rem;
+        font-weight: 600;
+        padding: 0.18rem 0.55rem;
+        border-radius: 0.35rem;
+        margin-top: 0.28rem;
+        margin-right: 0.35rem;
+    }
+    .outfit-pill {
+        display: inline-block;
+        background-color: #EFE6F7;
+        color: #3E2358;
+        font-size: 0.79rem;
+        font-weight: 600;
+        padding: 0.18rem 0.55rem;
+        border-radius: 0.35rem;
+        margin-top: 0.28rem;
+    }
+    .malfunction-tier-0 {
+        background-color: #ECF6EE;
+        border-left: 4px solid #3C8D53;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.4rem;
+        margin: 0.45rem 0 0.55rem 0;
+        font-size: 0.85rem;
+        color: #1E4629;
+    }
+    .malfunction-tier-1 {
+        background-color: #FFF8E6;
+        border-left: 4px solid #D49B27;
+        padding: 0.55rem 0.85rem;
+        border-radius: 0.4rem;
+        margin: 0.45rem 0 0.55rem 0;
+        font-size: 0.85rem;
+        color: #573E09;
+    }
+    .malfunction-tier-2 {
+        background-color: #FFF0E3;
+        border-left: 4px solid #E06D2B;
+        padding: 0.6rem 0.9rem;
+        border-radius: 0.4rem;
+        margin: 0.45rem 0 0.55rem 0;
+        font-size: 0.86rem;
+        color: #5A2609;
+    }
+    .malfunction-tier-3 {
+        background-color: #FDE8EC;
+        border-left: 5px solid #C92A49;
+        padding: 0.65rem 0.95rem;
+        border-radius: 0.42rem;
+        margin: 0.45rem 0 0.55rem 0;
+        font-size: 0.87rem;
+        color: #591020;
+    }
+    .malfunction-tier-4 {
+        background: linear-gradient(90deg, #FDE2EA 0%, #FFF0F4 100%);
+        border: 1.5px solid #B8143A;
+        border-left: 6px solid #9E0B2E;
+        padding: 0.7rem 1.0rem;
+        border-radius: 0.45rem;
+        margin: 0.45rem 0 0.6rem 0;
+        font-size: 0.88rem;
+        color: #4D0719;
+    }
+    .weather-tracker-card {
+        background: linear-gradient(135deg, #F2F6FA 0%, #FDF6EF 100%);
+        border-left: 5px solid #B8332A;
+        border-top: 1px solid #E2D6CB;
+        border-right: 1px solid #E2D6CB;
+        border-bottom: 1px solid #E2D6CB;
+        padding: 0.75rem 1.05rem;
+        border-radius: 0.5rem;
+        margin-bottom: 0.85rem;
+        color: #2B2625;
+        font-size: 0.88rem;
+    }
+    .holiday-active-pill {
+        display: inline-block;
+        background-color: #B8332A;
+        color: #FFFFFF;
+        font-weight: 700;
+        font-size: 0.80rem;
+        padding: 0.18rem 0.6rem;
+        border-radius: 0.35rem;
+        margin-top: 0.25rem;
     }
     .denial-box {
         background-color: #FFFDFB;
@@ -115,6 +221,30 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
+
+def _md_bold_to_html(text: str) -> str:
+    """Converts simple **bold** and *italic* markers for clean inline HTML callout boxes."""
+    out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    out = re.sub(r"\*(.+?)\*", r"<i>\1</i>", out)
+    return out
+
+
+def _render_malfunction_box(malf: dict) -> None:
+    """Renders the color-coded Highlighted Wardrobe Malfunction banner inside a spotlight card."""
+    detail_html = _md_bold_to_html(malf["detail"])
+    st.markdown(
+        f"""
+        <div class="{malf['css_class']}">
+            <div style="font-weight:700; font-size:0.90rem;">
+                {malf['tier_badge']} · <span style="font-weight:600; opacity:0.9;">{malf['cause_tag']}</span>
+            </div>
+            <div style="margin-top:0.22rem; line-height:1.42;">{detail_html}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
 st.session_state.setdefault("saved_api_key", "")
 st.session_state.setdefault("saved_model_override", "")
 st.session_state.setdefault("autosave_enabled", True)
@@ -123,11 +253,11 @@ st.session_state.setdefault("last_autosave_info", "Ready")
 st.session_state.setdefault("save_toast_msg", "")
 
 # ---------------------------------------------------------------------------
-# SIDEBAR: Claude Sonnet 5.6 Config, Leo Profile, Save & Auto-Save, Time-Skip
+# SIDEBAR: Claude Sonnet 5.6 Config, Live Canadian Weather & Holiday Tracker
 # ---------------------------------------------------------------------------
 with st.sidebar:
-    st.title("🥐 Caldemere Café RPG")
-    st.caption("Slice-of-Life GM: **Claude Sonnet 5.6** (`claude-sonnet-5-6`)")
+    st.title("🍁 Caldemere Café RPG")
+    st.caption("Canadian Seasons · Postures & Malfunctions · **Claude Sonnet 5.6**")
 
     if st.session_state["save_toast_msg"]:
         st.toast(st.session_state["save_toast_msg"], icon="💾")
@@ -180,6 +310,9 @@ with st.sidebar:
 
     game = ensure_game_state(llm_config=llm_config)
     game["player_name"] = "Leo"
+    weather = game.get("daily_weather") or get_daily_canadian_weather(game["week"], game["day"], game["seed"])
+    active_hol = weather.get("active_holiday")
+    upcoming_hol = weather.get("upcoming_holiday")
 
     if st.session_state["autosave_enabled"]:
         st.markdown(
@@ -221,10 +354,36 @@ with st.sidebar:
 
     slot_name = SLOTS_PER_DAY[game["slot_idx"]]
     total_days_elapsed = (game["week"] - 1) * 7 + game["day"]
-    term_tag = "Autumn Term" if game["week"] <= AUTUMN_BET_DEADLINE_WEEK else ("Winter Intermission" if game["week"] <= 18 else "Spring Term")
-    st.subheader(f"🗓️ Week {game['week']} ({term_tag}) · Day {game['day']}")
-    st.write(f"**Current Slot:** {slot_name} · *🦃 Thanksgiving: Week {THANKSGIVING_WEEK}*")
-    st.write(f"**Location:** {LOCATIONS[game['location_id']]['name']}")
+    term_tag = "Fall Term" if game["week"] <= AUTUMN_BET_DEADLINE_WEEK else ("Winter Term" if game["week"] <= 26 else "Spring Melt")
+    st.subheader(f"🍁 {weather['date_pretty']} (W{game['week']}D{game['day']} · {term_tag})")
+
+    hol_sidebar_html = (
+        f'<div class="holiday-active-pill">🎉 TODAY: {active_hol["short_badge"]}</div><br/>'
+        f'<span style="font-size:0.80rem;">{active_hol["summary"]}</span>'
+        if active_hol
+        else (
+            f'<span style="font-size:0.80rem; color:#6D3B2E;">⏭️ <b>Next Canadian Holiday:</b> '
+            f'{upcoming_hol["short_badge"]} in <b>{upcoming_hol["days_until"]}d</b> ({upcoming_hol["start_date_str"]})</span>'
+            if upcoming_hol
+            else ""
+        )
+    )
+    craving_pct = int(round(weather["craving_mod"] * 100))
+    st.markdown(
+        f"""
+        <div class="weather-tracker-card">
+            <b>{weather['season_label']}</b><br/>
+            {weather['icon']} <b>{weather['condition']}</b><br/>
+            🌡️ <b>High {weather['high_c']}°C / Low {weather['low_c']}°C</b> · Feels Like <b>{weather['feels_like_c']}°C</b><br/>
+            💨 Wind {weather['wind_kmh']} km/h · <i>{weather['precip_note']}</i><br/>
+            🥐 Pastry Craving: <b>{craving_pct:+d}%</b> · Walking PAL: <b>{weather['pal_mod']:+.2f}</b><br/>
+            {hol_sidebar_html}
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.write(f"**Current Slot:** {slot_name}")
+    st.write(f"**Venue:** {LOCATIONS[game['location_id']]['name']}")
     st.progress(min(1.0, total_days_elapsed / (SEMESTER_WEEKS * 7)))
 
     if game["week"] in SEMESTER_MILESTONES:
@@ -232,11 +391,10 @@ with st.sidebar:
         st.info(f"**{ms['title']}**\n\n{ms['summary']}")
 
     st.divider()
-    with st.expander("💾 Save Slots & Auto-Save Manager", expanded=True):
+    with st.expander("💾 Save Slots & Auto-Save Manager", expanded=False):
         st.session_state["autosave_enabled"] = st.toggle(
             "⚡ Automatic Save After Every Action & Skip",
             value=st.session_state["autosave_enabled"],
-            help="Automatically saves progress to disk on every interaction, time-slot advance, rewrite, and time skip—and auto-resumes if you refresh the browser.",
         )
 
         slot_options = {
@@ -254,7 +412,7 @@ with st.sidebar:
         if chosen_slot == "custom":
             custom_slot_label = st.text_input(
                 "Custom Save Name",
-                placeholder="e.g., Pre-Thanksgiving Week 10",
+                placeholder="e.g., Canadian Thanksgiving Week 6",
                 max_chars=36,
             )
 
@@ -317,20 +475,20 @@ with st.sidebar:
                 st.session_state["save_toast_msg"] = "Imported JSON save!"
                 st.rerun()
 
-        if st.button("🔄 Start Fresh Academic Year", use_container_width=True):
-            with st.spinner("Starting new academic year..."):
+        if st.button("🔄 Start Fresh Canadian Academic Year", use_container_width=True):
+            with st.spinner("Starting new Canadian academic year..."):
                 st.session_state["rpg_state"] = create_new_game(
                     player_name="Leo",
                     seed=random.randint(1000, 99999),
                     llm_config=llm_config,
                 )
-            st.session_state["save_toast_msg"] = "Started new academic year!"
+            st.session_state["save_toast_msg"] = "Started new Canadian academic year!"
             st.rerun()
 
     st.divider()
-    with st.expander("⏭️ Multi-Week / Monthly Time Skip & Thanksgiving", expanded=False):
+    with st.expander("⏭️ Multi-Week Time Skip & Canadian Holiday Feasts", expanded=False):
         st.caption(
-            "Simulates every elapsed day: stomach bloat clears overnight while true calorie surpluses convert into permanent fat/lean tissue & Body Fat %."
+            "Simulates every elapsed Canadian day with daily weather shifts, seasonal holidays (Oct Thanksgiving, Boxing Day, Winterlude, Cabane à Sucre), and permanent tissue vs. bloat."
         )
         preset_map = {
             "1_week": ("1 Week (7 Days)", 7),
@@ -358,14 +516,14 @@ with st.sidebar:
         )
 
         end_total_day = total_days_elapsed + skip_days
-        crosses_week_11 = (total_days_elapsed <= THANKSGIVING_WEEK * 7) and (end_total_day >= (THANKSGIVING_WEEK - 1) * 7 + 4)
+        crosses_oct_tg = (total_days_elapsed <= THANKSGIVING_WEEK * 7) and (end_total_day >= (THANKSGIVING_WEEK - 1) * 7 + 5)
         include_tg = st.checkbox(
-            "🦃 Include 4-Day Thanksgiving Harvest Feast",
-            value=crosses_week_11,
-            help="Automatically checked when skipping across Week 11, or check manually to include a 4-day holiday banquet & pie weekend!",
+            "🦃 Guarantee 4-Day Canadian Holiday Feast Bandwidth",
+            value=crosses_oct_tg,
+            help="Canadian calendar feast days (Oct Thanksgiving W6, Halloween W8, Grey Cup W11, Christmas/Boxing Day W16, Winterlude W21, Family Day W24, Cabane à Sucre W27, Easter W30) trigger automatically—check this to also force a 4-day banquet during any non-holiday span!",
         )
         tg_scale = st.slider(
-            "Thanksgiving Feast Richness Multiplier",
+            "Holiday Feast Richness Multiplier",
             min_value=0.75,
             max_value=1.50,
             value=1.00,
@@ -378,8 +536,8 @@ with st.sidebar:
             format_func=lambda cid: f"{CHARACTERS[cid]['emoji']} {CHARACTERS[cid]['name']}",
         )
 
-        if st.button(f"⏭️ Simulate +{skip_days} Days Now", type="primary", use_container_width=True):
-            with st.spinner(f"Simulating {skip_days} days of permanent tissue gain vs. transient bloat..."):
+        if st.button(f"⏭️ Simulate +{skip_days} Canadian Days Now", type="primary", use_container_width=True):
+            with st.spinner(f"Simulating {skip_days} Canadian days, weather shifts & permanent tissue gain..."):
                 execute_multiweek_timeskip(
                     game=game,
                     days_to_skip=skip_days,
@@ -412,12 +570,13 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # MAIN TABS
 # ---------------------------------------------------------------------------
-tab_play, tab_dossiers, tab_animals, tab_mechanics, tab_log = st.tabs(
+tab_play, tab_dossiers, tab_calendar, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
-        "👩‍🎓 All 8 Female Student Dossiers",
+        "👩‍🎓 All 8 Female Dossiers (10 Outfits & 6 Postures)",
+        "🍁 Canadian Holidays, Weather & Event Menu",
         f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
-        "⚖️ Bloat vs. Actual Gain & Body Fat %",
+        "⚖️ Bloat vs. Gain & Body Fat %",
         "📖 Story Chronicle",
     ]
 )
@@ -429,13 +588,47 @@ with tab_play:
     scene = game["current_scene"]
     present_ids = scene["present_ids"]
 
+    # Top-of-Screen Live Daily Canadian Weather & Holiday Tracker Banner
+    hol_banner_right = (
+        f'<span class="holiday-active-pill">🎉 ACTIVE CANADIAN HOLIDAY: {active_hol["name"]}</span> '
+        f'<span style="font-size:0.84rem;">— <i>{active_hol["summary"]}</i></span>'
+        if active_hol
+        else (
+            f'<span style="font-size:0.84rem; color:#6D3B2E;">⏭️ <b>Next Canadian Holiday:</b> '
+            f'<b>{upcoming_hol["name"]}</b> in <b>{upcoming_hol["days_until"]} day(s)</b> ({upcoming_hol["start_date_str"]})</span>'
+            if upcoming_hol
+            else ""
+        )
+    )
+    st.markdown(
+        f"""
+        <div class="weather-tracker-card">
+            <div style="display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.45rem; align-items:center;">
+                <div>
+                    <b>🍁 Live Daily Canadian Weather & Season Tracker:</b>
+                    <b>{weather['date_pretty']}</b> (Week {game['week']}, Day {game['day']}) · <b>{weather['season_label']}</b>
+                </div>
+                <div>
+                    {weather['icon']} <b>{weather['condition']}</b> ·
+                    🌡️ <b>High {weather['high_c']}°C / Low {weather['low_c']}°C</b> (Feels Like <b>{weather['feels_like_c']}°C</b>, Wind {weather['wind_kmh']} km/h · <i>{weather['precip_note']}</i>)
+                </div>
+            </div>
+            <div style="margin-top:0.3rem; font-size:0.84rem; color:#4A3D3B;">
+                🧣 <i>{weather['layer_cue']}</i> (Daily Café Craving Modifier: <b>{int(round(weather['craving_mod']*100)):+d}%</b> · Outdoor Walking PAL: <b>{weather['pal_mod']:+.2f}</b>)<br/>
+                {hol_banner_right}
+            </div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
     if game.get("last_llm_error"):
         st.error(f"Claude Sonnet 5.6 API Note (used built-in slice-of-life fallback): {game['last_llm_error']}")
 
     if game.get("last_timeskip_report"):
         rep = game["last_timeskip_report"]
         tg_note = (
-            f" · 🦃 Included **{rep['thanksgiving_days_included']} Thanksgiving Feast Days**"
+            f" · 🍁 Included **{rep['thanksgiving_days_included']} Canadian Holiday Feast Days**"
             if rep["thanksgiving_days_included"] > 0
             else ""
         )
@@ -453,7 +646,7 @@ with tab_play:
                         "Residual Water Bloat": f"+{r['bloat_kg']:.2f} kg",
                         "Body Fat %": f"{r['start_bf_pct']:.1f}% → {r['end_bf_pct']:.1f}% ({r['delta_bf_pct']:+.1f}%)",
                         "Café Visits": r["visits_during_skip"],
-                        "Thanksgiving Kcal": f"{r['thanksgiving_kcal']:,}" if r["thanksgiving_kcal"] > 0 else "0",
+                        "Holiday Feast Kcal": f"{r['thanksgiving_kcal']:,}" if r["thanksgiving_kcal"] > 0 else "0",
                         "Empty-Stomach Wardrobe Fit": r["fit_status"],
                     }
                 )
@@ -463,12 +656,12 @@ with tab_play:
         for note in game["daily_metabolism_notes"]:
             st.warning(f"👗 **Wardrobe Denial Update:** {note}")
 
-    col_story, col_spotlights = st.columns([1.18, 1.0], gap="large")
+    col_story, col_spotlights = st.columns([1.14, 1.04], gap="large")
 
     with col_story:
         hdr_col, regen_col = st.columns([0.68, 0.32])
         with hdr_col:
-            st.subheader(f"📜 Week {game['week']}, Day {game['day']} — {SLOTS_PER_DAY[game['slot_idx']]}")
+            st.subheader(f"📜 {weather['month_day']} (W{game['week']}D{game['day']}) — {SLOTS_PER_DAY[game['slot_idx']]}")
             model_badge = scene.get(
                 "generated_by",
                 f"Built-in Slice-of-Life Engine (connect API key for live {DEFAULT_CLAUDE_MODEL})",
@@ -493,6 +686,10 @@ with tab_play:
                             recent_history=prior_hist,
                             timeskip_report=scene.get("timeskip_report"),
                             leo_cadence=scene.get("leo_cadence"),
+                            slot_idx=game["slot_idx"],
+                            seed=game["seed"],
+                            wardrobe_overrides=game.get("wardrobe_overrides"),
+                            posture_overrides=game.get("posture_overrides"),
                         )
                         if claude_text:
                             scene["full_narrative"] = claude_text
@@ -546,16 +743,33 @@ with tab_play:
 
         if not game["awaiting_next_slot"]:
             st.divider()
-            st.markdown("#### 🧁 Café Counter & Oblivious Slice-of-Life Actions")
+            st.markdown("#### 🧁 Gilded Finch & Canadian Holiday Event Specialties")
 
-            menu_options = {
-                m["id"]: f"{m['name']} ({m['kcal']} kcal · ~{m.get('serving_mass_kg', 0.25):.2f} kg | {m['carbs_g']}g C / {m['fat_g']}g F)"
-                for m in CAFE_MENU
-            }
+            hol_featured_ids = set(active_hol.get("featured_foods", [])) if active_hol else set()
+            season_key = weather["season_key"]
+
+            def _menu_sort_key(item: dict) -> tuple:
+                is_hol_pick = 0 if item["id"] in hol_featured_ids else 1
+                is_season_event = 0 if (item.get("is_event_special") and season_key in item.get("featured_seasons", [])) else 1
+                return (is_hol_pick, is_season_event)
+
+            sorted_menu = sorted(CAFE_MENU, key=_menu_sort_key)
+            menu_options = {}
+            for m_item in sorted_menu:
+                if m_item["id"] in hol_featured_ids:
+                    prefix = "🎉 [TODAY'S HOLIDAY SPECIAL] "
+                elif m_item.get("is_event_special") and season_key in m_item.get("featured_seasons", []):
+                    prefix = f"{m_item.get('event_badge', '🍁 Seasonal')} · "
+                else:
+                    prefix = ""
+                menu_options[m_item["id"]] = (
+                    f"{prefix}{m_item['name']} ({m_item['kcal']} kcal · ~{m_item.get('serving_mass_kg', 0.25):.2f} kg)"
+                )
+
             m_col, q_col = st.columns([0.76, 0.24])
             with m_col:
                 selected_menu_id = st.selectbox(
-                    "Select Gilded Finch Specialty on Hand (trains comfortable limit up to a cap; pushing past triggers next-morning satiety hangover unless blunted by heavy weight):",
+                    "Select House Pastry, Drink, or Canadian Event Special (today's holiday/seasonal foods float to the top!):",
                     options=list(menu_options.keys()),
                     format_func=lambda k: menu_options[k],
                 )
@@ -566,7 +780,7 @@ with tab_play:
                     max_value=25,
                     value=1,
                     step=1,
-                    help="Set a multi-item batch (e.g. 5–12 tarts) — physically caps at her single-meal push ceiling if she taps out!",
+                    help="Set a multi-item batch (e.g. 5–12 butter tarts) — physically caps at her single-meal push ceiling if she taps out!",
                 )
             extra_portion = st.checkbox(
                 "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
@@ -587,7 +801,7 @@ with tab_play:
                     action_triggered = "serve_rich_treat"
                 if st.button("🍽️ Fill to Comfortable Limit", use_container_width=True):
                     action_triggered = "serve_to_capacity"
-                if st.button("🦃 Push Past Limit (Thanksgiving-Style Feast!)", use_container_width=True):
+                if st.button("🍁 Push Past Limit (Canadian Holiday Feast!)", use_container_width=True):
                     action_triggered = "serve_over_capacity"
                 if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat & Hangover)", use_container_width=True):
                     action_triggered = "light_tea_and_walk"
@@ -602,15 +816,15 @@ with tab_play:
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write custom RP (supports quantities like '5 strawberry tarts', 'push past her limit', animal facts, or 'Skip 2 weeks'):",
-                    placeholder="e.g., Slide over five strawberry tarts, 'push past their consumption limit', or 'A couple weeks pass...'",
+                    "Or write custom RP (supports '4 butter tarts', 'poutine and BeaverTails', 'push past her limit', or 'Skip 2 weeks'):",
+                    placeholder="e.g., Slide over three maple butter tarts and a BeaverTail, or 'A couple weeks pass...'",
                 )
                 submitted = st.form_submit_button("Act / Speak / Time-Skip")
                 if submitted and typed_action.strip():
                     parsed_skip = parse_timeskip_from_text(typed_action)
                     if parsed_skip is not None:
                         with st.spinner(
-                            f"Detected +{parsed_skip['days']}-day time skip! Simulating daily permanent gain vs. bloat..."
+                            f"Detected +{parsed_skip['days']}-day time skip! Simulating Canadian days, weather & permanent gain..."
                         ):
                             execute_multiweek_timeskip(
                                 game=game,
@@ -645,6 +859,11 @@ with tab_play:
                     speech_memory=mem,
                     active_animal_note=scene["animal_note"],
                     serve_quantity=float(serve_quantity),
+                    day=game["day"],
+                    slot_idx=game["slot_idx"],
+                    seed=game["seed"],
+                    wardrobe_overrides=game.get("wardrobe_overrides"),
+                    posture_overrides=game.get("posture_overrides"),
                 )
                 for fid in fed_ids:
                     if fid not in game["fed_at_cafe_today"]:
@@ -673,6 +892,10 @@ with tab_play:
                             recent_history=prior_hist,
                             animal_note=scene["animal_note"],
                             leo_cadence=scene.get("leo_cadence"),
+                            slot_idx=game["slot_idx"],
+                            seed=game["seed"],
+                            wardrobe_overrides=game.get("wardrobe_overrides"),
+                            posture_overrides=game.get("posture_overrides"),
                         )
                         if claude_outcome:
                             outcome_text = claude_outcome
@@ -719,6 +942,10 @@ with tab_play:
                                 recent_history=prior_hist,
                                 animal_note=scene["animal_note"],
                                 leo_cadence=scene.get("leo_cadence"),
+                                slot_idx=game["slot_idx"],
+                                seed=game["seed"],
+                                wardrobe_overrides=game.get("wardrobe_overrides"),
+                                posture_overrides=game.get("posture_overrides"),
                             )
                             if claude_outcome:
                                 game["last_outcome_text"] = claude_outcome
@@ -734,21 +961,44 @@ with tab_play:
             st.markdown(game["last_outcome_text"])
 
             st.divider()
-            st.markdown("#### 🚶 Advance to Next Time Slot")
+            st.markdown("#### 🚶 Advance to Next Time Slot (11 Campus & Seasonal Canadian Venues)")
             next_slot_idx = (game["slot_idx"] + 1) % len(SLOTS_PER_DAY)
             next_slot_label = SLOTS_PER_DAY[next_slot_idx]
 
-            default_loc = "gilded_finch" if next_slot_idx == 1 else "founders_quad"
-            if game["week"] in (7, 11, 14, 32) and next_slot_idx == 2:
+            # Smart default location honoring active/next-day Canadian holidays & weather!
+            probe_week = game["week"]
+            probe_day = game["day"]
+            if next_slot_idx == 0:
+                probe_day += 1
+                if probe_day > 7:
+                    probe_day = 1
+                    probe_week = min(SEMESTER_WEEKS, probe_week + 1)
+            next_weather = get_daily_canadian_weather(probe_week, probe_day, game["seed"])
+            next_hol = next_weather.get("active_holiday")
+
+            if next_hol and next_hol.get("featured_location") in LOCATIONS and next_slot_idx in (1, 2):
+                default_loc = next_hol["featured_location"]
+            elif probe_week in (7, 14, 32) and next_slot_idx == 2:
                 default_loc = "valecourt_house"
+            elif next_slot_idx == 1:
+                if next_weather["season_key"] in ("deep_winter", "late_winter") and next_weather["high_c"] >= -10 and probe_day in (6, 7):
+                    default_loc = "campus_ice_rink"
+                elif next_weather["season_key"] == "maple_thaw" and probe_day in (6, 7):
+                    default_loc = "cabane_a_sucre"
+                else:
+                    default_loc = "gilded_finch"
+            else:
+                default_loc = "founders_quad" if next_weather["high_c"] > -4 else "student_commons"
 
             loc_keys = list(LOCATIONS.keys())
             next_loc = st.selectbox(
                 f"Where will Leo be for **{next_slot_label}**?",
                 options=loc_keys,
-                index=loc_keys.index(default_loc),
+                index=loc_keys.index(default_loc) if default_loc in loc_keys else 0,
                 format_func=lambda lid: f"{LOCATIONS[lid]['name']}"
-                + (" ☕ [Leo's Shift — High Pastry Traffic]" if LOCATIONS[lid]["is_cafe"] else ""),
+                + (" 🎉 [Seasonal Event Venue & Treats]" if (LOCATIONS[lid].get("is_event_venue") and LOCATIONS[lid]["is_cafe"]) else (
+                    " ☕ [Leo's Café Shift]" if LOCATIONS[lid]["is_cafe"] else ""
+                )),
             )
 
             girl_opts = ["auto"] + list(CHARACTERS.keys())
@@ -762,9 +1012,9 @@ with tab_play:
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
                 with st.spinner(
-                    f"Digesting stomach bloat, rotating Leo's flashcards & writing next scene with {llm_config['model_id']}..."
+                    f"Updating Canadian weather, digesting bloat & writing next scene with {llm_config['model_id']}..."
                     if llm_config["enabled"]
-                    else "Advancing to next time slot & auto-saving..."
+                    else "Advancing to next time slot & updating daily Canadian weather..."
                 ):
                     advance_to_next_slot(
                         game,
@@ -777,11 +1027,17 @@ with tab_play:
     with col_spotlights:
         st.subheader("👗 Live Appearance: Permanent Gain vs. Active Bloat")
         st.caption(
-            "Tracks permanent adipose/lean weight & Body Fat %, temporary bloat, trainable consumption limits, and post-feast satiety hangover."
+            "Displays live postures (6 per girl), diversified Canadian seasonal/holiday wardrobes (10 per girl), and highlighted Wardrobe Malfunctions (Tiers 0–4)."
         )
 
+        w_overrides = game.setdefault("wardrobe_overrides", {})
+        p_overrides = game.setdefault("posture_overrides", {})
+
         for spot in scene["spotlights"]:
+            cid = spot["id"]
             m = spot["metrics"]
+            posture = spot["posture"]
+            malf = spot["wardrobe_malfunction"]
             true_sign = "+" if m["true_gain_kg"] >= 0 else ""
             bf_sign = "+" if m["delta_bf_pct"] >= 0 else ""
             waist_disp = (
@@ -815,8 +1071,12 @@ with tab_play:
                     <div style="font-size:1.08rem; font-weight:700;">
                         {spot['emoji']} {spot['name']} — <span style="color:#9E3F52;">{m['stage_label']}</span>
                     </div>
-                    <div class="bvg-pill">{m['bloat_vs_gain_badge']}</div>
-                    <div style="font-size:0.84rem; color:#5B4749; margin: 0.45rem 0 0.5rem 0; line-height:1.45;">
+                    <div>
+                        <span class="bvg-pill">{m['bloat_vs_gain_badge']}</span>
+                        <span class="posture-pill">🧍 Posture: {posture['label']}</span>
+                        <span class="outfit-pill">👗 {spot['outfit_label']}</span>
+                    </div>
+                    <div style="font-size:0.84rem; color:#5B4749; margin: 0.45rem 0 0.3rem 0; line-height:1.45;">
                         <b>True Permanent Weight:</b> {m['true_weight_kg']:.1f} kg ({m['true_weight_lbs']:.1f} lbs | {true_sign}{m['true_gain_kg']:.2f} kg real tissue) ·
                         <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}%)<br/>
                         <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
@@ -824,12 +1084,54 @@ with tab_play:
                         <b>Intraday Digestion:</b> {m['hourly_stomach_rate_pct']:.1f}%/hr ({m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}% · ~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h)<br/>
                         {stomach_fill_line}{pending_conv_line}{appetite_line}{digestion_line}<br/>
                         <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm<br/>
+                        <b>Wearing:</b> <i>{spot['outfit']}</i><br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
+
+            # Highlighted Wardrobe Malfunction Callout Box (Severity 0..4)
+            _render_malfunction_box(malf)
+
+            # Interactive Posture & 10-Outfit Switcher right inside Live Appearance!
+            with st.expander(f"🎛️ Switch {spot['name'].split()[0]}'s Posture (6) or Outfit (10)", expanded=False):
+                sw_col1, sw_col2 = st.columns(2)
+                posture_list = CHARACTER_POSTURES[cid]
+                p_opts = ["auto"] + [p["id"] for p in posture_list]
+                p_labels = {"auto": "🔄 Auto-Rotate by Venue/Turn"}
+                for p_entry in posture_list:
+                    p_labels[p_entry["id"]] = f"🧍 {p_entry['label']}"
+                cur_p_ov = p_overrides.get(cid, "auto")
+
+                with sw_col1:
+                    new_p_ov = st.selectbox(
+                        "Active Posture",
+                        options=p_opts,
+                        index=p_opts.index(cur_p_ov) if cur_p_ov in p_opts else 0,
+                        format_func=lambda k, pl=p_labels: pl.get(k, k),
+                        key=f"play_posture_{cid}",
+                    )
+
+                w_keys = ["auto"] + list(CHARACTERS[cid]["wardrobe"].keys())
+                cur_w_ov = w_overrides.get(cid, "auto")
+                with sw_col2:
+                    new_w_ov = st.selectbox(
+                        "Active Outfit (10 Diversified Looks)",
+                        options=w_keys,
+                        index=w_keys.index(cur_w_ov) if cur_w_ov in w_keys else 0,
+                        format_func=lambda k: "🔄 Auto (Canadian Weather & Holiday)" if k == "auto" else WARDROBE_LABELS.get(k, k),
+                        key=f"play_wardrobe_{cid}",
+                    )
+
+                if new_p_ov != cur_p_ov or new_w_ov != cur_w_ov:
+                    p_overrides[cid] = new_p_ov
+                    w_overrides[cid] = new_w_ov
+                    refresh_scene_spotlights(game)
+                    trigger_autosave(game, reason=f"Updated {spot['name'].split()[0]} posture/outfit")
+                    st.rerun()
+
             st.markdown(spot["full_description"])
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Unaware / In Denial:</b> {spot["denial_quote"]}</div>',
@@ -838,22 +1140,35 @@ with tab_play:
             st.write("")
 
 # ===========================================================================
-# TAB 2: ALL 8 FEMALE STUDENT DOSSIERS
+# TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (WITH 10 OUTFITS, 6 POSTURES & MALFUNCTIONS)
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — Permanent Tissue Gain, Consumption Limits & Appetite")
+    st.subheader("👩‍🎓 Caldemere Female Cast — Diversified 10-Outfit Wardrobes, Postures & Malfunctions")
     st.caption(
-        "Check any student's empty-stomach permanent curves, bounded trainable consumption limit, single-meal push ceiling, and post-feast satiety hangover."
+        "Inspect any student's permanent curves, test any of her 10 seasonal/holiday outfits or 6 postures, and preview her live Wardrobe Malfunction."
     )
+
+    w_overrides = game.setdefault("wardrobe_overrides", {})
+    p_overrides = game.setdefault("posture_overrides", {})
 
     for cid, spec in CHARACTERS.items():
         cstate = game["characters"][cid]
-        spot = describe_female_character(cstate, game["location_id"], game["week"])
+        spot = describe_female_character(
+            cstate,
+            game["location_id"],
+            game["week"],
+            day=game["day"],
+            slot_idx=game["slot_idx"],
+            seed=game["seed"],
+            wardrobe_override=w_overrides.get(cid, "auto"),
+            posture_override=p_overrides.get(cid, "auto"),
+        )
         m = spot["metrics"]
+        malf = spot["wardrobe_malfunction"]
 
         with st.expander(
             f"{spec['emoji']} {spec['name']} — True: {m['true_weight_kg']:.1f} kg ({m['true_gain_kg']:+.2f} kg) · "
-            f"Limit: {m['stomach_capacity_kg']:.2f} kg (Push {m['max_push_capacity_kg']:.2f} kg) · {m['appetite_status_label']}",
+            f"{malf['tier_badge']} · {spot['outfit_label']}",
             expanded=(cid in ("delphine", "nessa", "elowen")),
         ):
             mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
@@ -864,7 +1179,7 @@ with tab_dossiers:
             mc5.metric(
                 "Limit & Push Ceiling",
                 f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f} kg",
-                f"Stretch {m['stretch_trained_pct']}% trained (+{m['gastric_stretch_kg']:.2f}/{m['trainable_stretch_cap_kg']:.2f} kg)",
+                f"Stretch {m['stretch_trained_pct']}% trained",
             )
             mc6.metric(
                 "Appetite & Resistance",
@@ -872,15 +1187,40 @@ with tab_dossiers:
                 f"Heavy-Wt Resistance: {m['heavy_resistance_pct']}%",
             )
 
-            conv_summary = (
-                f" · **Digesting → Real Curves:** `~{m['current_meal_kcal']:,} kcal → ~+{m['pending_tissue_kg']:.2f} kg`"
-                if m.get("pending_tissue_kg", 0.0) >= 0.03
-                else ""
-            )
+            dc1, dc2 = st.columns(2)
+            posture_list = CHARACTER_POSTURES[cid]
+            p_opts = ["auto"] + [p["id"] for p in posture_list]
+            cur_p = p_overrides.get(cid, "auto")
+            with dc1:
+                sel_p = st.selectbox(
+                    f"{spec['name'].split()[0]}'s Posture (6 Postures)",
+                    options=p_opts,
+                    index=p_opts.index(cur_p) if cur_p in p_opts else 0,
+                    format_func=lambda k, pl={p["id"]: p["label"] for p in posture_list}: (
+                        f"🔄 Auto ({spot['posture']['label']})" if k == "auto" else f"🧍 {pl.get(k, k)}"
+                    ),
+                    key=f"dos_posture_{cid}",
+                )
+            w_keys = ["auto"] + list(spec["wardrobe"].keys())
+            cur_w = w_overrides.get(cid, "auto")
+            with dc2:
+                sel_w = st.selectbox(
+                    f"{spec['name'].split()[0]}'s Outfit (10 Diversified Outfits)",
+                    options=w_keys,
+                    index=w_keys.index(cur_w) if cur_w in w_keys else 0,
+                    format_func=lambda k: f"🔄 Auto ({spot['outfit_label']})" if k == "auto" else WARDROBE_LABELS.get(k, k),
+                    key=f"dos_wardrobe_{cid}",
+                )
+            if sel_p != cur_p or sel_w != cur_w:
+                p_overrides[cid] = sel_p
+                w_overrides[cid] = sel_w
+                refresh_scene_spotlights(game)
+                trigger_autosave(game, reason=f"Updated {spec['name'].split()[0]} dossier posture/outfit")
+                st.rerun()
+
+            _render_malfunction_box(malf)
             st.markdown(
-                f"**Status:** `{m['bloat_vs_gain_badge']}` · **Appetite:** `{m['appetite_status_label']}` · "
-                f"**Digestion:** *{m['digestion_label']}* (`{m['hourly_stomach_rate_pct']:.1f}%/hr`, t½ `{m['gastric_half_life_hrs']:.1f}h`){conv_summary} · "
-                f"**Fit:** `{m['resting_fit_status']}` (empty) → `{m['fit_status']}` (live) · **Lore:** {spec['bio']}"
+                f"**Active Posture:** `{spot['posture']['label']}` · **Active Outfit (`{spot['outfit_label']}`):** *{spot['outfit']}*"
             )
             st.markdown(spot["full_description"])
             st.markdown(
@@ -888,14 +1228,84 @@ with tab_dossiers:
                 unsafe_allow_html=True,
             )
 
+            with st.expander(f"👚 View All 10 Outfits in {spec['name'].split()[0]}'s Wardrobe"):
+                for wk, wdesc in spec["wardrobe"].items():
+                    st.markdown(f"- **{WARDROBE_LABELS.get(wk, wk)}:** {wdesc}")
+
 # ===========================================================================
-# TAB 3: LEO'S ETHO-204 CUTE-ANIMAL COMPENDIUM & SPEECH REPERTOIRE
+# TAB 3: CANADIAN HOLIDAYS, 7-DAY FORECAST & EVENT MENU / VENUES
+# ===========================================================================
+with tab_calendar:
+    st.subheader("🍁 Canadian Academic Year Holidays, 7-Day Campus Forecast & Event Foods")
+    st.caption(
+        "Follows the Canadian academic calendar from Labour Day week (Sept 7) through October Thanksgiving, Boxing Day, Winterlude, Family Day, Cabane à Sucre, and Easter."
+    )
+
+    st.markdown("#### 🌤️ Rolling 7-Day Caldemere Canadian Weather Forecast (Updates Daily)")
+    forecast_rows = []
+    fw, fd = game["week"], game["day"]
+    for step in range(7):
+        dw = get_daily_canadian_weather(fw, fd, game["seed"])
+        hol_cell = dw["active_holiday"]["short_badge"] if dw.get("active_holiday") else "—"
+        forecast_rows.append(
+            {
+                "Day": "📍 TODAY" if step == 0 else f"+{step}d",
+                "Canadian Date": f"{dw['date_pretty']} (W{fw}D{fd})",
+                "Season": dw["season_label"],
+                "Forecast": f"{dw['icon']} {dw['condition']}",
+                "High / Low": f"{dw['high_c']}°C / {dw['low_c']}°C",
+                "Feels Like": f"{dw['feels_like_c']}°C",
+                "Snow / Rain": dw["precip_note"],
+                "Craving / PAL": f"{int(round(dw['craving_mod']*100)):+d}% / {dw['pal_mod']:+.2f}",
+                "Canadian Holiday": hol_cell,
+            }
+        )
+        fd += 1
+        if fd > 7:
+            fd = 1
+            fw = min(SEMESTER_WEEKS, fw + 1)
+    st.dataframe(pd.DataFrame(forecast_rows), use_container_width=True, hide_index=True)
+
+    st.markdown("#### 🎉 All 15 Canadian Statutory & Campus Holidays Across the 32-Week Year")
+    menu_name_map = {m["id"]: m["name"] for m in CAFE_MENU}
+    hol_rows = []
+    for hol in CANADIAN_HOLIDAYS:
+        w0, d0 = hol["weeks_days"][0]
+        w1, d1 = hol["weeks_days"][-1]
+        d_start = get_calendar_date(w0, d0).strftime("%b %d")
+        d_end = get_calendar_date(w1, d1).strftime("%b %d")
+        date_span = d_start if (w0, d0) == (w1, d1) else f"{d_start} – {d_end}"
+        venue_name = LOCATIONS.get(hol["featured_location"], {}).get("name", hol["featured_location"])
+        foods_str = ", ".join(menu_name_map.get(fid, fid).split("(")[0].strip() for fid in hol["featured_foods"])
+        hol_rows.append(
+            {
+                "Holiday": hol["name"],
+                "Dates": f"{date_span} (Week {w0})",
+                "Feast Boost": f"{hol['feast_scale']:.2f}× Banquet" if hol["is_feast_holiday"] else "Campus Event",
+                "Featured Event Place": venue_name,
+                "Signature Event Foods": foods_str,
+            }
+        )
+    st.dataframe(pd.DataFrame(hol_rows), use_container_width=True, hide_index=True)
+
+    st.markdown("#### 🥧 Complete 15-Item Gilded Finch & Canadian Event Food Menu")
+    food_rows = [
+        {
+            "Specialty / Event Food": m_item["name"],
+            "Event Badge": m_item.get("event_badge", "Signature"),
+            "Calories": f"{m_item['kcal']} kcal",
+            "Bolus Mass": f"{m_item.get('serving_mass_kg', 0.25):.2f} kg",
+            "Macros": f"{m_item['carbs_g']}g C / {m_item['fat_g']}g F / {m_item.get('protein_g', 8)}g P",
+        }
+        for m_item in CAFE_MENU
+    ]
+    st.dataframe(pd.DataFrame(food_rows), use_container_width=True, hide_index=True)
+
+# ===========================================================================
+# TAB 4: LEO'S ETHO-204 CUTE-ANIMAL COMPENDIUM
 # ===========================================================================
 with tab_animals:
     st.subheader(f"🐾 Leo's 'Animals Are Cute Studies' (ETHO-204) Binder — {len(CUTE_ANIMAL_FACTS)} Species")
-    st.caption(
-        "Browse Leo's full non-repeating flashcard deck, custom Gilded Finch foam-art designs, and multiple oblivious dialogue lines per species."
-    )
     cat_filter = st.selectbox(
         "Filter by Ethology Seminar Theme:",
         options=[
@@ -927,17 +1337,15 @@ with tab_animals:
                 st.rerun()
 
 # ===========================================================================
-# TAB 4: BLOAT VS. ACTUAL GAIN, CONSUMPTION LIMITS & THANKSGIVING MECHANICS
+# TAB 5: BLOAT VS. ACTUAL GAIN, CONSUMPTION LIMITS & TRAJECTORY CHARTS
 # ===========================================================================
 with tab_mechanics:
-    st.subheader("⚖️ Physiological Separation: Bloat vs. Gain, Trainable Consumption Limits & Post-Feast Hangover")
+    st.subheader("⚖️ Physiological Separation: Bloat vs. Gain, Consumption Limits & Canadian Weather Effects")
     st.markdown(
         """
-        The engine models **temporary bloat**, **bounded trainable consumption limits**, **Thanksgiving-style next-morning satiety hangover**, **heavy-weight satiety resistance**, and **actual permanent weight gain**:
-        - **1. Bounded Trainable Consumption Limit & Pushable Meal Ceiling:** Each student starts with a personal comfortable meal limit (`0.74–1.05 kg`) that **trains up to a bounded anatomical stretch cap** (`0% → 100% trained`) as she eats full or over-limit meals. In any single indulgent meal, she **can push past** her comfortable limit up to her physical push ceiling (`~148%–176%`), tapping out and leaving any excess food behind once she hits that wall.
-        - **2. Post-Feast Satiety Hangover (*"Thanksgiving Next-Morning Effect"*):** Pushing past her comfortable limit triggers a **Post-Feast Satiety Hangover** that carries into the next slot and **next morning** (even after her physical stomach empties overnight!)—leaving her either unhungry (barely taking a polite nibble) or eating significantly less until her appetite recovers.
-        - **3. Heavy-Weight Satiety Resistance:** As permanent real tissue weight climbs into **fairly heavy Stage-5 weights** (`+28 to +45+ kg` real tissue / `~90–115+ kg`), leptin/satiety resistance ramps up to **`~85%–94%`**, **almost completely eliminating** the post-feast next-morning appetite hangover!
-        - **4. How Bloats Fade & Convert:** ~85–90% of physical food/water bloat fades across daytime slots and overnight while net surplus calories above $\\text{TDEE}$ convert via Forbes/Hall partitioning ($9,400\\text{ kcal/kg}$ Adipose Fat, $1,800\\text{ kcal/kg}$ Lean Mass) into **permanent 24/7 curves**.
+        - **1. Dynamic Postures & Highlighted Wardrobe Malfunctions (Tiers 0–4):** Each heroine rotates across **6 distinct postures** (`bust`, `waist`, `hips`, `midriff`, and `zipper` stress zones) and **10 seasonal/holiday outfits**. Malfunctions explicitly separate **Bloat-Only Waistband Pinch/Pops** from **24/7 Permanent-Curve Button Gaps, Snagged Zippers & Split Seams**.
+        - **2. Bounded Trainable Consumption Limit & Post-Feast Hangover:** Comfortable capacity (`0.74–1.05 kg`) trains up to a bounded cap (`0% → 100%`) and can be pushed past (`~148%–176%`) for a single feast—triggering a **Canadian-Thanksgiving-style next-morning appetite hangover** until heavy Stage-5 permanent weight (`up to 94%` resistance) almost completely eliminates it.
+        - **3. Daily Canadian Weather & Holiday Coupling:** Sub-zero windchills and snowstorms naturally increase cozy hot-drink/pastry cravings while lowering outdoor walking $\\text{PAL}$, whereas crisp sunny spring/autumn days boost walking $\\text{PAL}$.
         """
     )
 
@@ -983,7 +1391,7 @@ with tab_mechanics:
             alt.Chart(df_hist)
             .mark_line(point=len(df_hist) <= 240, strokeWidth=2.4)
             .encode(
-                x=alt.X("Day:Q", title="Elapsed Academic Days"),
+                x=alt.X("Day:Q", title="Elapsed Canadian Academic Days"),
                 y=alt.Y("TrueWeight:Q", title=f"True Permanent Weight ({unit_str})", scale=alt.Scale(zero=False)),
                 color=alt.Color("Character:N", title="Student"),
                 tooltip=["Character", "Day", "TrueWeight", "ScaleWeight", "BodyFatPct"],
@@ -997,7 +1405,7 @@ with tab_mechanics:
             alt.Chart(df_hist)
             .mark_line(point=len(df_hist) <= 240, strokeWidth=2.4)
             .encode(
-                x=alt.X("Day:Q", title="Elapsed Academic Days"),
+                x=alt.X("Day:Q", title="Elapsed Canadian Academic Days"),
                 y=alt.Y("BodyFatPct:Q", title="True Body Fat Percentage (%)", scale=alt.Scale(zero=False)),
                 color=alt.Color("Character:N", title="Student"),
                 tooltip=["Character", "Day", "BodyFatPct", "TrueWeight"],
@@ -1009,28 +1417,35 @@ with tab_mechanics:
     rows = []
     for cid, spec in CHARACTERS.items():
         cstate = game["characters"][cid]
-        m = get_character_metrics(cstate)
+        spot = describe_female_character(
+            cstate,
+            game["location_id"],
+            game["week"],
+            day=game["day"],
+            slot_idx=game["slot_idx"],
+            seed=game["seed"],
+        )
+        m = spot["metrics"]
         rows.append(
             {
                 "Student": spec["name"],
+                "Active Outfit": spot["outfit_label"],
+                "Active Posture": spot["posture"]["label"],
+                "Malfunction Alert": spot["wardrobe_malfunction"]["tier_badge"],
                 "Limit / Max Push (kg)": f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f}",
-                "Trained Stretch": f"{m['stretch_trained_pct']}% (+{m['gastric_stretch_kg']:.2f}/{m['trainable_stretch_cap_kg']:.2f} kg)",
-                "Appetite Ready": f"{m['appetite_readiness_pct']}%",
-                "Heavy-Wt Hangover Res.": f"{m['heavy_resistance_pct']}%",
                 "True Tissue (kg)": f"{m['true_weight_kg']:.1f} ({m['true_gain_kg']:+.2f})",
                 "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f}",
                 "True BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
                 "Waist (Rest→Live)": f"{m['resting_waist_cm']:.1f} → {m['waist_cm']:.1f} cm",
-                "Empty→Live Fit": f"{m['resting_fit_status']} → {m['fit_status']}",
             }
         )
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
 # ===========================================================================
-# TAB 5: STORY CHRONICLE
+# TAB 6: STORY CHRONICLE
 # ===========================================================================
 with tab_log:
-    st.subheader("📖 Academic Year Story Chronicle")
+    st.subheader("📖 Canadian Academic Year Story Chronicle")
     for entry in reversed(game["story_log"]):
         with st.container(border=True):
             st.markdown(f"### Turn {entry['turn']} — {entry['header']}")

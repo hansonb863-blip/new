@@ -17,6 +17,10 @@ from rpg.data import (
     THANKSGIVING_WEEK,
     INTRADAY_SLOT_HOURS,
 )
+from rpg.canadian_calendar import (
+    get_active_canadian_holiday,
+    get_daily_canadian_weather,
+)
 
 RHO_FAT_KCAL_PER_KG = 9400.0   # Energy density of pure human adipose fat tissue
 RHO_LEAN_KCAL_PER_KG = 1800.0  # Energy density of supporting lean/hydrated tissue
@@ -852,6 +856,22 @@ def resolve_treat_spec_from_phrase(
     low = phrase.lower().strip()
     menu_by_id = {m["id"]: m for m in CAFE_MENU}
 
+    if any(k in low for k in ["butter tart", "butter-tart", "butter tarts"]):
+        return dict(menu_by_id["butter_tart_flight"])
+    if any(k in low for k in ["turkey", "cranberry", "stuffing"]):
+        return dict(menu_by_id["turkey_cranberry_brioche"])
+    if any(k in low for k in ["nanaimo"]):
+        return dict(menu_by_id["nanaimo_bar_stack"])
+    if any(k in low for k in ["beavertail", "beaver tail", "beavertails", "winterlude"]):
+        return dict(menu_by_id["winterlude_beavertail"])
+    if any(k in low for k in ["poutine", "cheese curd", "curds", "gravy"]):
+        return dict(menu_by_id["quebec_poutine_bowl"])
+    if any(k in low for k in ["eggnog", "yule", "buche", "bûche", "boxing day"]):
+        return dict(menu_by_id["boxing_day_yule_eggnog"])
+    if any(k in low for k in ["cabane", "taffy", "tarte au sucre", "sugar pie", "sugar shack"]):
+        return dict(menu_by_id["cabane_maple_taffy_pie"])
+    if any(k in low for k in ["hot cross", "hot-cross", "easter"]):
+        return dict(menu_by_id["easter_hot_cross_cream"])
     if any(k in low for k in ["otter", "white mocha"]):
         return dict(menu_by_id["otter_mocha"])
     if any(k in low for k in ["capybara", "mascarpone tart", "salted caramel tart"]):
@@ -1019,6 +1039,7 @@ def parse_feeding_intent_from_text(
         "milkshake", "milkshakes", "donut", "donuts", "doughnut", "muffin", "muffins",
         "croissant", "croissants", "cupcake", "cupcakes", "dessert", "desserts", "box", "boxes",
         "platter", "tray", "mug", "mugs", "cup", "cups", "feast",
+        "nanaimo", "beavertail", "beavertails", "poutine", "eggnog", "taffy", "turkey", "cranberry",
     ]
 
     has_food_cue = is_to_cap or any(re.search(rf"\b{re.escape(w)}\b", low) for w in (food_verbs + food_nouns))
@@ -1531,8 +1552,11 @@ def apply_feeding_plan(
 
 
 def is_thanksgiving_feast_day(week: int, day: int) -> bool:
-    """True during Caldemere's 4-day Thanksgiving Break & Harvest Feast (Week 11, Days 4–7)."""
-    return week == THANKSGIVING_WEEK and day in (4, 5, 6, 7)
+    """True during Canadian statutory/campus feast holidays (e.g., Oct Canadian Thanksgiving, Boxing Day, Winterlude, Cabane à Sucre)."""
+    hol = get_active_canadian_holiday(week, day)
+    if hol and hol.get("is_feast_holiday"):
+        return True
+    return week == THANKSGIVING_WEEK and day in (5, 6, 7)
 
 
 def simulate_end_of_day_metabolism(
@@ -1554,13 +1578,29 @@ def simulate_end_of_day_metabolism(
          (making trim/mid-weight heroines unhungry the next morning, while heavy-weight resistance almost eliminates it!).
     """
     daily_notes: List[str] = []
-    rich_items = [m for m in CAFE_MENU if m["kcal"] > 400]
+    weather = get_daily_canadian_weather(week, day)
+    active_hol = weather.get("active_holiday")
+    season_key = weather["season_key"]
+    menu_by_id = {m["id"]: m for m in CAFE_MENU}
+    seasonal_items = [
+        m for m in CAFE_MENU
+        if m["kcal"] > 400 and season_key in m.get("featured_seasons", [season_key])
+    ] or [m for m in CAFE_MENU if m["kcal"] > 400]
+    if active_hol and active_hol.get("featured_foods"):
+        hol_items = [menu_by_id[fid] for fid in active_hol["featured_foods"] if fid in menu_by_id and menu_by_id[fid]["kcal"] > 400]
+        rich_items = (hol_items * 2 + seasonal_items) if hol_items else seasonal_items
+    else:
+        rich_items = seasonal_items
     regime = TIMESKIP_REGIMES.get(regime_key, TIMESKIP_REGIMES["normal_shifts"])
     focus_set = set(focus_girls or [])
 
     tg_day_index = force_thanksgiving_day
+    hol_feast_scale = float(active_hol.get("feast_scale", 1.0)) if active_hol else 1.0
     if tg_day_index is None and is_thanksgiving_feast_day(week, day):
-        tg_day_index = day - 3
+        if active_hol and (week, day) in active_hol.get("weeks_days", []):
+            tg_day_index = active_hol["weeks_days"].index((week, day)) + 1
+        else:
+            tg_day_index = 1
 
     for cid, cstate in all_char_states.items():
         _upgrade_legacy_char_state(cstate)
@@ -1576,7 +1616,7 @@ def simulate_end_of_day_metabolism(
         cur_lean_kg = max(30.0, base_lean_kg + cstate["lean_gain_kg"])
         true_w = cur_fat_kg + cur_lean_kg
 
-        pal = spec["activity_pal"] + regime["pal_offset"]
+        pal = spec["activity_pal"] + regime["pal_offset"] + weather["pal_mod"]
         if week in (4, 12, 24):
             pal -= 0.06
         if cid == "delphine" and cstate["bet_determination"] > 70:
@@ -1600,7 +1640,7 @@ def simulate_end_of_day_metabolism(
         if not visited_cafe_today:
             focus_boost = 0.28 if cid in focus_set else 0.0
             hang_visit_factor = max(0.28, 1.0 - morning_hangover * 0.75)
-            visit_prob = min(0.96, ((cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost) * hang_visit_factor)
+            visit_prob = min(0.97, ((cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost + weather["craving_mod"]) * hang_visit_factor)
             if rng.random() < visit_prob:
                 visited_cafe_today = True
                 chosen = [rng.choice(rich_items)]
@@ -1662,7 +1702,7 @@ def simulate_end_of_day_metabolism(
             day_curve = {1: 1.00, 2: 0.88, 3: 0.84, 4: 0.80}.get(tg_day_index, 0.85)
             tg_hang_damp = max(0.74, 1.0 - morning_hangover * 0.28)
             tg_feast_kcal = round(
-                spec["thanksgiving_feast_kcal"] * stretch_mult * thanksgiving_kcal_scale * day_curve * tg_hang_damp * rng.uniform(0.95, 1.06)
+                spec["thanksgiving_feast_kcal"] * hol_feast_scale * stretch_mult * thanksgiving_kcal_scale * day_curve * tg_hang_damp * rng.uniform(0.95, 1.06)
             )
             total_intake = tg_feast_kcal + (cafe_kcal_today * 0.55)
             cstate["thanksgiving_feasts"] += 1

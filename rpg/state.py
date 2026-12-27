@@ -1,7 +1,7 @@
 """
 Streamlit session state management, atomic multi-slot manual saves, continuous auto-save
-with previous-turn undo backup, non-repeating Leo speech/animal-fact deck memory,
-intraday bloat digestion, and multi-week time skips.
+with previous-turn undo backup, daily-updating Canadian Weather & Holiday tracker,
+per-heroine outfit & posture overrides, intraday bloat digestion, and multi-week time skips.
 """
 
 from datetime import datetime
@@ -24,6 +24,7 @@ from rpg.data import (
     SEMESTER_WEEKS,
     SEMESTER_MILESTONES,
 )
+from rpg.canadian_calendar import get_daily_canadian_weather
 from rpg.leo_persona import (
     ensure_leo_speech_memory,
     draw_fresh_animal_note,
@@ -103,10 +104,7 @@ def _atomic_write_json(target_path: Path, payload: Dict[str, Any]) -> None:
 
 
 def trigger_autosave(game: Dict[str, Any], reason: str = "Turn update") -> Optional[Dict[str, Any]]:
-    """
-    Performs an automatic background save to saves/autosave.save.json (rotating prior autosave
-    to saves/autosave_prev.save.json for 1-click Undo) whenever autosave is enabled.
-    """
+    """Performs an automatic background save to saves/autosave.save.json with 1-click Undo backup."""
     if not st.session_state.get("autosave_enabled", True):
         return None
     try:
@@ -131,10 +129,7 @@ def save_to_slot(game: Dict[str, Any], slot_key: str, custom_label: str = "") ->
     """Saves current game state to a named manual slot (slot_1, slot_2, slot_3, or custom name)."""
     saves_dir = get_saves_directory()
     clean_key = re.sub(r"[^a-zA-Z0-9_-]+", "_", slot_key.strip().lower()).strip("_") or "quicksave"
-    if not clean_key.endswith(".save.json"):
-        filename = f"{clean_key}.save.json"
-    else:
-        filename = clean_key
+    filename = clean_key if clean_key.endswith(".save.json") else f"{clean_key}.save.json"
 
     display_label = (
         custom_label.strip()
@@ -234,12 +229,46 @@ def _recent_story_snippets(story_log: List[Dict[str, Any]]) -> List[str]:
     return snippets
 
 
+def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
+    """Recomputes live daily weather and refreshes active spotlights with current posture & outfit overrides."""
+    seed = int(game.get("seed", 2026))
+    week = int(game.get("week", 1))
+    day = int(game.get("day", 1))
+    slot_idx = int(game.get("slot_idx", 1))
+    loc_id = game.get("location_id", "gilded_finch")
+    if loc_id not in LOCATIONS:
+        loc_id = "gilded_finch"
+        game["location_id"] = loc_id
+
+    game["daily_weather"] = get_daily_canadian_weather(week, day, seed)
+    w_ov = game.setdefault("wardrobe_overrides", {})
+    p_ov = game.setdefault("posture_overrides", {})
+
+    sc = game.get("current_scene", {})
+    sc["daily_weather"] = game["daily_weather"]
+    if sc.get("present_ids"):
+        sc["spotlights"] = [
+            describe_female_character(
+                game["characters"][cid],
+                loc_id,
+                week,
+                day=day,
+                slot_idx=slot_idx,
+                seed=seed,
+                wardrobe_override=w_ov.get(cid, "auto"),
+                posture_override=p_ov.get(cid, "auto"),
+            )
+            for cid in sc["present_ids"]
+            if cid in game["characters"]
+        ]
+
+
 def create_new_game(
     player_name: str = "Leo",
     seed: int = 2026,
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Creates a clean initial RPG game state with Leo, shuffled 56-animal deck memory, and initial autosave."""
+    """Creates a clean initial RPG game state starting Labour Day Welcome Week in Canada."""
     player_name = "Leo"
     rng = random.Random(seed)
     char_states = {cid: init_character_state(cid) for cid in CHARACTERS}
@@ -250,6 +279,7 @@ def create_new_game(
     day = 1
     slot_idx = 1  # Afternoon Café Shift
     location_id = "gilded_finch"
+    daily_weather = get_daily_canadian_weather(week, day, seed)
 
     present_ids = ["delphine", "nessa"]
     current_scene = build_scene_opening(
@@ -263,6 +293,8 @@ def create_new_game(
         secrets_known=secrets_known,
         rng=rng,
         speech_memory=speech_memory,
+        slot_idx=slot_idx,
+        seed=seed,
     )
 
     llm_error = None
@@ -280,6 +312,8 @@ def create_new_game(
             animal_note=current_scene["animal_note"],
             recent_history=[],
             leo_cadence=current_scene.get("leo_cadence"),
+            slot_idx=slot_idx,
+            seed=seed,
         )
         if claude_text:
             current_scene["full_narrative"] = claude_text
@@ -295,6 +329,9 @@ def create_new_game(
         "day": day,
         "slot_idx": slot_idx,
         "location_id": location_id,
+        "daily_weather": daily_weather,
+        "wardrobe_overrides": {},
+        "posture_overrides": {},
         "characters": char_states,
         "secrets_known": secrets_known,
         "leo_speech_memory": speech_memory,
@@ -310,14 +347,14 @@ def create_new_game(
         "story_log": [
             {
                 "turn": 1,
-                "header": f"Week 1, Day 1 — {SLOTS_PER_DAY[slot_idx]} @ The Gilded Finch",
+                "header": f"Week 1, Day 1 ({daily_weather['month_day']}) — {SLOTS_PER_DAY[slot_idx]} @ The Gilded Finch",
                 "scene_text": current_scene["full_narrative"],
                 "outcome": None,
                 "spotlights": current_scene["spotlights"],
             }
         ],
     }
-    trigger_autosave(game, reason="New semester started")
+    trigger_autosave(game, reason="New Canadian academic year started")
     return game
 
 
@@ -352,16 +389,13 @@ def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, 
         sc["animal_note"] = draw_fresh_animal_note(random.SystemRandom(), speech_memory=mem)
     if "leo_cadence" not in sc:
         sc["leo_cadence"] = draw_leo_cadence(random.SystemRandom(), speech_memory=mem)
-    if sc.get("present_ids"):
-        sc["spotlights"] = [
-            describe_female_character(game["characters"][cid], game["location_id"], game["week"])
-            for cid in sc["present_ids"]
-            if cid in game["characters"]
-        ]
 
+    game.setdefault("wardrobe_overrides", {})
+    game.setdefault("posture_overrides", {})
     game.setdefault("last_action_ledger", "")
     game.setdefault("last_outcome_generated_by", "")
     game.setdefault("last_timeskip_report", None)
+    refresh_scene_spotlights(game)
     return game
 
 
@@ -371,7 +405,7 @@ def advance_to_next_slot(
     preferred_girl: str = "auto",
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """Advances time by one slot, updates bloat/metabolism, opens next scene with fresh Leo trivia, and auto-saves."""
+    """Advances time by one slot, updates daily Canadian weather on day rollover, opens next scene & auto-saves."""
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
     mem = ensure_leo_speech_memory(game)
 
@@ -401,6 +435,7 @@ def advance_to_next_slot(
         for cstate in game["characters"].values():
             decay_intraday_bloat(cstate, overnight=False, hours_elapsed=hrs_elapsed)
 
+    game["daily_weather"] = get_daily_canadian_weather(game["week"], game["day"], game["seed"])
     game["location_id"] = next_location_id
     game["turn_count"] += 1
     game["awaiting_next_slot"] = False
@@ -417,6 +452,9 @@ def advance_to_next_slot(
         preferred_girl=preferred_girl,
     )
 
+    w_ov = game.setdefault("wardrobe_overrides", {})
+    p_ov = game.setdefault("posture_overrides", {})
+
     scene = build_scene_opening(
         player_name="Leo",
         location_id=game["location_id"],
@@ -428,6 +466,10 @@ def advance_to_next_slot(
         secrets_known=game["secrets_known"],
         rng=rng,
         speech_memory=mem,
+        slot_idx=game["slot_idx"],
+        seed=game["seed"],
+        wardrobe_overrides=w_ov,
+        posture_overrides=p_ov,
     )
 
     if llm_config and llm_config.get("enabled"):
@@ -445,6 +487,10 @@ def advance_to_next_slot(
             animal_note=scene["animal_note"],
             recent_history=prior_hist,
             leo_cadence=scene.get("leo_cadence"),
+            slot_idx=game["slot_idx"],
+            seed=game["seed"],
+            wardrobe_overrides=w_ov,
+            posture_overrides=p_ov,
         )
         if claude_text:
             scene["full_narrative"] = claude_text
@@ -461,16 +507,18 @@ def advance_to_next_slot(
         else ""
     )
 
+    w_info = game["daily_weather"]
+    hol_tag = f" · {w_info['active_holiday']['short_badge']}" if w_info.get("active_holiday") else ""
     game["story_log"].append(
         {
             "turn": game["turn_count"],
-            "header": f"Week {game['week']}, Day {game['day']} — {SLOTS_PER_DAY[game['slot_idx']]}",
+            "header": f"Week {game['week']}, Day {game['day']} ({w_info['month_day']}{hol_tag}) — {SLOTS_PER_DAY[game['slot_idx']]}",
             "scene_text": milestone_prefix + scene["full_narrative"],
             "outcome": None,
             "spotlights": scene["spotlights"],
         }
     )
-    trigger_autosave(game, reason=f"Advanced to W{game['week']}D{game['day']} ({SLOTS_PER_DAY[game['slot_idx']]})")
+    trigger_autosave(game, reason=f"Advanced to W{game['week']}D{game['day']} ({w_info['month_day']})")
 
 
 def execute_multiweek_timeskip(
@@ -483,7 +531,7 @@ def execute_multiweek_timeskip(
     thanksgiving_kcal_scale: float = 1.0,
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Runs a multi-week to 1-month+ physiological time skip and auto-saves immediately."""
+    """Runs a multi-week to 1-month+ physiological time skip across the Canadian calendar and auto-saves immediately."""
     rng = random.Random(game["seed"] + game["turn_count"] * 4253 + days_to_skip)
     mem = ensure_leo_speech_memory(game)
 
@@ -502,6 +550,14 @@ def execute_multiweek_timeskip(
     game["week"] = report["new_week"]
     game["day"] = report["new_day"]
     game["slot_idx"] = 1
+    game["daily_weather"] = get_daily_canadian_weather(game["week"], game["day"], game["seed"])
+
+    active_hol = game["daily_weather"].get("active_holiday")
+    if next_location_id == "gilded_finch" and active_hol and active_hol.get("featured_location") in LOCATIONS:
+        feat_loc = active_hol["featured_location"]
+        if LOCATIONS[feat_loc]["is_cafe"]:
+            next_location_id = feat_loc
+
     game["location_id"] = next_location_id
     game["turn_count"] += 1
     game["fed_at_cafe_today"] = []
@@ -524,6 +580,9 @@ def execute_multiweek_timeskip(
         sorted_gainers = sorted(report["per_girl"], key=lambda r: r["delta_kg"], reverse=True)
         present_ids = [r["id"] for r in sorted_gainers[:3]]
 
+    w_ov = game.setdefault("wardrobe_overrides", {})
+    p_ov = game.setdefault("posture_overrides", {})
+
     scene = build_scene_opening(
         player_name="Leo",
         location_id=game["location_id"],
@@ -536,6 +595,10 @@ def execute_multiweek_timeskip(
         rng=rng,
         timeskip_report=report,
         speech_memory=mem,
+        slot_idx=game["slot_idx"],
+        seed=game["seed"],
+        wardrobe_overrides=w_ov,
+        posture_overrides=p_ov,
     )
 
     if llm_config and llm_config.get("enabled"):
@@ -554,6 +617,10 @@ def execute_multiweek_timeskip(
             recent_history=prior_hist,
             timeskip_report=report,
             leo_cadence=scene.get("leo_cadence"),
+            slot_idx=game["slot_idx"],
+            seed=game["seed"],
+            wardrobe_overrides=w_ov,
+            posture_overrides=p_ov,
         )
         if claude_text:
             scene["full_narrative"] = claude_text
@@ -562,12 +629,12 @@ def execute_multiweek_timeskip(
             game["last_llm_error"] = err
 
     game["current_scene"] = scene
-    tg_badge = " (+ 🦃 Thanksgiving Feast)" if report["thanksgiving_days_included"] > 0 else ""
+    tg_badge = " (+ 🍁 Canadian Holiday Feasts)" if report["thanksgiving_days_included"] > 0 else ""
 
     game["story_log"].append(
         {
             "turn": game["turn_count"],
-            "header": f"⏭️ +{days_to_skip}-Day Time Skip{tg_badge} → Week {game['week']}, Day {game['day']}",
+            "header": f"⏭️ +{days_to_skip}-Day Time Skip{tg_badge} → Week {game['week']}, Day {game['day']} ({game['daily_weather']['month_day']})",
             "scene_text": scene["full_narrative"],
             "outcome": None,
             "spotlights": scene["spotlights"],
@@ -598,4 +665,11 @@ def import_save_json(raw_json: str) -> Dict[str, Any]:
         sc["full_narrative"] = f"{sc.get('intro', '')}\n\n{sc.get('interaction_hook', '')}".strip()
     loaded["player_name"] = "Leo"
     loaded.setdefault("last_timeskip_report", None)
+    loaded.setdefault("wardrobe_overrides", {})
+    loaded.setdefault("posture_overrides", {})
+    loaded["daily_weather"] = get_daily_canadian_weather(
+        int(loaded.get("week", 1)),
+        int(loaded.get("day", 1)),
+        int(loaded.get("seed", 2026)),
+    )
     return loaded
