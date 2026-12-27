@@ -98,7 +98,7 @@ def partition_net_calories(
 
 
 def get_weight_stage(true_gain_kg: float) -> int:
-    """Maps PERMANENT tissue weight gained (kg) into 6 physical tiers (0..5) — never triggered by bloat alone!"""
+    """Maps PERMANENT tissue weight gained (kg) into 10 physical tiers (0..9, up to +50+ kg) — never triggered by bloat alone!"""
     if true_gain_kg < 1.8:
         return 0
     elif true_gain_kg < 4.5:
@@ -109,8 +109,16 @@ def get_weight_stage(true_gain_kg: float) -> int:
         return 3
     elif true_gain_kg < 18.0:
         return 4
-    else:
+    elif true_gain_kg < 25.0:
         return 5
+    elif true_gain_kg < 33.0:
+        return 6
+    elif true_gain_kg < 41.0:
+        return 7
+    elif true_gain_kg < 50.0:
+        return 8
+    else:
+        return 9
 
 
 STAGE_LABELS = {
@@ -119,7 +127,11 @@ STAGE_LABELS = {
     2: "Plush Permanent Curves (+4.5–8 kg Real Tissue)",
     3: "Rounded Silhouette & Full Curves (+8–12.5 kg Real Tissue)",
     4: "Lush, Heavy Chubby Curves (+12.5–18 kg Real Tissue)",
-    5: "Softly Plump & Luxuriantly Curvy (+18+ kg Real Tissue)",
+    5: "Softly Plump & Luxuriantly Curvy (+18–25 kg Real Tissue)",
+    6: "Deeply Plump & Cushion-Curved (+25–33 kg Real Tissue)",
+    7: "Heavily Voluptuous & Doughy-Soft (+33–41 kg Real Tissue)",
+    8: "Lavishly Heavy & Pillowy-Round (+41–50 kg Real Tissue)",
+    9: "Sumptuously Massive & Ultra-Plump (+50+ kg Real Tissue)",
 }
 
 
@@ -747,7 +759,7 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "resting_fit_status": resting_fit_status,
         "fit_status": fit_status,
         "stage": stage,
-        "stage_label": STAGE_LABELS[stage],
+        "stage_label": STAGE_LABELS.get(stage, STAGE_LABELS[9]),
         "bloat_level": bloat_level,
         "bloat_label": bloat_label,
         "bloat_vs_gain_state": bvg_state,

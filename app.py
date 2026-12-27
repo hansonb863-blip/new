@@ -5,11 +5,33 @@ Featuring Live Daily Canadian Weather & Statutory/Campus Holiday Tracker, Canadi
 Highlighted Wardrobe Malfunction Alerts (Tiers 0–4), and Trainable Consumption Limits.
 """
 
+import importlib
 import random
 import re
+import sys
 import pandas as pd
 import altair as alt
 import streamlit as st
+
+# Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
+_RPG_SCHEMA_TAG = "canadian_seasons_10stages_v11"
+if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
+    for _m in [
+        "rpg.leo_persona",
+        "rpg.canadian_calendar",
+        "rpg.data",
+        "rpg.heroine_speech",
+        "rpg.metabolism",
+        "rpg.appearance",
+        "rpg.narrative",
+        "rpg.llm",
+        "rpg.state",
+        "rpg",
+    ]:
+        sys.modules.pop(_m, None)
+    importlib.invalidate_caches()
+    import rpg as _rpg_pkg
+    _rpg_pkg._schema_tag = _RPG_SCHEMA_TAG
 
 from rpg.data import (
     CHARACTERS,
@@ -1343,9 +1365,10 @@ with tab_mechanics:
     st.subheader("⚖️ Physiological Separation: Bloat vs. Gain, Consumption Limits & Canadian Weather Effects")
     st.markdown(
         """
-        - **1. Dynamic Postures & Highlighted Wardrobe Malfunctions (Tiers 0–4):** Each heroine rotates across **6 distinct postures** (`bust`, `waist`, `hips`, `midriff`, and `zipper` stress zones) and **10 seasonal/holiday outfits**. Malfunctions explicitly separate **Bloat-Only Waistband Pinch/Pops** from **24/7 Permanent-Curve Button Gaps, Snagged Zippers & Split Seams**.
-        - **2. Bounded Trainable Consumption Limit & Post-Feast Hangover:** Comfortable capacity (`0.74–1.05 kg`) trains up to a bounded cap (`0% → 100%`) and can be pushed past (`~148%–176%`) for a single feast—triggering a **Canadian-Thanksgiving-style next-morning appetite hangover** until heavy Stage-5 permanent weight (`up to 94%` resistance) almost completely eliminates it.
-        - **3. Daily Canadian Weather & Holiday Coupling:** Sub-zero windchills and snowstorms naturally increase cozy hot-drink/pastry cravings while lowering outdoor walking $\\text{PAL}$, whereas crisp sunny spring/autumn days boost walking $\\text{PAL}$.
+        - **1. 10 Permanent Weight Stages (`Stage 0` → `Stage 9: +50+ kg`):** Keeps the early progression (`0: <1.8 kg`, `1: +1.8–4.5 kg`, `2: +4.5–8 kg`, `3: +8–12.5 kg`, `4: +12.5–18 kg`) and expands upper permanent curves across **5 dedicated heavy tiers**: `Stage 5 (+18–25 kg)`, `Stage 6 (+25–33 kg)`, `Stage 7 (+33–41 kg)`, `Stage 8 (+41–50 kg)`, and `Stage 9 (+50+ kg)`.
+        - **2. Dynamic Postures & Highlighted Wardrobe Malfunctions (Tiers 0–4):** Each heroine rotates across **6 distinct postures** (`bust`, `waist`, `hips`, `midriff`, and `zipper` stress zones) and **10 seasonal/holiday outfits**, separating **Bloat-Only Waistband Pinch/Pops** from **24/7 Permanent-Curve Button Gaps, Snagged Zippers & Split Seams**.
+        - **3. Bounded Trainable Consumption Limit & Post-Feast Hangover:** Comfortable capacity (`0.74–1.05 kg`) trains up to a bounded cap (`0% → 100%`) and can be pushed past (`~148%–176%`) for a single feast—triggering a **Canadian-Thanksgiving-style next-morning appetite hangover** until heavy permanent weight (`up to 94%` resistance) almost completely eliminates it.
+        - **4. Daily Canadian Weather & Holiday Coupling:** Sub-zero windchills and snowstorms naturally increase cozy hot-drink/pastry cravings while lowering outdoor walking $\\text{PAL}$, whereas crisp sunny spring/autumn days boost walking $\\text{PAL}$.
         """
     )
 

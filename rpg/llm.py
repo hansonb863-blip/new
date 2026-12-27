@@ -132,32 +132,49 @@ def _describe_stage_for_novelist(
 
     bf_note = f"{m['body_fat_pct']:.1f}% body fat ({m['delta_bf_pct']:+.1f}% from September)"
 
-    permanent_body_notes = {
+    permanent_body_notes_map = {
         0: (
-            f"PERMANENT PHYSIQUE (NO ACTUAL GAIN YET — {m['true_weight_kg']:.1f} kg, {bf_note}): "
+            f"PERMANENT PHYSIQUE (STAGE 0: NO ACTUAL GAIN YET — {m['true_weight_kg']:.1f} kg, {bf_note}): "
             f"Her cheeks, jawline, arms, hips, and legs are still completely at her baseline {spec['base_build']}."
         ),
         1: (
-            f"PERMANENT PHYSIQUE (SUBTLE REAL GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"PERMANENT PHYSIQUE (STAGE 1: SUBTLE REAL GAIN [+1.8–4.5 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
             f"A subtle, lasting softness has rounded her cheeks, hips, and baseline waist—present even first thing in the morning."
         ),
         2: (
-            f"PERMANENT PHYSIQUE (PLUSH REAL GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"PERMANENT PHYSIQUE (STAGE 2: PLUSH REAL GAIN [+4.5–8 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
             f"Weeks of café surpluses have given her permanently rounder cheeks, fuller hips and thighs, and a soft midsection curve that never disappears overnight."
         ),
         3: (
-            f"PERMANENT PHYSIQUE (FULL ROUNDED GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"PERMANENT PHYSIQUE (STAGE 3: FULL ROUNDED GAIN [+8–12.5 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
             f"Her overall frame is visibly soft and generously curved from cheeks and arms down to her hips and permanent soft tummy."
         ),
         4: (
-            f"PERMANENT PHYSIQUE (HEAVY CURVY/CHUBBY GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"PERMANENT PHYSIQUE (STAGE 4: HEAVY CURVY/CHUBBY GAIN [+12.5–18 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
             f"She carries a distinctly plush, heavy-curved figure with rosy round cheeks and a soft cushioned waist even on an empty stomach."
         ),
         5: (
-            f"PERMANENT PHYSIQUE (LUXURIANTLY PLUMP GAIN — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"PERMANENT PHYSIQUE (STAGE 5: LUXURIANTLY PLUMP GAIN [+18–25 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
             f"She has grown unmistakably plump all over—full cheeks, soft arms, wide hips, and a soft rounded belly that stays with her 24/7."
         ),
-    }[stage]
+        6: (
+            f"PERMANENT PHYSIQUE (STAGE 6: DEEPLY PLUMP & CUSHION-CURVED [+25–33 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"She carries cushioned double-tiered waist rolls, dimpled upper arms, wide plush hips, and a heavy rounded belly 24/7."
+        ),
+        7: (
+            f"PERMANENT PHYSIQUE (STAGE 7: HEAVILY VOLUPTUOUS & DOUGHY-SOFT [+33–41 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"Her doughy-soft, heavily voluptuous figure sways warmly with every step, with a soft under-chin curve and plush belly resting heavily across her lap."
+        ),
+        8: (
+            f"PERMANENT PHYSIQUE (STAGE 8: LAVISHLY HEAVY & PILLOWY-ROUND [+41–50 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"She has blossomed into a lavishly heavy, pillowy-round figure with thick plush thighs, cushioned shoulders, and a broad soft apron of belly fullness even before breakfast."
+        ),
+        9: (
+            f"PERMANENT PHYSIQUE (STAGE 9: SUMPTUOUSLY MASSIVE & ULTRA-PLUMP [+50+ kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
+            f"Carrying over +50 kg of permanent real tissue, her breathtakingly wide curves, heavy bust, and deep pillowy belly rolls fill booths and test every seam to the limit 24/7."
+        ),
+    }
+    permanent_body_notes = permanent_body_notes_map.get(stage, permanent_body_notes_map[9])
 
     cap_summary = (
         f" [Live stomach fill: {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg comfortable limit "

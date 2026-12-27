@@ -797,17 +797,28 @@ def evaluate_wardrobe_malfunction(
         badge = "🔴 Active Wardrobe Malfunction: Snagged Zip / Unhooked Clasp!"
 
     else:
+        heavy_desc = (
+            f"sumptuously massive {metrics['true_weight_kg']:.1f} kg (+{metrics['true_gain_kg']:.1f} kg)"
+            if stage >= 9
+            else (
+                f"lavishly heavy {metrics['true_weight_kg']:.1f} kg (+{metrics['true_gain_kg']:.1f} kg)"
+                if stage >= 7
+                else f"luxuriantly plump {metrics['true_weight_kg']:.1f} kg (+{metrics['true_gain_kg']:.1f} kg)"
+            )
+        )
         stack_phrase = (
             f"stacking +{metrics['total_bloat_kg']:.2f} kg of fresh treat fullness ({fill_pct:.0f}% stomach fill) right onto "
-            f"her {metrics['true_weight_kg']:.1f} kg permanent curves"
+            f"her {heavy_desc} permanent curves"
             if is_stacked
-            else f"even on a 100% settled, unbloated stomach at a luxuriantly plump {metrics['true_weight_kg']:.1f} kg"
+            else f"even on a 100% settled, unbloated stomach at a {heavy_desc}"
         )
+        gap_extent = "nearly half a foot" if stage >= 8 else ("several wide inches" if stage >= 6 else "several inches")
+        split_extent = "over an inch" if stage >= 8 else "half an inch"
         if zone in ("bust", "midriff"):
             detail = (
                 f"**CRITICAL BUTTON POP & MIDRIFF PEEK:** While *{posture['label'].lower()}* ({stack_phrase}), the strained "
-                f"center button of her {top_f} finally pops clean loose with a tiny *ping*—exposing a plush crescent of soft "
-                f"underlayer/tummy as she scrambles to press {cover_prop} over her front!"
+                f"center fastener of her {top_f} finally pops clean loose with a tiny *ping*—exposing a plush crescent of soft "
+                f"underlayer and pillowy tummy rolls as she scrambles to press {cover_prop} over her front!"
             )
             inline = (
                 f"freezes with burning cheeks as a strained fastener on her {top_f} pops loose with a tiny *ping*, hurriedly "
@@ -816,25 +827,29 @@ def evaluate_wardrobe_malfunction(
         elif zone == "zipper":
             detail = (
                 f"**CRITICAL SIDE-SEAM & ZIPPER FAILURE:** In her *{posture['label'].lower()}* stance ({stack_phrase}), her "
-                f"{top_f} refuses to close by several inches across her {metrics['bust_cm']:.0f} cm chest and an ominous *rrrip* "
+                f"{top_f} refuses to close by {gap_extent} across her {metrics['bust_cm']:.0f} cm chest and an ominous *rrrip* "
                 f"of stretched lining thread at her {metrics['hips_cm']:.0f} cm hip forces an emergency coat/scarf cover-up!"
             )
             inline = (
                 f"winces at a tiny *rrrip* of inner lining stitches along her {bot_f} while her {top_f} refuses to close by "
-                f"inches, draping {cover_prop} defensively at her hip"
+                f"{gap_extent}, draping {cover_prop} defensively at her hip"
             )
         else:
             detail = (
                 f"**CRITICAL WAISTBAND HOOK POP & SEAM SPLIT:** Shifting into *{posture['label'].lower()}* ({stack_phrase}) "
                 f"pushes her {metrics['hips_cm']:.0f} cm hips and {metrics['waist_cm']:.1f} cm soft belly past her garment's "
-                f"breaking point—popping the top hook of her {bot_f} and splitting half an inch of side-lining stitching "
+                f"breaking point—popping the top hook of her {bot_f} and splitting {split_extent} of side-lining stitching "
                 f"beneath {cover_prop}!"
             )
             inline = (
                 f"lets out a tiny, mortified gasp as the top hook of her {bot_f} gives way against her soft, heavy lap and "
                 f"her {top_f} strain for dear life behind {cover_prop}"
             )
-        badge = "🚨 CRITICAL WARDROBE MALFUNCTION: Popped Button / Split Seam!"
+        badge = (
+            "🚨 ULTRA-HEAVY WARDROBE OVERLOAD (+50+ kg): Multiple Popped Fasteners!"
+            if stage >= 9
+            else "🚨 CRITICAL WARDROBE MALFUNCTION: Popped Button / Split Seam!"
+        )
 
     return {
         "severity": severity,
@@ -1206,12 +1221,40 @@ def describe_female_character(
                 f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm with a soft double-curve under "
                 f"her chin and pillowy waist rolls even before breakfast."
             )
-        else:
+        elif stage == 5:
             physique_prose = (
                 f"Now at a luxuriantly plump {metrics['true_weight_kg']:.1f} kg of permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her "
                 f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves, rosy round cheeks, "
                 f"and soft rounded belly rest permanently against her lap 24/7."
+            )
+        elif stage == 6:
+            physique_prose = (
+                f"Swelling to a deeply plump {metrics['true_weight_kg']:.1f} kg of permanent mass ({metrics['true_weight_lbs']:.1f} lbs, "
+                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), cushioned double-tiered waist rolls, "
+                f"dimpled upper arms, wide {metrics['hips_cm']:.0f} cm hips, and a heavy, rounded belly fill out her "
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm silhouette around the clock."
+            )
+        elif stage == 7:
+            physique_prose = (
+                f"Weighing a heavily voluptuous {metrics['true_weight_kg']:.1f} kg of real permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
+                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her doughy-soft "
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm figure sways warmly with every step—"
+                f"full round cheeks framing a permanent soft under-chin curve while her plush belly drapes heavily across her lap."
+            )
+        elif stage == 8:
+            physique_prose = (
+                f"Carrying a lavishly heavy, pillowy-round {metrics['true_weight_kg']:.1f} kg of permanent curves ({metrics['true_weight_lbs']:.1f} lbs, "
+                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her expansive "
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm frame features deeply cushioned shoulders, "
+                f"thick plush thighs brushing together, and a broad, soft apron of permanent belly fullness even on an empty morning stomach."
+            )
+        else:
+            physique_prose = (
+                f"At a sumptuously massive, ultra-plump {metrics['true_weight_kg']:.1f} kg of permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
+                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str} — over +50 kg of lasting indulgence!), her "
+                f"breathtakingly wide {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves, "
+                f"plush rosy cheeks, heavy bust, and deep, pillowy belly rolls dominate every booth and counter stool 24/7."
             )
 
         if bvg == "actual_gain_unbloated":
