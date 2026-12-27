@@ -1192,69 +1192,76 @@ def describe_female_character(
         )
 
     else:
+        gain_pattern = spec.get("gain_pattern_prose", "")
+        gain_sentence = (
+            f" {gain_pattern[0].upper()}{gain_pattern[1:]}."
+            if gain_pattern
+            else ""
+        )
+        thigh_note = f" ({metrics['thigh_cm']:.0f} cm thighs)"
         if stage <= 1:
             physique_prose = (
                 f"At a permanent tissue weight of {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), a subtle, lasting seasonal softness has "
                 f"rounded her cheeks, hips, and {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm "
-                f"empty-stomach silhouette."
+                f"empty-stomach silhouette{thigh_note}.{gain_sentence}"
             )
         elif stage == 2:
             physique_prose = (
                 f"Tipping a permanent {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), weeks of Gilded Finch surpluses have "
                 f"given her permanently rounder cheeks, fuller thighs, and lush "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting curves that stay "
-                f"with her even first thing in the morning."
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting curves{thigh_note} that stay "
+                f"with her even first thing in the morning.{gain_sentence}"
             )
         elif stage == 3:
             physique_prose = (
                 f"At {metrics['true_weight_kg']:.1f} kg of true permanent mass ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her frame has blossomed into "
-                f"top-to-bottom softness ({metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting)—plump "
-                f"cheeks, cushioned upper arms, generous hips, and a permanent soft tummy."
+                f"top-to-bottom softness ({metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting{thigh_note})—plump "
+                f"cheeks, cushioned upper arms, generous hips, and a permanent soft tummy.{gain_sentence}"
             )
         elif stage == 4:
             physique_prose = (
                 f"Carrying {metrics['true_weight_kg']:.1f} kg of permanent chubby-curvy fullness ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her resting proportions stand at "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm with a soft double-curve under "
-                f"her chin and pillowy waist rolls even before breakfast."
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm{thigh_note} with a soft double-curve under "
+                f"her chin and pillowy waist rolls even before breakfast.{gain_sentence}"
             )
         elif stage == 5:
             physique_prose = (
                 f"Now at a luxuriantly plump {metrics['true_weight_kg']:.1f} kg of permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves, rosy round cheeks, "
-                f"and soft rounded belly rest permanently against her lap 24/7."
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves{thigh_note}, rosy round cheeks, "
+                f"and soft rounded belly rest permanently against her lap 24/7.{gain_sentence}"
             )
         elif stage == 6:
             physique_prose = (
                 f"Swelling to a deeply plump {metrics['true_weight_kg']:.1f} kg of permanent mass ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), cushioned double-tiered waist rolls, "
                 f"dimpled upper arms, wide {metrics['hips_cm']:.0f} cm hips, and a heavy, rounded belly fill out her "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm silhouette around the clock."
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm silhouette{thigh_note} around the clock.{gain_sentence}"
             )
         elif stage == 7:
             physique_prose = (
                 f"Weighing a heavily voluptuous {metrics['true_weight_kg']:.1f} kg of real permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her doughy-soft "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm figure sways warmly with every step—"
-                f"full round cheeks framing a permanent soft under-chin curve while her plush belly drapes heavily across her lap."
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm figure{thigh_note} sways warmly with every step—"
+                f"full round cheeks framing a permanent soft under-chin curve while her plush belly drapes heavily across her lap.{gain_sentence}"
             )
         elif stage == 8:
             physique_prose = (
                 f"Carrying a lavishly heavy, pillowy-round {metrics['true_weight_kg']:.1f} kg of permanent curves ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her expansive "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm frame features deeply cushioned shoulders, "
-                f"thick plush thighs brushing together, and a broad, soft apron of permanent belly fullness even on an empty morning stomach."
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm frame{thigh_note} features deeply cushioned shoulders, "
+                f"thick plush thighs brushing together, and a broad, soft apron of permanent belly fullness even on an empty morning stomach.{gain_sentence}"
             )
         else:
             physique_prose = (
                 f"At a sumptuously massive, ultra-plump {metrics['true_weight_kg']:.1f} kg of permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str} — over +50 kg of lasting indulgence!), her "
-                f"breathtakingly wide {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves, "
-                f"plush rosy cheeks, heavy bust, and deep, pillowy belly rolls dominate every booth and counter stool 24/7."
+                f"breathtakingly wide {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves{thigh_note}, "
+                f"plush rosy cheeks, heavy bust, and deep, pillowy belly rolls dominate every booth and counter stool 24/7.{gain_sentence}"
             )
 
         if bvg == "actual_gain_unbloated":

@@ -82,14 +82,15 @@ def partition_net_calories(
     net_kcal: float,
     current_fat_kg: float,
     is_athletic: bool = False,
+    forbes_c: Optional[float] = None,
 ) -> Tuple[float, float]:
-    """Forbes / Hall NIH two-compartment energy partitioning between Adipose Fat and Lean Tissue."""
+    """Forbes / Hall NIH two-compartment energy partitioning between Adipose Fat and Lean Tissue, tailored per heroine build."""
     if abs(net_kcal) < 1e-6:
         return 0.0, 0.0
 
-    forbes_c = 6.0 if is_athletic else 4.1
+    eff_forbes_c = float(forbes_c) if forbes_c is not None else (6.0 if is_athletic else 4.1)
     safe_fm = max(6.0, current_fat_kg)
-    lean_mass_fraction = forbes_c / (forbes_c + safe_fm)
+    lean_mass_fraction = eff_forbes_c / (eff_forbes_c + safe_fm)
     fat_mass_fraction = 1.0 - lean_mass_fraction
 
     effective_rho = (fat_mass_fraction * RHO_FAT_KCAL_PER_KG) + (lean_mass_fraction * RHO_LEAN_KCAL_PER_KG)
@@ -205,8 +206,10 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
 
 
 def get_trainable_stretch_cap_kg(char_state: Dict[str, Any]) -> float:
-    """Maximum trainable stomach stretch (+kg) achievable via repeated full/pushed meals (bounded anatomical training cap)."""
+    """Maximum trainable stomach stretch (+kg) achievable via repeated full/pushed meals (bounded per heroine's build)."""
     spec = CHARACTERS[char_state["id"]]
+    if "trainable_stretch_cap_kg" in spec:
+        return round(float(spec["trainable_stretch_cap_kg"]), 2)
     return round(float(spec.get("max_gastric_stretch_kg", 0.55)) * 1.40, 2)
 
 
@@ -232,9 +235,10 @@ def get_heavy_weight_satiety_resistance(char_state: Dict[str, Any]) -> float:
     eff_gain = max(0.0, true_gain_kg - 3.5)
     if eff_gain <= 0.0:
         return 0.0
-    # Smooth Hill curve centered around +23.5 kg real tissue gain (eff_gain = 20.0)
+    # Build-specific Hill midpoint (petite 160 cm frames feel heavy-weight resistance earlier in kg than tall/athletic frames)
+    midpoint_kg = float(spec.get("heavy_resistance_midpoint_kg", 17.5))
     num = eff_gain ** 2.65
-    den = (17.5 ** 2.65) + num
+    den = (midpoint_kg ** 2.65) + num
     hill = num / den
     bf_bonus = min(0.04, max(0.0, (bf_pct - 42.0) * 0.0025))
     return round(min(0.94, (0.91 * hill) + bf_bonus), 3)
@@ -246,7 +250,9 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
     spec = CHARACTERS[cid]
     if "fat_gain_kg" not in char_state:
         tg = float(char_state.get("tissue_gain_kg", 0.0))
-        fat_share = 0.72 if cid == "ione" else 0.82
+        base_fat = float(spec["base_weight_kg"]) * (float(spec["base_bf_pct"]) / 100.0)
+        fc = float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1))
+        fat_share = 1.0 - (fc / (fc + max(6.0, base_fat)))
         char_state["fat_gain_kg"] = tg * fat_share
         char_state["lean_gain_kg"] = tg * (1.0 - fat_share)
     char_state["tissue_gain_kg"] = float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0))
@@ -315,11 +321,16 @@ def get_consumption_limits(char_state: Dict[str, Any]) -> Dict[str, Any]:
     stretch_trained_pct = round((trained_stretch / max(0.1, trainable_cap)) * 100.0, 0)
 
     heavy_res = get_heavy_weight_satiety_resistance(char_state)
-    heavy_cap_bonus = round(base_cap * 0.42 * heavy_res, 2)
+    heavy_cap_mult = float(spec.get("heavy_cap_bonus_mult", 0.42))
+    heavy_cap_bonus = round(base_cap * heavy_cap_mult * heavy_res, 2)
     comfortable_cap = round(base_cap + trained_stretch + heavy_cap_bonus, 2)
 
-    base_push_mult = 1.46 + max(0.0, (float(spec.get("sweet_tooth", 0.80)) - 0.75) * 0.40)
-    push_mult = base_push_mult + (0.24 * heavy_res)
+    if "base_push_limit_mult" in spec:
+        base_push_mult = float(spec["base_push_limit_mult"])
+    else:
+        base_push_mult = 1.46 + max(0.0, (float(spec.get("sweet_tooth", 0.80)) - 0.75) * 0.40)
+    heavy_push_bonus = float(spec.get("heavy_push_bonus_mult", 0.24))
+    push_mult = base_push_mult + (heavy_push_bonus * heavy_res)
     max_push_cap = round(comfortable_cap * push_mult, 2)
     max_push_pct = round(push_mult * 100.0, 0)
 
@@ -327,7 +338,7 @@ def get_consumption_limits(char_state: Dict[str, Any]) -> Dict[str, Any]:
     hangover = min(0.95, max(0.0, float(char_state.get("satiety_hangover", 0.0))))
     raw_last_feast = float(char_state.get("last_feast_raw_hangover", 0.0))
 
-    if stomach_now >= (max_push_cap - 0.12) or stomach_now >= (comfortable_cap * 1.32):
+    if stomach_now >= (max_push_cap - 0.09) or stomach_now >= (max_push_cap * 0.94):
         appetite_mult = 0.0
         can_push = False
         appetite_status = "Stuffed to Push Limit — Can't Fit Another Bite (0% Appetite)"
@@ -429,6 +440,7 @@ def decay_intraday_bloat(
                 net_kcal=absorbed_surplus,
                 current_fat_kg=cur_fat_kg,
                 is_athletic=(cid == "ione"),
+                forbes_c=float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1)),
             )
             char_state["fat_gain_kg"] = max(-2.5, char_state["fat_gain_kg"] + d_fat)
             char_state["lean_gain_kg"] = max(-1.0, char_state["lean_gain_kg"] + d_lean)
@@ -455,6 +467,7 @@ def decay_intraday_bloat(
                 net_kcal=absorbed_surplus,
                 current_fat_kg=cur_fat_kg,
                 is_athletic=(cid == "ione"),
+                forbes_c=float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1)),
             )
             char_state["fat_gain_kg"] = max(-2.5, char_state["fat_gain_kg"] + d_fat)
             char_state["lean_gain_kg"] = max(-1.0, char_state["lean_gain_kg"] + d_lean)
@@ -621,11 +634,12 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     hips_cm = base_m["hips"] + (permanent_weighted_gain * rates["hips"])
     thigh_cm = base_m["thigh"] + (permanent_weighted_gain * rates["thigh"])
 
-    bloat_waist_cm = (stomach_bloat_kg * 3.10) + (water_bloat_kg * 1.05)
+    bloat_waist_mult = float(spec.get("bloat_waist_mult", 1.0))
+    bloat_waist_cm = ((stomach_bloat_kg * 3.10) + (water_bloat_kg * 1.05)) * bloat_waist_mult
     live_waist_cm = resting_waist_cm + bloat_waist_cm
 
     resting_tension_kg = max(0.0, true_gain_kg - char_state["wardrobe_allowance_kg"])
-    live_tension_kg = resting_tension_kg + (stomach_bloat_kg * 2.15) + (water_bloat_kg * 0.65)
+    live_tension_kg = resting_tension_kg + ((stomach_bloat_kg * 2.15) + (water_bloat_kg * 0.65)) * bloat_waist_mult
 
     resting_fit_status = _classify_fit(resting_tension_kg)
     fit_status = _classify_fit(live_tension_kg)
@@ -639,11 +653,13 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     stretch_ratio = gastric_stretch_kg / max(0.5, base_cap_kg)
     stomach_fill_pct = min(360.0, (stomach_bloat_kg / max(0.5, stomach_cap_kg)) * 100.0)
 
+    char_forbes_c = float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1))
     unabs_kcal = max(0.0, float(char_state.get("unabsorbed_surplus_kcal", 0.0)))
     pend_fat_kg, pend_lean_kg = partition_net_calories(
         net_kcal=unabs_kcal,
         current_fat_kg=fat_kg,
         is_athletic=(cid == "ione"),
+        forbes_c=char_forbes_c,
     )
     pending_tissue_kg = max(0.0, pend_fat_kg + pend_lean_kg)
     current_meal_kcal = max(0.0, float(char_state.get("current_meal_kcal", 0.0)))
@@ -717,7 +733,13 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "hourly_water_rate_pct": round(eff_water_hr * 100.0, 1),
         "slot_digestion_pct": round(slot_digestion_pct, 1),
         "gastric_half_life_hrs": round(gastric_half_life_hrs, 1),
+        "build_archetype": spec.get("build_archetype", "Balanced Feminine Frame"),
+        "gain_focus_short": spec.get("gain_focus_short", "Balanced Curves"),
+        "gain_pattern_prose": spec.get("gain_pattern_prose", ""),
+        "forbes_c": round(char_forbes_c, 2),
+        "bloat_waist_mult": round(bloat_waist_mult, 2),
         "base_stomach_capacity_kg": round(base_cap_kg, 2),
+        "max_trained_comfortable_cap_kg": round(base_cap_kg + limits["trainable_stretch_cap_kg"], 2),
         "stomach_capacity_kg": round(stomach_cap_kg, 2),
         "gastric_stretch_kg": round(gastric_stretch_kg, 2),
         "trainable_stretch_cap_kg": limits["trainable_stretch_cap_kg"],
@@ -755,6 +777,11 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "waist_cm": round(live_waist_cm, 1),
         "hips_cm": round(hips_cm, 1),
         "thigh_cm": round(thigh_cm, 1),
+        "base_thigh_cm": round(base_m["thigh"], 1),
+        "delta_bust_cm": round(bust_cm - base_m["bust"], 1),
+        "delta_waist_cm": round(resting_waist_cm - base_m["waist"], 1),
+        "delta_hips_cm": round(hips_cm - base_m["hips"], 1),
+        "delta_thigh_cm": round(thigh_cm - base_m["thigh"], 1),
         "unacknowledged_kg": round(resting_tension_kg, 2),
         "resting_fit_status": resting_fit_status,
         "fit_status": fit_status,
@@ -1197,7 +1224,7 @@ def apply_cafe_treat(
         if hangover_before > 0.0:
             char_state["satiety_hangover"] = round(max(0.0, hangover_before - 0.06), 3)
 
-    elif remaining_push_room_kg <= 0.12 or stomach_before_kg >= (stomach_cap_before * 1.32):
+    elif remaining_push_room_kg <= 0.09 or stomach_before_kg >= (live_max_push_kg * 0.94):
         # Case 1: Already physically stuffed right up to her pushable meal ceiling!
         limit_outcome = "at_physical_limit"
         servings_eaten = 0.0
@@ -1249,13 +1276,18 @@ def apply_cafe_treat(
     else:
         # Case 4: Hungry & ready (or Heavy-Weight Appetite shrugged off yesterday's feast hangover!)
         if capacity_mode in ("to_capacity", "over_capacity"):
-            sweet_push = max(0.0, (float(spec["sweet_tooth"]) - 0.76) * 0.22)
             if capacity_mode == "over_capacity":
-                # Pushes all the way into her single-meal push ceiling (~138% to live_max_push_kg!)
-                desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.38, 1.66) + sweet_push))
+                # Pushes all the way into HER build-specific single-meal push ceiling (~93-100% of live_max_push_kg!)
+                desired_stomach_kg = min(
+                    live_max_push_kg,
+                    max(stomach_cap_before * 1.06, live_max_push_kg * local_rng.uniform(0.93, 1.00)),
+                )
             else:
-                # Fills to comfortable capacity and nudges slightly past (~104% to 122%), bounded by push ceiling
-                desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.04, 1.22) + sweet_push * 0.7))
+                # Fills right to HER build-specific comfortable limit (~99-108% of stomach_cap_before)
+                desired_stomach_kg = min(
+                    live_max_push_kg * 0.92,
+                    stomach_cap_before * local_rng.uniform(0.99, 1.08),
+                )
 
             needed_bolus_kg = max(min(remaining_push_room_kg, eff_single_mass * 0.85), desired_stomach_kg - stomach_before_kg)
             bolus_kg = round(min(remaining_push_room_kg, max(0.08, needed_bolus_kg)), 2)
@@ -1392,6 +1424,7 @@ def apply_cafe_treat(
             net_kcal=queued_surplus,
             current_fat_kg=cur_fat_kg,
             is_athletic=(cid == "ione"),
+            forbes_c=float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1)),
         )
         est_tissue_converted_kg = round(max(0.0, df + dl), 3)
 
@@ -1737,10 +1770,14 @@ def simulate_end_of_day_metabolism(
         already_converted = float(cstate.get("converted_intraday_kcal", 0.0))
         remaining_net_kcal = full_day_net_kcal - already_converted
 
+        eff_day_forbes_c = float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1))
+        if tg_day_index is not None and cid == "ione":
+            eff_day_forbes_c *= 0.78
         d_fat, d_lean = partition_net_calories(
             net_kcal=remaining_net_kcal,
             current_fat_kg=cur_fat_kg,
             is_athletic=(cid == "ione" and tg_day_index is None),
+            forbes_c=eff_day_forbes_c,
         )
 
         cstate["fat_gain_kg"] = max(-2.5, cstate["fat_gain_kg"] + d_fat)

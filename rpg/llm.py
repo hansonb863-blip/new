@@ -226,10 +226,16 @@ def _describe_stage_for_novelist(
         )
 
     appetite_limit_note = (
-        f"CONSUMPTION LIMIT & POST-FEAST APPETITE STATE: Comfortable limit {m['stomach_capacity_kg']:.2f} kg "
+        f"BUILD-SPECIFIC CONSUMPTION LIMIT & POST-FEAST APPETITE STATE ({m['build_archetype']}): "
+        f"Base limit {m['base_stomach_capacity_kg']:.2f} kg -> live comfortable limit {m['stomach_capacity_kg']:.2f} kg "
         f"(+{m['gastric_stretch_kg']:.2f} / +{m['trainable_stretch_cap_kg']:.2f} kg trained stretch [{m['stretch_trained_pct']}% trained]), "
-        f"single-meal push ceiling {m['max_push_capacity_kg']:.2f} kg ({m['max_push_pct']}%), "
+        f"personal single-meal push ceiling {m['max_push_capacity_kg']:.2f} kg ({m['max_push_pct']}%), "
         f"live appetite: {m['appetite_status_label']} (heavy-weight post-feast hangover resistance: {m['heavy_resistance_pct']}%)."
+    )
+    gain_distribution_note = (
+        f"BUILD-SPECIFIC WEIGHT-GAIN DISTRIBUTION ({m['gain_focus_short']}): "
+        f"{m['gain_pattern_prose']} (Measurements: {m['bust_cm']:.0f}B-{m['resting_waist_cm']:.0f}W-{m['hips_cm']:.0f}H-{m['thigh_cm']:.0f}T cm; "
+        f"Forbes lean/fat constant C={m['forbes_c']:.1f}, bloat-to-waist sensitivity {m['bloat_waist_mult']:.2f}x)."
     )
 
     malfunction_note = (
@@ -252,13 +258,14 @@ def _describe_stage_for_novelist(
     )
 
     return (
-        f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']})\n"
+        f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']} — {m['build_archetype']})\n"
         f"- Hair, Eyes & Complexion: {spec['hair']}; {spec['eyes']}; {spec['skin']}.\n"
         f"- Personality, Appetite, Metabolism & Weight-Adapted Hourly Digestion: {', '.join(spec['personality_tags'])} "
         f"(consumption pace {m['consumption_rate']:.2f}x, comfortable stomach limit {m['stomach_capacity_kg']:.2f} kg "
-        f"[{m['stretch_trained_pct']}% trained, max push {m['max_push_capacity_kg']:.2f} kg], metabolic speed {m['metabolic_factor']:.2f}x, "
+        f"[{m['stretch_trained_pct']}% trained, max push {m['max_push_capacity_kg']:.2f} kg / {m['max_push_pct']}%], metabolic speed {m['metabolic_factor']:.2f}x, "
         f"hourly intraday digestion {m['hourly_stomach_rate_pct']:.1f}%/hr). {spec['bio']}\n"
         f"- {permanent_body_notes}\n"
+        f"- {gain_distribution_note}\n"
         f"- {bloat_note}\n"
         f"- {appetite_limit_note}\n"
         f"- {malfunction_note}\n"

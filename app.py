@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_seasons_10stages_v11"
+_RPG_SCHEMA_TAG = "canadian_build_distinct_limits_v12"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -1074,8 +1074,9 @@ with tab_play:
                 else ""
             )
             stomach_fill_line = (
-                f"<b>Consumption Limit:</b> {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg "
-                f"(<b>{m['stomach_fill_pct']:.0f}%</b> · Push ceiling <b>{m['max_push_capacity_kg']:.2f} kg</b> [{m['max_push_pct']}%] · "
+                f"<b>Consumption Limit ({m['build_archetype']}):</b> {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg "
+                f"(Base {m['base_stomach_capacity_kg']:.2f} → Max Trained {m['max_trained_comfortable_cap_kg']:.2f} kg · <b>{m['stomach_fill_pct']:.0f}%</b> · "
+                f"Push ceiling <b>{m['max_push_capacity_kg']:.2f} kg</b> [{m['max_push_pct']}%] · "
                 f"Stretch <b>{m['stretch_trained_pct']}%</b> trained)"
             )
             appetite_line = (
@@ -1099,13 +1100,14 @@ with tab_play:
                         <span class="outfit-pill">👗 {spot['outfit_label']}</span>
                     </div>
                     <div style="font-size:0.84rem; color:#5B4749; margin: 0.45rem 0 0.3rem 0; line-height:1.45;">
+                        <b>Build & Weight-Gain Pattern:</b> {m['build_archetype']} → <i>{m['gain_focus_short']}</i><br/>
                         <b>True Permanent Weight:</b> {m['true_weight_kg']:.1f} kg ({m['true_weight_lbs']:.1f} lbs | {true_sign}{m['true_gain_kg']:.2f} kg real tissue) ·
                         <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}%)<br/>
                         <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
                         <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg<br/>
                         <b>Intraday Digestion:</b> {m['hourly_stomach_rate_pct']:.1f}%/hr ({m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}% · ~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h)<br/>
                         {stomach_fill_line}{pending_conv_line}{appetite_line}{digestion_line}<br/>
-                        <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm<br/>
+                        <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm (Thigh {m['thigh_cm']:.0f} cm)<br/>
                         <b>Wearing:</b> <i>{spot['outfit']}</i><br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
@@ -1193,15 +1195,16 @@ with tab_dossiers:
             f"{malf['tier_badge']} · {spot['outfit_label']}",
             expanded=(cid in ("delphine", "nessa", "elowen")),
         ):
+            st.caption(f"**Build & Gain Signature:** {m['build_archetype']} — *{m['gain_focus_short']}* (Base Limit {m['base_stomach_capacity_kg']:.2f} kg → Max Trained {m['max_trained_comfortable_cap_kg']:.2f} kg · Push {m['max_push_pct']}%)")
             mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
             mc1.metric("True Permanent Weight", f"{m['true_weight_kg']:.1f} kg", f"{m['true_gain_kg']:+.2f} kg real tissue")
             mc2.metric("Temporary Bloat", f"+{m['total_bloat_kg']:.2f} kg", f"+{m['bloat_waist_cm']:.1f} cm waist | Scale {m['total_weight_kg']:.1f} kg")
             mc3.metric("True Body Fat %", f"{m['body_fat_pct']:.1f}%", f"{m['delta_bf_pct']:+.1f}% (Start {m['base_bf_pct']:.1f}%)")
-            mc4.metric("Resting vs Live Waist", f"{m['resting_waist_cm']:.0f} → {m['waist_cm']:.0f} cm", f"{m['bust_cm']:.0f}B / {m['hips_cm']:.0f}H cm")
+            mc4.metric("Resting vs Live Waist", f"{m['resting_waist_cm']:.0f} → {m['waist_cm']:.0f} cm", f"{m['bust_cm']:.0f}B / {m['hips_cm']:.0f}H / {m['thigh_cm']:.0f}T cm")
             mc5.metric(
                 "Limit & Push Ceiling",
                 f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f} kg",
-                f"Stretch {m['stretch_trained_pct']}% trained",
+                f"{m['max_push_pct']}% push · {m['stretch_trained_pct']}% trained",
             )
             mc6.metric(
                 "Appetite & Resistance",
@@ -1452,14 +1455,14 @@ with tab_mechanics:
         rows.append(
             {
                 "Student": spec["name"],
-                "Active Outfit": spot["outfit_label"],
-                "Active Posture": spot["posture"]["label"],
-                "Malfunction Alert": spot["wardrobe_malfunction"]["tier_badge"],
-                "Limit / Max Push (kg)": f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f}",
+                "Build & Gain Focus": m["gain_focus_short"],
+                "Limit / Max Push (kg)": f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f} ({m['max_push_pct']}%)",
                 "True Tissue (kg)": f"{m['true_weight_kg']:.1f} ({m['true_gain_kg']:+.2f})",
-                "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f}",
+                "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f} (+{m['bloat_waist_cm']:.1f} cm)",
                 "True BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
-                "Waist (Rest→Live)": f"{m['resting_waist_cm']:.1f} → {m['waist_cm']:.1f} cm",
+                "B-W-H-T (cm)": f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f}-{m['thigh_cm']:.0f}",
+                "Active Outfit": spot["outfit_label"],
+                "Malfunction Alert": spot["wardrobe_malfunction"]["tier_badge"],
             }
         )
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
