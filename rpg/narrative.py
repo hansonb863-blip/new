@@ -2,7 +2,8 @@
 Slice-of-life multi-girl scene generation, time-skip montages, and player turn resolution
 with sharply contrasting per-heroine speech patterns (1–2 signature quotes + ~82% improvised dialogue),
 diversified Leo speech cadences, 64 cute-animal fun facts, heroine-tailored banter,
-and explicit distinction between TEMPORARY BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
+trainable consumption limits, pushable single-meal ceilings, post-feast next-morning satiety hangover,
+heavy-weight appetite resistance, and TEMPORARY BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
 import random
@@ -364,10 +365,21 @@ def build_scene_opening(
         else:
             lead_in = GIRL_SCENE_ARRIVALS[cid][env_key]
 
+        hang_morning_aside = ""
+        if m.get("satiety_hangover", 0.0) >= 0.52 and m["stomach_bloat_kg"] < 0.08:
+            hang_morning_aside = (
+                f" Though her stomach emptied overnight, pushing past her limit at her last feast left her with a Thanksgiving-morning "
+                f"satiety hangover (only **{m['appetite_readiness_pct']}% appetite** right now)."
+            )
+        elif m.get("satiety_hangover", 0.0) >= 0.16 and m["stomach_bloat_kg"] < 0.08:
+            hang_morning_aside = (
+                f" Lingering fullness from her earlier feast still blunts her appetite to **{m['appetite_readiness_pct']}%**."
+            )
+
         if bvg == "baseline_clean":
             body_clause = (
                 f"Her {spec['hair']} frames {spec['eyes']}, and at a true {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF, "
-                f"unbloated {m['waist_cm']:.0f} cm waist), {spot['outfit']} drapes cleanly along {spec['base_build']} as she {sol['idle_habit']}."
+                f"unbloated {m['waist_cm']:.0f} cm waist), {spot['outfit']} drapes cleanly along {spec['base_build']} as she {sol['idle_habit']}.{hang_morning_aside}"
             )
         elif bvg == "bloat_only":
             body_clause = (
@@ -381,7 +393,7 @@ def build_scene_opening(
                 f"Her {spec['hair']} catches the light around genuinely softer cheeks and {spec['eyes']}. Even with an unbloated, "
                 f"settled stomach right now, her permanent tissue weight stands at {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg "
                 f"real gain, {m['body_fat_pct']:.1f}% BF), leaving her {spot['outfit']} at {m['resting_fit_status'].lower()} across her "
-                f"permanently fuller {m['hips_cm']:.0f} cm hips and {m['resting_waist_cm']:.0f} cm waist as she {sol['fit_action']}."
+                f"permanently fuller {m['hips_cm']:.0f} cm hips and {m['resting_waist_cm']:.0f} cm waist as she {sol['fit_action']}.{hang_morning_aside}"
             )
         else:
             body_clause = (
@@ -439,8 +451,9 @@ def build_scene_opening(
 
 def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res: Dict[str, Any]) -> str:
     """
-    Produces a rich slice-of-life paragraph distinguishing immediate stomach/water bloat (kg & capacity %)
-    from calorie-to-kilogram permanent tissue conversion, while highlighting natural bakery/appetite variance.
+    Produces a rich slice-of-life paragraph covering consumption limits, push ceilings,
+    Thanksgiving-style post-feast satiety hangover, heavy-weight hangover shrug-offs,
+    and temporary bloat vs. calorie-to-kilogram permanent tissue conversion.
     """
     spec = CHARACTERS[cid]
     m = spot["metrics"]
@@ -451,27 +464,74 @@ def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res:
     water_kg = feed_res.get("water_kg_added", 0.0)
     est_tissue_kg = feed_res.get("est_tissue_kg_converted", 0.0)
     servings = feed_res.get("servings_eaten", 1.0)
+    left_behind = feed_res.get("servings_left_behind", 0.0)
     cap_mode = feed_res.get("capacity_mode", "none")
+    outcome = feed_res.get("limit_outcome", "normal")
     fill_pct = feed_res.get("stomach_fill_pct", int(m["stomach_fill_pct"]))
     cap_kg = feed_res.get("stomach_capacity_kg", m["stomach_capacity_kg"])
+    max_push_kg = feed_res.get("max_push_capacity_kg", m["max_push_capacity_kg"])
     after_kg = feed_res.get("stomach_after_kg", m["stomach_bloat_kg"])
+    stretch_add = feed_res.get("gastric_stretch_added_kg", 0.0)
+    trained_pct = feed_res.get("stretch_trained_pct", m.get("stretch_trained_pct", 0))
+    heavy_res_pct = feed_res.get("heavy_resistance_pct", m.get("heavy_resistance_pct", 0))
 
-    if cap_mode in ("to_capacity", "over_capacity"):
+    if outcome == "at_physical_limit":
+        return (
+            f"**{spec['name']}** presses a hand over her drum-tight midsection and waves the plate away with a breathless blush—"
+            f"already stuffed right up against her **{max_push_kg:.2f} kg physical single-meal push ceiling** "
+            f"(**{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% of comfortable limit]**), she literally **cannot fit another bite** "
+            f"right now as she {sol['fit_action']}."
+        )
+
+    if outcome == "post_feast_unhungry":
+        return (
+            f"Still hit by a **post-feast satiety hangover** from pushing past her limit earlier—just like waking up the morning "
+            f"after a huge Thanksgiving dinner with zero appetite left—**{spec['name']}** can barely manage a tiny polite taste "
+            f"(~**{servings:.2f}× serving, +{kcal_added:,} kcal**) before sliding the rest back untouched! Even with her waist at "
+            f"**{m['waist_cm']:.1f} cm** ({m['fit_status'].lower()}), her stomach refuses to be stuffed right now as she {sol['fit_action']}."
+        )
+
+    if outcome == "post_feast_reduced":
+        left_clause = f", leaving ~**{left_behind:.1f}×** behind on the tray" if left_behind >= 0.4 else ""
+        return (
+            f"With lingering post-feast fullness still curbing her appetite, **{spec['name']}** eats **significantly less** than usual—"
+            f"slowing down after ~**{servings:.1f}× portions** (**+{kcal_added:,} kcal, +{bolus_kg:.2f} kg**{left_clause}, stopping well "
+            f"below a feast push at **{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% capacity]**) as she {sol['fit_action']}."
+        )
+
+    train_clause = (
+        f"; training her comfortable limit by **+{stretch_add:.3f} kg** [{trained_pct}% of max trainable stretch]"
+        if stretch_add >= 0.002
+        else (f"; comfortable limit maxed at 100% trained stretch" if trained_pct >= 99 else "")
+    )
+    heavy_shrug_clause = (
+        f" *(At her heavy {m['true_weight_kg']:.1f} kg / {m['true_weight_lbs']:.1f} lbs weight, her appetite shrugged off "
+        f"~{heavy_res_pct}% of any post-feast hangover!)*"
+        if (outcome == "heavy_shrugged_off" or (heavy_res_pct >= 65 and fill_pct >= 103))
+        else ""
+    )
+
+    if outcome == "hit_push_ceiling":
+        left_clause = f" and physically tapping out with ~**{left_behind:.1f}× servings** left behind on the platter" if left_behind >= 0.4 else ""
         amount_clause = (
-            f"keeps absentmindedly eating through **{feed_res['item_label']}**—roughly **{servings:.1f} uneven handmade servings** "
-            f"(Leo's heavy-handed swirls and one last 'polite' half-portion carry her right past an exact cutoff, packing her stomach to "
-            f"**{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% of her stomach capacity]**)"
+            f"pushes way past her **{cap_kg:.2f} kg** comfortable limit through **~{servings:.1f}× uneven handmade portions** "
+            f"until she hits her **{max_push_kg:.2f} kg single-meal physical push ceiling** (**{after_kg:.2f} / {cap_kg:.2f} kg "
+            f"[{fill_pct}% capacity]**{train_clause}){left_clause}"
+        )
+    elif cap_mode in ("to_capacity", "over_capacity") or outcome == "pushed_past_limit":
+        amount_clause = (
+            f"pushes past her **{cap_kg:.2f} kg** comfortable limit through **{feed_res['item_label']}** (~**{servings:.1f} generous "
+            f"portions**, packing her stomach to **{after_kg:.2f} / {cap_kg:.2f} kg [{fill_pct}% capacity]**{train_clause})"
         )
     elif servings >= 1.75:
         amount_clause = (
-            f"works her way through **{feed_res['item_label']}** (~**{servings:.1f} generous bakery portions** with Leo's uneven brown-butter "
-            f"glaze and extra cream swirls, landing at **+{kcal_added:,} kcal** and **+{bolus_kg:.2f} kg** of physical food/drink in her stomach "
-            f"[**{after_kg:.2f} / {cap_kg:.2f} kg · {fill_pct}% capacity**])"
+            f"works her way through **{feed_res['item_label']}** (~**{servings:.1f} generous bakery portions**, landing at "
+            f"**+{kcal_added:,} kcal** and **+{bolus_kg:.2f} kg** in her stomach [**{after_kg:.2f} / {cap_kg:.2f} kg · {fill_pct}% capacity**{train_clause}])"
         )
     else:
         amount_clause = (
-            f"polishes off **{feed_res['item_label']}** (**+{kcal_added:,} kcal**, settling **+{bolus_kg:.2f} kg** of warm pastry and steamed cream "
-            f"into her stomach [**{after_kg:.2f} / {cap_kg:.2f} kg · {fill_pct}% capacity**])"
+            f"polishes off **{feed_res['item_label']}** (**+{kcal_added:,} kcal**, settling **+{bolus_kg:.2f} kg** into her stomach "
+            f"[**{after_kg:.2f} / {cap_kg:.2f} kg · {fill_pct}% capacity**{train_clause}])"
         )
 
     conv_note = (
@@ -480,21 +540,27 @@ def _describe_post_treat_bloat_vs_gain(cid: str, spot: Dict[str, Any], feed_res:
         else ""
     )
 
+    hang_trigger_note = ""
+    if feed_res.get("satiety_hangover_after", 0.0) >= 0.50:
+        hang_trigger_note = " Pushing that far past her limit guarantees a Thanksgiving-style appetite hangover next morning!"
+    elif feed_res.get("satiety_hangover_after", 0.0) >= 0.18:
+        hang_trigger_note = " Pushing past her limit leaves a lingering fullness that will curb her next meal."
+
     if m["bloat_vs_gain_state"] == "bloat_only":
         return (
-            f"**{spec['name']}** {amount_clause} (**+{kcal_added:,} kcal** total{conv_note}). "
+            f"**{spec['name']}** {amount_clause} (**+{kcal_added:,} kcal** total{conv_note}).{heavy_shrug_clause} "
             f"Her cheeks, shoulders, and {m['hips_cm']:.0f} cm hips remain completely at her trim baseline "
             f"({m['true_weight_kg']:.1f} kg true mass, {m['body_fat_pct']:.1f}% BF), yet her midsection swells temporarily "
             f"by **+{m['bloat_waist_cm']:.1f} cm** (from {m['resting_waist_cm']:.1f} to **{m['waist_cm']:.1f} cm**)—a warm, taut "
-            f"post-treat belly pressing against her {m['fit_status'].lower()} waistband as she {sol['fit_action']}."
+            f"post-treat belly pressing against her {m['fit_status'].lower()} waistband as she {sol['fit_action']}.{hang_trigger_note}"
         )
     else:
         return (
             f"**{spec['name']}** {amount_clause} (**+{kcal_added:,} kcal** total{conv_note}), stacking "
             f"**+{m['bloat_waist_cm']:.1f} cm of immediate stomach bloat** right on top of her **{m['true_weight_kg']:.1f} kg "
-            f"(+{m['true_gain_kg']:.1f} kg permanent tissue, {m['body_fat_pct']:.1f}% BF)** curves! Pushing her already-softened "
-            f"waist from {m['resting_waist_cm']:.1f} cm out to a taut **{m['waist_cm']:.1f} cm** ({m['fit_status'].lower()}), she "
-            f"{sol['fit_action']}."
+            f"(+{m['true_gain_kg']:.1f} kg permanent tissue, {m['body_fat_pct']:.1f}% BF)** curves!{heavy_shrug_clause} Pushing her "
+            f"already-softened waist from {m['resting_waist_cm']:.1f} cm out to a taut **{m['waist_cm']:.1f} cm** "
+            f"({m['fit_status'].lower()}), she {sol['fit_action']}.{hang_trigger_note}"
         )
 
 
@@ -514,7 +580,7 @@ def resolve_player_choice(
     active_animal_note: Optional[Dict[str, Any]] = None,
     serve_quantity: float = 1.0,
 ) -> Tuple[str, str, List[Dict[str, Any]], List[str]]:
-    """Executes player interaction with multi-quantity & stomach-capacity feeding, organic variance, and improvised denial."""
+    """Executes player interaction with trainable consumption limits, pushable meal ceilings, and post-feast satiety hangover."""
     for cid in present_ids:
         char_states[cid]["dialogue_step"] = int(char_states[cid].get("dialogue_step", 0)) + 1
 
@@ -549,15 +615,24 @@ def resolve_player_choice(
         )
         is_multi = serve_quantity >= 1.75
 
-        if cap_mode != "none":
+        if cap_mode == "over_capacity":
+            item_for_cap = chosen_item if chosen_item["kcal"] > 100 else next(
+                (m for m in CAFE_MENU if m["id"] == "capybara_tart"), CAFE_MENU[0]
+            )
+            leo_serve_prose = (
+                f"Completely absorbed in a happy tangent about **{animal_note['animal']}**, you bring out an extravagant, "
+                f"Thanksgiving-worthy spread of warm **{item_for_cap['name']}** crowned with **{foam_art}** and extra heavy cream—"
+                f"earnestly refilling plates right past comfortable limits until everyone hits whatever their appetite or physical "
+                f"meal ceiling can handle!"
+            )
+        elif cap_mode == "to_capacity":
             item_for_cap = chosen_item if chosen_item["kcal"] > 100 else next(
                 (m for m in CAFE_MENU if m["id"] == "capybara_tart"), CAFE_MENU[0]
             )
             leo_serve_prose = (
                 f"Lost in an earnest explanation of **{animal_note['animal']}**, you keep sliding warm test-batch plates and "
                 f"refilling **{item_for_cap['name']}** topped with **{foam_art}** every time a saucer looks half-empty—completely "
-                f"oblivious to how many uneven, cream-heavy portions you've set down until everyone at the counter is stuffed right up "
-                f"to (and slightly past!) their stomach capacity."
+                f"oblivious to how many uneven, cream-heavy portions you've set down right up to their consumption limits."
             )
         elif is_multi:
             q_disp = int(round(serve_quantity))
@@ -620,16 +695,15 @@ def resolve_player_choice(
             )
             paragraphs.append(f"{reaction_body} *{spoken_line}*")
             ledger_lines.append(
-                f"- {spec['name']} ate {res['item_label']} (~{res['servings_eaten']:.1f} organic portions; NEVER robotic/exact math due to handmade glaze & appetite variance: "
-                f"+{res['kcal_added']:,} kcal -> +{res['bolus_kg_added']:.2f} kg physical food/drink bolus + +{res['water_kg_added']:.2f} kg carb water = "
-                f"+{res['total_bloat_kg_added']:.2f} kg immediate scale bloat; stomach now at {res['stomach_after_kg']:.2f} / {res['stomach_capacity_kg']:.2f} kg "
-                f"[{res['stomach_fill_pct']}% of stomach capacity]; CALORIE-TO-KG CONVERSION: ~+{res['est_tissue_kg_converted']:.2f} kg permanent adipose/lean tissue "
-                f"will synthesize from these net surplus calories as the bloat digests, +{res['gastric_stretch_added_kg']:.3f} kg stomach stretch). "
-                f"BLOAT vs. ACTUAL GAIN STATE: {m['bloat_vs_gain_badge']} | Permanent True Weight: {m['true_weight_kg']:.1f} kg "
-                f"({m['true_gain_kg']:+.2f} kg permanent tissue, {m['body_fat_pct']:.1f}% BF) | Temporary Bloat: +{m['total_bloat_kg']:.2f} kg "
-                f"(waist {m['resting_waist_cm']:.1f} cm resting -> {m['waist_cm']:.1f} cm bloated, +{m['bloat_waist_cm']:.1f} cm) | "
-                f"Resting Fit: {m['resting_fit_status']} -> Live Bloated Fit: {m['fit_status']} in {spot['outfit']}. "
-                f"Micro-action: {spot['micro_actions']['fit_action']}."
+                f"- {spec['name']} consumption outcome='{res['limit_outcome']}': {res['item_label']} "
+                f"(ate ~{res['servings_eaten']:.2f} of {res['servings_offered']:.1f} offered, left {res['servings_left_behind']:.1f} behind; "
+                f"+{res['kcal_added']:,} kcal -> +{res['bolus_kg_added']:.2f} kg bolus + +{res['water_kg_added']:.2f} kg water = "
+                f"+{res['total_bloat_kg_added']:.2f} kg bloat; stomach {res['stomach_after_kg']:.2f} / {res['stomach_capacity_kg']:.2f} kg comfortable limit "
+                f"[{res['stomach_fill_pct']}%, max push ceiling {res['max_push_capacity_kg']:.2f} kg, stretch {res['stretch_trained_pct']}% trained]; "
+                f"post-feast hangover {res['satiety_hangover_before']:.2f} -> {res['satiety_hangover_after']:.2f} "
+                f"[heavy-weight hangover resistance {res['heavy_resistance_pct']}%]; ~+{res['est_tissue_kg_converted']:.2f} kg real tissue converting). "
+                f"STATE: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF) | "
+                f"Appetite Status: {m['appetite_status_label']} | Fit: {m['resting_fit_status']} -> {m['fit_status']} in {spot['outfit']}."
             )
 
     elif choice_type in ("oblivious_animal_comment", "heroine_animal_parallel"):
@@ -669,15 +743,16 @@ def resolve_player_choice(
             ledger_snack = "Did not order extra pastry."
             if LOCATIONS[location_id]["is_cafe"] and rng.random() < 0.72:
                 snack = rng.choice([m for m in CAFE_MENU if m["kcal"] > 500])
-                res = apply_cafe_treat(cstate, snack, extra_airheaded_portion=False)
-                fed_today.append(cid)
-                ate_stress_snack = (
-                    f" Flustered pink, she absentmindedly stress-eats an entire **{snack['name']}** "
-                    f"(+{res['kcal_added']} kcal, adding +{res['bolus_kg_added']:.2f} kg of fresh stomach fullness) while protesting!"
-                )
-                ledger_snack = (
-                    f"Flustered stress-eating: enjoyed {snack['name']} (+{res['kcal_added']} kcal, +{res['bolus_kg_added']:.2f} kg immediate stomach volume)."
-                )
+                res = apply_cafe_treat(cstate, snack, extra_airheaded_portion=False, rng=rng)
+                if res["kcal_added"] > 100:
+                    fed_today.append(cid)
+                    ate_stress_snack = (
+                        f" Flustered pink, she absentmindedly stress-eats **{res['item_label']}** "
+                        f"(+{res['kcal_added']} kcal, adding +{res['bolus_kg_added']:.2f} kg of fresh stomach fullness) while protesting!"
+                    )
+                    ledger_snack = (
+                        f"Flustered stress-eating ({res['limit_outcome']}): {res['item_label']} (+{res['kcal_added']} kcal, +{res['bolus_kg_added']:.2f} kg)."
+                    )
 
             spot = describe_female_character(cstate, location_id, week)
             m = spot["metrics"]
@@ -721,7 +796,7 @@ def resolve_player_choice(
         walk_prose = walk_tpl.format(animal=animal_note["animal"])
         ledger_lines.append(
             f"Player Action: {walk_prose} (Cute-animal walking tangent: {animal_note['animal']} — {animal_note['fact']}). "
-            f"Helps temporary bloat settle while exposing any real permanent curves underneath."
+            f"Helps temporary bloat and post-feast satiety hangover settle while exposing any real permanent curves underneath."
         )
         paragraphs.append(walk_prose)
 
@@ -751,18 +826,18 @@ def resolve_player_choice(
                     animal_name=animal_note["animal"],
                 )
                 paragraphs.append(
-                    f"**{spec['name']}** sips the warm herbal infusion gratefully as her stomach settles{faded_clause}—only to privately realize "
+                    f"**{spec['name']}** sips the warm herbal infusion gratefully as her stomach and appetite settle{faded_clause}—only to privately realize "
                     f"that even as temporary bloat fades away, her {spot['outfit']} still clings tightly ({m['resting_fit_status'].lower()}) across "
                     f"her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF)! *{spoken_line}*"
                 )
             else:
                 paragraphs.append(
-                    f"**{spec['name']}** feels noticeably lighter on the walk as her temporary fullness settles right down{faded_clause}, "
+                    f"**{spec['name']}** feels noticeably lighter on the walk as her temporary fullness and post-meal heaviness settle right down{faded_clause}, "
                     f"returning toward her {m['true_weight_kg']:.1f} kg frame in your zero-pressure company."
                 )
             ledger_lines.append(
                 f"- {spec['name']} sipped herbal tea and walked off bloat{faded_clause}. State: {m['bloat_vs_gain_badge']} | "
-                f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Resting Fit: {m['resting_fit_status']}."
+                f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Appetite: {m['appetite_status_label']}, Resting Fit: {m['resting_fit_status']}."
             )
 
     elif choice_type == "sincere_moment":
@@ -795,15 +870,16 @@ def resolve_player_choice(
             else:
                 extra_bite = ""
                 if LOCATIONS[location_id]["is_cafe"] and chosen_item["kcal"] > 100:
-                    res = apply_cafe_treat(cstate, chosen_item, extra_airheaded_portion=False)
-                    fed_today.append(cid)
-                    spot = describe_female_character(cstate, location_id, week)
-                    m = spot["metrics"]
-                    extra_bite = (
-                        f" Hiding her warm blush behind a porcelain saucer, she absentmindedly finishes a **{chosen_item['name']}** "
-                        f"(+{res['kcal_added']} kcal, adding +{m['bloat_waist_cm']:.1f} cm of warm stomach fullness against her "
-                        f"{m['fit_status'].lower()} waistband)."
-                    )
+                    res = apply_cafe_treat(cstate, chosen_item, extra_airheaded_portion=False, rng=rng)
+                    if res["kcal_added"] > 100:
+                        fed_today.append(cid)
+                        spot = describe_female_character(cstate, location_id, week)
+                        m = spot["metrics"]
+                        extra_bite = (
+                            f" Hiding her warm blush behind a porcelain saucer, she absentmindedly enjoys **{res['item_label']}** "
+                            f"(+{res['kcal_added']} kcal, adding +{m['bloat_waist_cm']:.1f} cm of warm stomach fullness against her "
+                            f"{m['fit_status'].lower()} waistband)."
+                        )
                 spoken_line = improvise_heroine_turn_reaction(
                     cid=cid,
                     char_state=cstate,
@@ -823,7 +899,7 @@ def resolve_player_choice(
                     f"({m['body_fat_pct']:.1f}% BF) | Temporary Bloat +{m['total_bloat_kg']:.2f} kg (+{m['bloat_waist_cm']:.1f} cm waist)."
                 )
 
-    else:  # Custom freeform player action / dialogue (supports quantities like "5 strawberry tarts" & "till stomach capacity"!)
+    else:
         clean_action = custom_text.strip() or "smile dreamily and slide over a plate of warm house pastries"
         lowered = clean_action.lower()
         matched_aid = match_animal_from_text(clean_action)
@@ -872,11 +948,14 @@ def resolve_player_choice(
                 if feed_res["kcal_added"] > 100:
                     fed_today.append(cid)
                 ledger_food = (
-                    f"Ate {feed_res['item_label']} (~{feed_res['servings_eaten']:.1f} organic portions — naturally non-exact due to handmade glaze/cream & appetite variance: "
-                    f"+{feed_res['kcal_added']:,} kcal -> +{feed_res['bolus_kg_added']:.2f} kg physical food/drink bolus + +{feed_res['water_kg_added']:.2f} kg carb water = "
-                    f"+{feed_res['total_bloat_kg_added']:.2f} kg immediate scale bloat; stomach packed from {feed_res['stomach_before_kg']:.2f} kg up to "
-                    f"{feed_res['stomach_after_kg']:.2f} / {feed_res['stomach_capacity_kg']:.2f} kg [{feed_res['stomach_fill_pct']}% of stomach capacity]; "
-                    f"CALORIE-TO-KG CONVERSION: ~+{feed_res['est_tissue_kg_converted']:.2f} kg permanent adipose/lean tissue converting as bloat digests)."
+                    f"Consumption outcome='{feed_res['limit_outcome']}': {feed_res['item_label']} "
+                    f"(ate ~{feed_res['servings_eaten']:.2f} of {feed_res['servings_offered']:.1f} offered, left {feed_res['servings_left_behind']:.1f} behind; "
+                    f"+{feed_res['kcal_added']:,} kcal -> +{feed_res['bolus_kg_added']:.2f} kg bolus + +{feed_res['water_kg_added']:.2f} kg water = "
+                    f"+{feed_res['total_bloat_kg_added']:.2f} kg bloat; stomach {feed_res['stomach_before_kg']:.2f} -> {feed_res['stomach_after_kg']:.2f} / "
+                    f"{feed_res['stomach_capacity_kg']:.2f} kg comfortable limit [{feed_res['stomach_fill_pct']}%, max push ceiling {feed_res['max_push_capacity_kg']:.2f} kg, "
+                    f"stretch {feed_res['stretch_trained_pct']}% trained]; post-feast hangover {feed_res['satiety_hangover_before']:.2f} -> "
+                    f"{feed_res['satiety_hangover_after']:.2f} [heavy-weight hangover resistance {feed_res['heavy_resistance_pct']}%]; "
+                    f"~+{feed_res['est_tissue_kg_converted']:.2f} kg permanent tissue converting)."
                 )
 
             spot = describe_female_character(cstate, location_id, week)
@@ -913,9 +992,9 @@ def resolve_player_choice(
 
             ledger_lines.append(
                 f"- {spec['name']}: {ledger_food} State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg "
-                f"({m['true_gain_kg']:+.2f} kg permanent, {m['body_fat_pct']:.1f}% BF) | Temporary Bloat: +{m['total_bloat_kg']:.2f} kg "
-                f"(stomach {m['stomach_bloat_kg']:.2f}/{m['stomach_capacity_kg']:.2f} kg [{m['stomach_fill_pct']:.0f}%], waist {m['resting_waist_cm']:.1f} -> {m['waist_cm']:.1f} cm) | "
-                f"Fit: {m['fit_status']}."
+                f"({m['true_gain_kg']:+.2f} kg permanent, {m['body_fat_pct']:.1f}% BF) | Appetite: {m['appetite_status_label']} | "
+                f"Temporary Bloat: +{m['total_bloat_kg']:.2f} kg (stomach {m['stomach_bloat_kg']:.2f}/{m['stomach_capacity_kg']:.2f} kg "
+                f"[{m['stomach_fill_pct']:.0f}%], waist {m['resting_waist_cm']:.1f} -> {m['waist_cm']:.1f} cm) | Fit: {m['fit_status']}."
             )
 
     updated_spotlights = [describe_female_character(char_states[cid], location_id, week) for cid in present_ids]

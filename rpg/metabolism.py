@@ -1,7 +1,8 @@
 """
 Physiologically accurate two-compartment metabolism, Body Fat %, consumption rates,
-realistic BLOAT DIGESTION (water/volume fading + surplus calorie conversion into permanent tissue),
-Thanksgiving holiday feast calories, and multi-week / 1-month time-skip mechanics.
+bounded trainable consumption limits, pushable single-meal ceilings, post-feast next-morning
+satiety hangover (like the morning after Thanksgiving), heavy-weight satiety resistance,
+realistic BLOAT DIGESTION, Thanksgiving holiday feast calories, and multi-week time-skip mechanics.
 """
 
 import math
@@ -132,7 +133,7 @@ def _classify_fit(tension_kg: float) -> str:
 
 
 def init_character_state(char_id: str) -> Dict[str, Any]:
-    """Creates initial metabolic, Body Fat %, permanent tissue, and temporary bloat/digestion state."""
+    """Creates initial metabolic, Body Fat %, permanent tissue, trainable consumption limit, and bloat/digestion state."""
     spec = CHARACTERS[char_id]
     base_w = spec["base_weight_kg"]
     base_bf_pct = spec["base_bf_pct"]
@@ -157,7 +158,10 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
         "tissue_gain_kg": 0.0,              # fat_gain_kg + lean_gain_kg (TRUE permanent gain)
         "stomach_food_kg": 0.0,             # Physical food/liquid bolus in stomach (fades/digests per girl's hourly rate)
         "stomach_fat_g": 0.0,               # Undigested dietary fat in stomach (modulates live CCK gastric-emptying speed)
-        "gastric_stretch_kg": 0.0,          # Habitual stomach capacity accommodation (+kg above base_stomach_capacity_kg)
+        "gastric_stretch_kg": 0.0,          # Bounded trainable stomach stretch (+kg above base_stomach_capacity_kg)
+        "satiety_hangover": 0.0,            # Post-feast appetite suppression carryover (0.0..0.95, like morning after Thanksgiving)
+        "hangover_is_post_sleep": False,    # True once a post-feast hangover has carried across overnight sleep into morning
+        "last_feast_raw_hangover": 0.0,     # Pre-resistance feast hangover (tracks when heavy weight shrugged off hangover!)
         "glycogen_water_kg": 0.0,           # Transient carb/sodium water retention (drains per girl's hourly water rate)
         "current_meal_kcal": 0.0,           # Undigested calories currently sitting in stomach
         "unabsorbed_surplus_kcal": 0.0,     # Net surplus kcal in gut waiting to convert to tissue as bloat digests
@@ -184,6 +188,42 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
     }
 
 
+def get_trainable_stretch_cap_kg(char_state: Dict[str, Any]) -> float:
+    """Maximum trainable stomach stretch (+kg) achievable via repeated full/pushed meals (bounded anatomical training cap)."""
+    spec = CHARACTERS[char_state["id"]]
+    return round(float(spec.get("max_gastric_stretch_kg", 0.55)) * 1.40, 2)
+
+
+def get_heavy_weight_satiety_resistance(char_state: Dict[str, Any]) -> float:
+    """
+    Models heavy-weight leptin & post-prandial satiety resistance (0.00 -> 0.94):
+      - Trim / mild gain (+0 to +8 kg): ~0.00 - 0.03 (gets full post-feast 'Thanksgiving next-morning' appetite loss).
+      - Moderate curvy (+14 to +20 kg): ~0.15 - 0.35 (noticeable hangover, softening gradually).
+      - Fairly heavy Stage-5 weight (+28 to +45+ kg, ~90-110+ kg): ~0.65 - 0.90+ (almost completely eliminates
+        post-feast appetite hangover, capping at ~94% so only a faint ~6% trace remains!).
+    """
+    spec = CHARACTERS[char_state["id"]]
+    base_w = float(spec["base_weight_kg"])
+    base_fat = base_w * (float(spec["base_bf_pct"]) / 100.0)
+    fat_gain = float(char_state.get("fat_gain_kg", 0.0))
+    lean_gain = float(char_state.get("lean_gain_kg", 0.0))
+    true_gain_kg = max(0.0, fat_gain + lean_gain)
+
+    fat_kg = max(5.0, base_fat + fat_gain)
+    true_w = max(40.0, base_w + fat_gain + lean_gain)
+    bf_pct = (fat_kg / true_w) * 100.0
+
+    eff_gain = max(0.0, true_gain_kg - 3.5)
+    if eff_gain <= 0.0:
+        return 0.0
+    # Smooth Hill curve centered around +23.5 kg real tissue gain (eff_gain = 20.0)
+    num = eff_gain ** 2.65
+    den = (17.5 ** 2.65) + num
+    hill = num / den
+    bf_bonus = min(0.04, max(0.0, (bf_pct - 42.0) * 0.0025))
+    return round(min(0.94, (0.91 * hill) + bf_bonus), 3)
+
+
 def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
     """Seamlessly upgrades older save files and heals stuck v1 morning glycogen_water_kg bloat."""
     cid = char_state["id"]
@@ -196,12 +236,18 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
     char_state["tissue_gain_kg"] = float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0))
     char_state.setdefault("stomach_food_kg", 0.0)
     char_state.setdefault("stomach_fat_g", 0.0)
+    trainable_cap = get_trainable_stretch_cap_kg(char_state)
     if "gastric_stretch_kg" not in char_state:
-        # Backfill realistic stomach stretching on existing saves from prior pastries & gained weight
         pastries = int(char_state.get("pastries_eaten", 0))
         s_rate = float(spec.get("gastric_stretch_rate", 0.016))
-        max_s = float(spec.get("max_gastric_stretch_kg", 0.55))
-        char_state["gastric_stretch_kg"] = round(min(max_s, pastries * s_rate * 0.45), 3)
+        char_state["gastric_stretch_kg"] = round(min(trainable_cap, pastries * s_rate * 0.45), 3)
+    else:
+        char_state["gastric_stretch_kg"] = round(
+            min(trainable_cap, max(0.0, float(char_state.get("gastric_stretch_kg", 0.0)))), 3
+        )
+    char_state.setdefault("satiety_hangover", 0.0)
+    char_state.setdefault("hangover_is_post_sleep", False)
+    char_state.setdefault("last_feast_raw_hangover", 0.0)
     char_state.setdefault("glycogen_water_kg", 0.0)
     char_state.setdefault("current_meal_kcal", 0.0)
     char_state.setdefault("unabsorbed_surplus_kcal", 0.0)
@@ -235,14 +281,81 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
         ]
 
 
-def get_gastric_capacity_kg(char_state: Dict[str, Any]) -> float:
-    """Returns comfortable stomach capacity (kg), expanding individually as regular pastries stretch gastric compliance."""
+def get_consumption_limits(char_state: Dict[str, Any]) -> Dict[str, Any]:
+    """
+    Computes the heroine's live consumption limits and post-feast appetite state:
+      1. Bounded Trainable Comfortable Limit (`comfortable_cap_kg`): base + trained stretch (capped) + heavy-weight allowance.
+      2. Pushable Single-Meal Ceiling (`max_push_cap_kg`, ~148-176% of comfortable limit): can be pushed past for one big feast,
+         but physically caps consumption at that ceiling.
+      3. Post-Feast Satiety Hangover (`satiety_hangover`): pushing past her comfortable limit leaves her unhungry or eating
+         significantly less in the next slot / next morning (like the morning after Thanksgiving)—unless fairly heavy permanent
+         weight (`heavy_resistance` up to 94%) has almost completely eliminated that off-switch!
+    """
     _upgrade_legacy_char_state(char_state)
     spec = CHARACTERS[char_state["id"]]
     base_cap = float(spec.get("base_stomach_capacity_kg", 0.82))
-    max_stretch = float(spec.get("max_gastric_stretch_kg", 0.55))
-    stretch = min(max_stretch, max(0.0, float(char_state.get("gastric_stretch_kg", 0.0))))
-    return round(base_cap + stretch, 2)
+    trainable_cap = get_trainable_stretch_cap_kg(char_state)
+    trained_stretch = min(trainable_cap, max(0.0, float(char_state.get("gastric_stretch_kg", 0.0))))
+    stretch_trained_pct = round((trained_stretch / max(0.1, trainable_cap)) * 100.0, 0)
+
+    heavy_res = get_heavy_weight_satiety_resistance(char_state)
+    heavy_cap_bonus = round(base_cap * 0.42 * heavy_res, 2)
+    comfortable_cap = round(base_cap + trained_stretch + heavy_cap_bonus, 2)
+
+    base_push_mult = 1.46 + max(0.0, (float(spec.get("sweet_tooth", 0.80)) - 0.75) * 0.40)
+    push_mult = base_push_mult + (0.24 * heavy_res)
+    max_push_cap = round(comfortable_cap * push_mult, 2)
+    max_push_pct = round(push_mult * 100.0, 0)
+
+    stomach_now = max(0.0, float(char_state.get("stomach_food_kg", 0.0)))
+    hangover = min(0.95, max(0.0, float(char_state.get("satiety_hangover", 0.0))))
+    raw_last_feast = float(char_state.get("last_feast_raw_hangover", 0.0))
+
+    if stomach_now >= (max_push_cap - 0.12) or stomach_now >= (comfortable_cap * 1.32):
+        appetite_mult = 0.0
+        can_push = False
+        appetite_status = "Stuffed to Push Limit — Can't Fit Another Bite (0% Appetite)"
+    elif hangover >= 0.52:
+        appetite_mult = round(max(0.10, 0.26 - (hangover - 0.52) * 0.36), 2)
+        can_push = False
+        appetite_status = f"Post-Feast Hangover — Not Hungry ({int(round(appetite_mult * 100))}% Appetite)"
+    elif hangover >= 0.14:
+        appetite_mult = round(max(0.30, 1.0 - hangover * 1.25), 2)
+        can_push = hangover < 0.22
+        appetite_status = f"Lingering Post-Feast Fullness — Eats Much Less ({int(round(appetite_mult * 100))}% Appetite)"
+    else:
+        appetite_mult = round(max(0.88, 1.0 - hangover * 0.60), 2)
+        can_push = stomach_now < (comfortable_cap * 1.10)
+        if heavy_res >= 0.65 and raw_last_feast >= 0.45:
+            appetite_status = (
+                f"Heavy-Weight Appetite — Feast Hangover {int(round(heavy_res * 100))}% Shrugged Off "
+                f"({int(round(appetite_mult * 100))}% Ready!)"
+            )
+        else:
+            appetite_status = f"Hungry & Ready ({int(round(appetite_mult * 100))}% Appetite)"
+
+    return {
+        "base_cap_kg": round(base_cap, 2),
+        "trainable_stretch_cap_kg": trainable_cap,
+        "trained_stretch_kg": round(trained_stretch, 2),
+        "stretch_trained_pct": int(stretch_trained_pct),
+        "heavy_cap_bonus_kg": heavy_cap_bonus,
+        "comfortable_cap_kg": comfortable_cap,
+        "max_push_cap_kg": max_push_cap,
+        "max_push_pct": int(max_push_pct),
+        "satiety_hangover": round(hangover, 3),
+        "heavy_resistance": heavy_res,
+        "heavy_resistance_pct": int(round(heavy_res * 100.0)),
+        "appetite_mult": appetite_mult,
+        "appetite_readiness_pct": int(round(appetite_mult * 100.0)),
+        "can_push_past_limit": can_push,
+        "appetite_status_label": appetite_status,
+    }
+
+
+def get_gastric_capacity_kg(char_state: Dict[str, Any]) -> float:
+    """Returns comfortable meal consumption limit (kg), combining bounded trained stretch + heavy-weight adaptation."""
+    return get_consumption_limits(char_state)["comfortable_cap_kg"]
 
 
 def get_effective_hourly_digestion_rates(char_state: Dict[str, Any]) -> Tuple[float, float]:
@@ -278,14 +391,8 @@ def decay_intraday_bloat(
     hours_elapsed: float = 4.5,
 ) -> Dict[str, float]:
     """
-    Models individualized hourly intraday digestion across `hours_elapsed` (or overnight):
-      1. Uses each girl's personal hourly stomach-emptying & water-clearance rates:
-         remaining_stomach = stomach * (1 - r_stomach_hr) ** hours_elapsed
-         remaining_water   = water   * (1 - r_water_hr)   ** hours_elapsed
-      2. Physical water/fluid volume excretes/exhales -> BLOAT FADES at her personal pace
-         (fast for Ione & Léonie, lingering into evening for Delphine, Maëlys & Saskia!).
-      3. The digested fraction of unabsorbed_surplus_kcal converts via Forbes/Hall partitioning
-         into actual permanent fat/lean tissue.
+    Models individualized hourly intraday digestion across `hours_elapsed` (or overnight),
+    plus smooth progression of Post-Feast Satiety Hangover.
     """
     _upgrade_legacy_char_state(char_state)
     cid = char_state["id"]
@@ -360,6 +467,26 @@ def decay_intraday_bloat(
         rem_water = round(float(char_state["glycogen_water_kg"]) * water_retained, 3)
         char_state["glycogen_water_kg"] = 0.0 if rem_water < 0.06 else rem_water
 
+    # Decay post-feast satiety hangover across elapsed hours (lingering into next morning like Thanksgiving, clearing by evening!)
+    heavy_res = get_heavy_weight_satiety_resistance(char_state)
+    cur_hang = float(char_state.get("satiety_hangover", 0.0))
+    if cur_hang > 0.0:
+        if overnight:
+            next_hang = round(cur_hang * max(0.18, 0.74 - 0.42 * heavy_res), 3)
+            char_state["hangover_is_post_sleep"] = True
+        elif char_state.get("hangover_is_post_sleep", False):
+            # Morning-after hangover clears progressively from Morning -> Afternoon -> Evening
+            next_hang = round(cur_hang * max(0.15, 0.50 - 0.25 * heavy_res), 3)
+        else:
+            # Same-day post-feast fullness stays potent for the rest of the day
+            next_hang = round(cur_hang * max(0.28, 0.78 - 0.34 * heavy_res), 3)
+        if next_hang < 0.08:
+            char_state["satiety_hangover"] = 0.0
+            char_state["hangover_is_post_sleep"] = False
+            char_state["last_feast_raw_hangover"] = 0.0
+        else:
+            char_state["satiety_hangover"] = next_hang
+
     after_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
     faded_kg = max(0.0, before_bloat - after_bloat)
     if before_bloat > 0.05:
@@ -379,14 +506,13 @@ def decay_intraday_bloat(
 def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float = 1.75) -> Dict[str, float]:
     """
     Warm herbal tea + brisk campus walk accelerates THIS girl's personal hourly digestion/water clearance
-    by 1.55x across `walk_hours` AND burns active walking kcal scaled by her body mass & PAL!
+    by 1.65x across `walk_hours`, gently eases post-feast satiety hangover, AND burns active walking kcal!
     """
     _upgrade_legacy_char_state(char_state)
     spec = CHARACTERS[char_state["id"]]
     eff_stomach_hr, eff_water_hr = get_effective_hourly_digestion_rates(char_state)
     before_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
 
-    # Walking energy burn scales naturally with her weight & athletic stride (115 - 165 kcal)
     walk_burn_cap = round(95.0 + (spec["activity_pal"] * 38.0), 1)
     pending = float(char_state.get("unabsorbed_surplus_kcal", 0.0))
     burned_off = min(pending, walk_burn_cap)
@@ -412,6 +538,14 @@ def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float 
     rem_water = round(float(char_state["glycogen_water_kg"]) * water_ret, 3)
     char_state["glycogen_water_kg"] = 0.0 if rem_water < 0.06 else rem_water
 
+    # Warm herbal tea & brisk movement soothe ~45% of lingering post-feast satiety hangover
+    cur_hang = float(char_state.get("satiety_hangover", 0.0))
+    if cur_hang > 0.0:
+        eased_hang = round(cur_hang * 0.55, 3)
+        char_state["satiety_hangover"] = 0.0 if eased_hang < 0.08 else eased_hang
+        if char_state["satiety_hangover"] == 0.0:
+            char_state["hangover_is_post_sleep"] = False
+
     after_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
     faded = max(0.0, before_bloat - after_bloat)
     char_state["last_bloat_faded_kg"] = round(faded, 2)
@@ -424,6 +558,7 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     Computes strictly separated metrics for:
       - PERMANENT TRUE TISSUE WEIGHT & BODY FAT % (never inflated by stomach food or transient water)
       - TEMPORARY BLOAT (stomach food/drink bolus + glycogen-bound water, expanding waist ONLY)
+      - BOUNDED TRAINABLE CONSUMPTION LIMIT, PUSHABLE CEILING, POST-FEAST HANGOVER & HEAVY-WEIGHT RESISTANCE
     """
     _upgrade_legacy_char_state(char_state)
     cid = char_state["id"]
@@ -481,9 +616,10 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
 
     stage = get_weight_stage(max(0.0, true_gain_kg))
 
-    base_cap_kg = float(spec.get("base_stomach_capacity_kg", 0.82))
-    stomach_cap_kg = get_gastric_capacity_kg(char_state)
-    gastric_stretch_kg = max(0.0, stomach_cap_kg - base_cap_kg)
+    limits = get_consumption_limits(char_state)
+    base_cap_kg = limits["base_cap_kg"]
+    stomach_cap_kg = limits["comfortable_cap_kg"]
+    gastric_stretch_kg = limits["trained_stretch_kg"]
     stretch_ratio = gastric_stretch_kg / max(0.5, base_cap_kg)
     stomach_fill_pct = min(360.0, (stomach_bloat_kg / max(0.5, stomach_cap_kg)) * 100.0)
 
@@ -498,21 +634,26 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
 
     if bloat_waist_cm < 0.45 and total_bloat_kg < 0.20:
         bloat_level = 0
-        bloat_label = "Flat / Settled Stomach"
+        bloat_label = (
+            "Empty Stomach (Still Full from Yesterday's Feast!)" if limits["satiety_hangover"] >= 0.40
+            else "Flat / Settled Stomach"
+        )
     elif bloat_waist_cm < 2.00 and stomach_fill_pct < 98.0:
         bloat_level = 1
         bloat_label = (
-            "Comfortably Full (Stretched Appetite)" if (gastric_stretch_kg >= 0.18 and stomach_fill_pct < 75.0)
+            "Comfortably Full (Trained Appetite)" if (gastric_stretch_kg >= 0.18 and stomach_fill_pct < 75.0)
             else "Warm Post-Pastry Tummy Swell"
         )
     else:
         bloat_level = 2
-        if stomach_fill_pct >= 118.0:
-            bloat_label = f"Way Past Stomach Capacity ({stomach_fill_pct:.0f}% Overstuffed!)"
-        elif stomach_fill_pct >= 98.0:
-            bloat_label = f"At/Over Stomach Capacity ({stomach_fill_pct:.0f}% Stuffed Taut!)"
+        if stomach_fill_pct >= 135.0:
+            bloat_label = f"Pushed Near Physical Limit ({stomach_fill_pct:.0f}% Feast-Stuffed!)"
+        elif stomach_fill_pct >= 104.0:
+            bloat_label = f"Pushed Past Comfortable Limit ({stomach_fill_pct:.0f}% Overstuffed!)"
+        elif stomach_fill_pct >= 96.0:
+            bloat_label = f"At Comfortable Limit ({stomach_fill_pct:.0f}% Full!)"
         elif gastric_stretch_kg >= 0.25 and stomach_fill_pct < 95.0:
-            bloat_label = "Visibly Bloated (Yet Barely Feels Stuffed!)"
+            bloat_label = "Visibly Bloated (Yet Trained Stomach Has Room!)"
         else:
             bloat_label = "Stuffed & Tightly Bloated Tummy"
 
@@ -532,8 +673,7 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         bvg_state = "gain_plus_bloat"
         bvg_badge = "🍑+🎈 Permanent Curves + Active Meal Bloat"
 
-    # Gastric accommodation gently boosts her comfortable portion size (+up to ~18% as stomach stretches!)
-    eff_consumption = spec["consumption_rate"] * (1.0 + stretch_ratio * 0.24)
+    eff_consumption = spec["consumption_rate"] * (1.0 + stretch_ratio * 0.24 + limits["heavy_resistance"] * 0.18) * max(0.25, limits["appetite_mult"])
     if cid == "delphine" and char_state["affection"] > 45:
         eff_consumption += min(0.16, (char_state["affection"] - 45) * 0.003)
 
@@ -564,6 +704,16 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "base_stomach_capacity_kg": round(base_cap_kg, 2),
         "stomach_capacity_kg": round(stomach_cap_kg, 2),
         "gastric_stretch_kg": round(gastric_stretch_kg, 2),
+        "trainable_stretch_cap_kg": limits["trainable_stretch_cap_kg"],
+        "stretch_trained_pct": limits["stretch_trained_pct"],
+        "heavy_cap_bonus_kg": limits["heavy_cap_bonus_kg"],
+        "max_push_capacity_kg": limits["max_push_cap_kg"],
+        "max_push_pct": limits["max_push_pct"],
+        "satiety_hangover": limits["satiety_hangover"],
+        "heavy_resistance_pct": limits["heavy_resistance_pct"],
+        "appetite_readiness_pct": limits["appetite_readiness_pct"],
+        "can_push_past_limit": limits["can_push_past_limit"],
+        "appetite_status_label": limits["appetite_status_label"],
         "stomach_fill_pct": round(stomach_fill_pct, 0),
         "digestion_label": spec.get("digestion_label", "Balanced Digestion"),
         "last_bloat_faded_kg": round(float(char_state.get("last_bloat_faded_kg", 0.0)), 2),
@@ -603,7 +753,6 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
 
 MAX_DAILY_DISPLACED_DINNER_KCAL = 650.0  # Even stuffed past capacity, skipping dinner can only displace ~1 normal meal!
 
-# Profiles for off-menu or generic roleplay treats ("five strawberry tarts", "5 drinks", "a dozen donuts", etc.)
 _GENERIC_TREAT_ARCHETYPES: List[Tuple[List[str], Dict[str, Any]]] = [
     (
         ["pie", "pecan", "pumpkin"],
@@ -703,7 +852,6 @@ def resolve_treat_spec_from_phrase(
     low = phrase.lower().strip()
     menu_by_id = {m["id"]: m for m in CAFE_MENU}
 
-    # 1. Exact canonical Gilded Finch specialty matches
     if any(k in low for k in ["otter", "white mocha"]):
         return dict(menu_by_id["otter_mocha"])
     if any(k in low for k in ["capybara", "mascarpone tart", "salted caramel tart"]):
@@ -719,11 +867,9 @@ def resolve_treat_spec_from_phrase(
     if any(k in low for k in ["chamomile", "lemon balm", "herbal tea"]):
         return dict(menu_by_id["herbal_tea"])
 
-    # 2. Generic or custom-flavored food/drink nouns (e.g., "five strawberry tarts", "5 blank tarts", "4 caramel drinks")
     for keywords, archetype in _GENERIC_TREAT_ARCHETYPES:
         matched_kw = next((kw for kw in keywords if re.search(rf"\b{re.escape(kw)}\b", low)), None)
         if matched_kw:
-            # Check if the player attached a custom flavor adjective right before the noun (e.g., "strawberry tarts")
             m_flav = re.search(rf"\b([a-z][a-z\-]{{2,18}})(?:\s+([a-z][a-z\-]{{2,18}}))?\s+{re.escape(matched_kw)}\b", low)
             flavor_words: List[str] = []
             if m_flav:
@@ -736,7 +882,6 @@ def resolve_treat_spec_from_phrase(
                     ):
                         flavor_words.append(grp)
 
-            # If no custom flavor was named and the counter's selected menu item matches the same category, use it!
             if not flavor_words and fallback_item and fallback_item.get("kcal", 0) > 100:
                 fb_low = fallback_item["name"].lower()
                 if matched_kw.rstrip("s") in fb_low or (
@@ -753,7 +898,6 @@ def resolve_treat_spec_from_phrase(
                 spec["unit_noun"] = f"{pretty_flavor.lower()} {singular_noun}"
             return spec
 
-    # 3. Fallback to selected counter menu item (ensuring a caloric treat if feeding for fullness)
     if fallback_item and fallback_item.get("kcal", 0) > 100:
         return dict(fallback_item)
     return dict(menu_by_id["capybara_tart"])
@@ -776,14 +920,12 @@ def _extract_quantity_from_clause(clause: str, rng: random.Random) -> Tuple[Opti
             return min(36.0, mult * 12.0), True
         return 12.0, True
 
-    # Range like "4 or 5 tarts" or "4-5 drinks" -> organic draw in range!
     m_range = re.search(r"\b(\d{1,2})\s*(?:-|to|or)\s*(\d{1,2})\b", low)
     if m_range:
         lo, hi = float(m_range.group(1)), float(m_range.group(2))
         if 1.0 <= lo <= hi <= 40.0:
             return round(rng.uniform(lo, hi), 1), True
 
-    # Fractional like "two and a half" / "3 and a half"
     m_half = re.search(
         r"\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten)\s+and\s+a\s+half\b",
         low,
@@ -793,7 +935,6 @@ def _extract_quantity_from_clause(clause: str, rng: random.Random) -> Tuple[Opti
         base_n = float(tok) if tok.isdigit() else _WORD_NUMBERS.get(tok, 1.0)
         return base_n + 0.5, True
 
-    # Digit quantity like "5 tarts", "5x drinks", "x5", "5 of blank tarts"
     m_digit = re.search(r"(?:\bx\s*(\d{1,2})\b|\b(\d{1,2})(?:\.\d)?\s*x?\b)", low)
     if m_digit:
         raw_num = m_digit.group(0).lower().replace("x", "").strip()
@@ -804,7 +945,6 @@ def _extract_quantity_from_clause(clause: str, rng: random.Random) -> Tuple[Opti
         except ValueError:
             pass
 
-    # Word quantity like "five of blank tarts", "couple of mochas", "a few scones"
     word_keys = sorted([k for k in _WORD_NUMBERS.keys() if k not in ("a", "an")], key=len, reverse=True)
     word_pat = r"\b(" + "|".join(re.escape(k) for k in word_keys) + r")\b"
     m_word = re.search(word_pat, low)
@@ -829,28 +969,30 @@ def parse_feeding_intent_from_text(
     """
     Parses freeform player roleplay text for:
       - Named quantities (e.g., '5 strawberry tarts', 'five of blank tarts or drinks', '3 tarts and 2 white mochas')
-      - Stomach-capacity & over-capacity feeding ('I feed them till their stomach capacity', 'past capacity', 'and more')
+      - Stomach-capacity & push-past-limit feeding ('I feed them till their stomach capacity', 'push past her limit', 'and more')
       - Specific target girls present in the scene (or all present girls if 'them'/'her'/unspecified).
     """
     local_rng = rng or random.SystemRandom()
     low = text.lower().strip()
 
     over_cap_patterns = [
-        r"past\s+(?:her|their|max|full|stomach\s+)?capacity",
-        r"over\s+(?:her|their|max|full|stomach\s+)?capacity",
-        r"beyond\s+(?:her|their|max|full|stomach\s+)?capacity",
-        r"more\s+than\s+(?:her|their)\s+(?:stomach\s+)?capacity",
+        r"past\s+(?:her|their|max|full|stomach\s+|consumption\s+)?(?:capacity|limit)",
+        r"over\s+(?:her|their|max|full|stomach\s+|consumption\s+)?(?:capacity|limit)",
+        r"beyond\s+(?:her|their|max|full|stomach\s+|consumption\s+)?(?:capacity|limit)",
+        r"push\s+(?:past|beyond|over)\s+(?:her|their|the)?\s*(?:limit|capacity)?",
+        r"more\s+than\s+(?:her|their)\s+(?:stomach\s+)?(?:capacity|limit)",
         r"stomach\s+capacity\s+(?:and|or)\s+more",
         r"capacity\s+and\s+(?:beyond|more|then\s+some)",
         r"\boverstuff(?:ed|ing)?\b",
         r"\bbursting\b",
-        r"past\s+(?:her|their)\s+limit",
+        r"thanksgiving[\-\s]*(?:size|style|level)?\s*(?:meal|feast)",
         r"until\s+(?:she|they)\s+can(?:'t|\s+not)\s+(?:eat|fit|hold|take)\s+(?:another|any\s*more)",
         r"till\s+(?:she|they)\s+can(?:'t|\s+not)\s+(?:eat|fit|hold|take)\s+(?:another|any\s*more)",
     ]
     to_cap_patterns = [
         r"stomach\s+capacit(?:y|ies)",
-        r"(?:till|until|to)\s+(?:her|their|full|max)?\s*capacit(?:y|ies)",
+        r"consumption\s+limits?",
+        r"(?:till|until|to)\s+(?:her|their|full|max)?\s*(?:capacit(?:y|ies)|limits?)",
         r"(?:till|until)\s+(?:she(?:'s|\s+is)|they(?:'re|\s+are))?\s*(?:completely\s+|totally\s+)?(?:full|stuffed)",
         r"fill\s+(?:her|their)\s+stomachs?",
         r"as\s+much\s+as\s+(?:she|they)\s+can\s+(?:eat|hold|fit|stomach)",
@@ -859,7 +1001,7 @@ def parse_feeding_intent_from_text(
 
     is_over_cap = any(re.search(p, low) for p in over_cap_patterns)
     is_to_cap = is_over_cap or any(re.search(p, low) for p in to_cap_patterns)
-    if is_to_cap and any(p in low for p in ["and more", "or more", "and beyond", "even more", "plus one more", "extra"]):
+    if is_to_cap and any(p in low for p in ["and more", "or more", "and beyond", "even more", "plus one more", "extra", "push"]):
         is_over_cap = True
 
     capacity_mode = "over_capacity" if is_over_cap else ("to_capacity" if is_to_cap else "none")
@@ -876,7 +1018,7 @@ def parse_feeding_intent_from_text(
         "chocolate", "pie", "pies", "thanksgiving", "drink", "drinks", "shake", "shakes",
         "milkshake", "milkshakes", "donut", "donuts", "doughnut", "muffin", "muffins",
         "croissant", "croissants", "cupcake", "cupcakes", "dessert", "desserts", "box", "boxes",
-        "platter", "tray", "mug", "mugs", "cup", "cups",
+        "platter", "tray", "mug", "mugs", "cup", "cups", "feast",
     ]
 
     has_food_cue = is_to_cap or any(re.search(rf"\b{re.escape(w)}\b", low) for w in (food_verbs + food_nouns))
@@ -889,7 +1031,6 @@ def parse_feeding_intent_from_text(
             "extra_bonus": False,
         }
 
-    # Detect if specific present girls were named (e.g. "feed Delphine 5 tarts")
     alias_map = {
         "delphine": ["delphine", "della"],
         "nessa": ["nessa", "quillan"],
@@ -910,7 +1051,6 @@ def parse_feeding_intent_from_text(
         w in low for w in ["extra cream", "whipped cream", "heavy cream", "feast", "heaping", "overflowing"]
     )
 
-    # Split multi-item orders ("3 strawberry tarts and 2 white mochas") into clauses
     raw_clauses = re.split(r"\s*(?:,|\band\b|\bplus\b|\bwith\b)\s*", low)
     orders: List[Dict[str, Any]] = []
     for cl in raw_clauses:
@@ -958,22 +1098,34 @@ def apply_cafe_treat(
     rng: Optional[random.Random] = None,
 ) -> Dict[str, Any]:
     """
-    Applies immediate café treat/drink consumption with organic (never 'bang-on') real-world variance:
-      - Supports exact/approximate quantities (e.g. 5 tarts or 5 drinks) AND feeding to/past stomach capacity!
-      - Converts physical servings into realistic immediate stomach mass (kg) + carb-bound water bloat (kg).
-      - Computes net surplus kcal (capping displaced regular dinner at ~650 kcal/day so large multi-item feedings
-        convert all excess calories accurately!) and returns exact Forbes/Hall calorie-to-kilogram tissue conversion.
+    Applies immediate café treat/drink consumption with a trainable comfortable consumption limit,
+    a pushable single-meal ceiling, Thanksgiving-style post-feast satiety hangover, and heavy-weight resistance:
+      1. Comfortable Limit (`comfortable_cap_kg`) trains up to a bounded cap (`trainable_stretch_cap_kg`) with full/pushed meals.
+      2. She CAN push past her comfortable limit for a single big meal up to `max_push_cap_kg` (~148-176%), physically
+         tapping out at that push ceiling (leaving any excess offered items behind!).
+      3. Pushing past her comfortable limit creates a Post-Feast Satiety Hangover (`satiety_hangover`) so in the next slot
+         or next morning she isn't hungry (barely nibbles or eats significantly less)—UNLESS she is at a fairly heavy
+         permanent weight (`heavy_resistance` up to 94%), which almost completely gets rid of the hangover!
     """
     _upgrade_legacy_char_state(char_state)
     local_rng = rng or random.SystemRandom()
     cid = char_state["id"]
     spec = CHARACTERS[cid]
 
-    base_cap = float(spec.get("base_stomach_capacity_kg", 0.82))
-    stomach_cap_before = get_gastric_capacity_kg(char_state)
+    limits = get_consumption_limits(char_state)
+    base_cap = limits["base_cap_kg"]
+    trainable_cap = limits["trainable_stretch_cap_kg"]
+    stomach_cap_before = limits["comfortable_cap_kg"]
+    max_push_base = limits["max_push_cap_kg"]
     cur_stretch = float(char_state.get("gastric_stretch_kg", 0.0))
     stomach_before_kg = float(char_state.get("stomach_food_kg", 0.0))
-    stretch_mult = 1.0 + (cur_stretch / max(0.5, base_cap)) * 0.24
+    hangover_before = limits["satiety_hangover"]
+    heavy_res = limits["heavy_resistance"]
+    raw_last_feast = float(char_state.get("last_feast_raw_hangover", 0.0))
+    stretch_mult = 1.0 + (cur_stretch / max(0.5, base_cap)) * 0.24 + (heavy_res * 0.16)
+
+    if capacity_mode in ("to_capacity", "over_capacity") and float(menu_item["kcal"]) <= 100:
+        menu_item = next((m for m in CAFE_MENU if m["id"] == "capybara_tart"), CAFE_MENU[0])
 
     unit_kcal = float(menu_item["kcal"])
     unit_carbs = float(menu_item.get("carbs_g", 0.0))
@@ -983,81 +1135,166 @@ def apply_cafe_treat(
         or (0.33 if unit_kcal <= 100 else (0.44 if menu_item.get("is_drink") else 0.24))
     )
 
-    # Organic handmade bakery/barista & plate-scraping variance so numbers are NEVER robotically bang-on!
     pour_mass_jitter = max(0.89, min(1.14, local_rng.gauss(1.0, 0.055)))
     glaze_kcal_jitter = max(0.93, min(1.10, local_rng.gauss(1.01, 0.042)))
     leo_kcal_mult = local_rng.uniform(1.34, 1.48) if extra_airheaded_portion else 1.0
     leo_mass_mult = local_rng.uniform(1.20, 1.32) if extra_airheaded_portion else 1.0
 
-    if capacity_mode in ("to_capacity", "over_capacity"):
-        # Ensure we use a rich caloric item if herbal tea was accidentally highlighted during capacity feeding
-        if unit_kcal <= 100:
-            fallback_tart = next((m for m in CAFE_MENU if m["id"] == "capybara_tart"), CAFE_MENU[0])
-            menu_item = fallback_tart
-            unit_kcal = float(menu_item["kcal"])
-            unit_carbs = float(menu_item["carbs_g"])
-            unit_fat = float(menu_item.get("fat_g", 0.0))
-            unit_mass_kg = float(menu_item.get("serving_mass_kg", 0.24))
+    eff_single_mass = max(0.10, unit_mass_kg * leo_mass_mult * pour_mass_jitter)
+    eff_single_kcal = unit_kcal * leo_kcal_mult * pour_mass_jitter * glaze_kcal_jitter
+    eff_single_carbs = unit_carbs * leo_kcal_mult * pour_mass_jitter
+    eff_single_fat = unit_fat * leo_kcal_mult * pour_mass_jitter
 
-        sweet_push = max(0.0, (float(spec["sweet_tooth"]) - 0.76) * 0.24)
-        if capacity_mode == "over_capacity":
-            # Explicitly past capacity / overstuffed: ~119% to 146% of her live stomach capacity
-            target_fill_ratio = local_rng.uniform(1.19, 1.42) + sweet_push
+    # Organic per-meal jitter on her physical push ceiling so she never taps out at a robotic decimal
+    live_max_push_kg = round(max_push_base * local_rng.uniform(0.96, 1.04), 2)
+    remaining_push_room_kg = max(0.0, live_max_push_kg - stomach_before_kg)
+
+    limit_outcome = "normal"
+    servings_offered = max(1.0, float(quantity))
+    servings_left_behind = 0.0
+    heavy_shrugged_off = bool(heavy_res >= 0.65 and raw_last_feast >= 0.45 and hangover_before < 0.20)
+
+    # Zero-surplus herbal tea can gently soothe a full tummy unless literally at 100% push ceiling
+    if unit_kcal <= 100:
+        bolus_kg = round(min(max(0.08, remaining_push_room_kg), unit_mass_kg * pour_mass_jitter), 2)
+        servings_eaten = round(bolus_kg / max(0.10, unit_mass_kg), 2)
+        kcal = round(unit_kcal * servings_eaten)
+        carbs = unit_carbs * servings_eaten
+        fat_g = 0.0
+        if hangover_before > 0.0:
+            char_state["satiety_hangover"] = round(max(0.0, hangover_before - 0.06), 3)
+
+    elif remaining_push_room_kg <= 0.12 or stomach_before_kg >= (stomach_cap_before * 1.32):
+        # Case 1: Already physically stuffed right up to her pushable meal ceiling!
+        limit_outcome = "at_physical_limit"
+        servings_eaten = 0.0
+        bolus_kg = 0.0
+        kcal = 0
+        carbs = 0.0
+        fat_g = 0.0
+        servings_left_behind = round(servings_offered, 1)
+
+    elif hangover_before >= 0.52:
+        # Case 2: Strong Post-Feast Satiety Hangover (like waking up the morning after Thanksgiving dinner!)
+        # Not hungry at all — cannot push past capacity; takes only a tiny polite taste/nibble and waves the rest off.
+        limit_outcome = "post_feast_unhungry"
+        nibble_servings = round(local_rng.uniform(0.10, 0.24), 2)
+        max_nibble_bolus = min(remaining_push_room_kg, round(stomach_cap_before * 0.18, 2))
+        bolus_kg = round(min(max_nibble_bolus, nibble_servings * eff_single_mass), 2)
+        servings_eaten = round(bolus_kg / eff_single_mass, 2) if bolus_kg > 0.01 else 0.0
+        kcal = round(servings_eaten * eff_single_kcal)
+        carbs = servings_eaten * eff_single_carbs
+        fat_g = servings_eaten * eff_single_fat
+        servings_left_behind = round(max(0.0, servings_offered - servings_eaten), 1)
+
+    elif hangover_before >= 0.14:
+        # Case 3: Lingering Post-Feast Fullness — eats SIGNIFICANTLY LESS and refuses to push past comfortable limit!
+        limit_outcome = "post_feast_reduced"
+        app_mult = limits["appetite_mult"]  # ~0.30 to 0.82
+        hangover_ceiling_kg = max(stomach_before_kg + 0.12, stomach_cap_before * (1.0 - 0.28 * hangover_before))
+        avail_hang_room = min(remaining_push_room_kg, max(0.08, hangover_ceiling_kg - stomach_before_kg))
+
+        if capacity_mode in ("to_capacity", "over_capacity"):
+            desired_bolus = avail_hang_room * local_rng.uniform(0.88, 1.0)
+            servings_offered = round(max(2.0, (stomach_cap_before * 1.25) / eff_single_mass), 1)
+        elif explicit_quantity or quantity > 1.05:
+            req_qty = max(0.5, float(quantity))
+            servings_offered = req_qty
+            desired_bolus = min(avail_hang_room, req_qty * app_mult * eff_single_mass)
         else:
-            # "Till stomach capacity": reaches her stomach capacity and/or spills past it (~103% to 121%), never bang-on 100%!
-            target_fill_ratio = local_rng.uniform(1.03, 1.18) + (sweet_push * 0.75)
+            girl_rate = spec["consumption_rate"] * stretch_mult * app_mult
+            servings_offered = round(spec["consumption_rate"] * stretch_mult, 1)
+            desired_bolus = min(avail_hang_room, girl_rate * eff_single_mass)
 
-        desired_stomach_kg = stomach_cap_before * target_fill_ratio
-        eff_single_mass = unit_mass_kg * leo_mass_mult * pour_mass_jitter
-        min_extra_kg = max(eff_single_mass * local_rng.uniform(1.05, 1.55), stomach_cap_before * local_rng.uniform(0.18, 0.30))
-        needed_bolus_kg = max(min_extra_kg, desired_stomach_kg - stomach_before_kg)
-
-        # Discrete pastry/mug lumpiness ("finished 3 whole tarts and most of a 4th!") so final kg is organic
-        raw_servings = needed_bolus_kg / max(0.10, eff_single_mass)
-        servings_eaten = max(1.0, round(raw_servings + local_rng.uniform(-0.12, 0.32), 2))
-        bolus_kg = round(servings_eaten * eff_single_mass, 2)
-        # Safety guarantee: always reaches >= her stomach_cap_before (with organic non-exact margin!)
-        if (stomach_before_kg + bolus_kg) < (stomach_cap_before * 1.02):
-            bump = round((stomach_cap_before * local_rng.uniform(1.03, 1.11)) - (stomach_before_kg + bolus_kg), 2)
-            bolus_kg = round(bolus_kg + max(0.04, bump), 2)
-            servings_eaten = round(bolus_kg / max(0.10, eff_single_mass), 2)
-
-        kcal = round(servings_eaten * unit_kcal * leo_kcal_mult * pour_mass_jitter * glaze_kcal_jitter)
-        carbs = servings_eaten * unit_carbs * leo_kcal_mult * pour_mass_jitter
-        fat_g = servings_eaten * unit_fat * leo_kcal_mult * pour_mass_jitter
-
-    elif explicit_quantity or quantity > 1.05:
-        # Player specified an explicit count (e.g., "5 tarts" or "5 drinks"):
-        # Keep the count anchored to ~N items while baking/pouring & crumb-scraping add realistic organic variance!
-        req_qty = max(0.5, float(quantity))
-        nibble_bias = 0.96 + min(0.09, max(-0.03, (spec["consumption_rate"] - 1.0) * 0.16))
-        servings_eaten = round(req_qty * local_rng.uniform(0.96, 1.05), 2)
-        bolus_kg = round(max(0.08, req_qty * unit_mass_kg * leo_mass_mult * pour_mass_jitter * nibble_bias), 2)
-        kcal = round(req_qty * unit_kcal * leo_kcal_mult * pour_mass_jitter * glaze_kcal_jitter * nibble_bias)
-        carbs = req_qty * unit_carbs * leo_kcal_mult * pour_mass_jitter * nibble_bias
-        fat_g = req_qty * unit_fat * leo_kcal_mult * pour_mass_jitter * nibble_bias
+        bolus_kg = round(max(0.06, min(avail_hang_room, desired_bolus)), 2)
+        servings_eaten = round(bolus_kg / eff_single_mass, 2)
+        kcal = round(servings_eaten * eff_single_kcal)
+        carbs = servings_eaten * eff_single_carbs
+        fat_g = servings_eaten * eff_single_fat
+        servings_left_behind = round(max(0.0, servings_offered - servings_eaten), 1)
 
     else:
-        # Standard casual 1-click counter order (scaled by her personal appetite & organic barista variance)
-        girl_rate = (spec["consumption_rate"] * stretch_mult) if unit_kcal > 100 else 1.0
-        servings_eaten = round(girl_rate * pour_mass_jitter, 2)
-        total_kcal_mult = leo_kcal_mult * girl_rate * pour_mass_jitter * glaze_kcal_jitter
-        kcal = round(unit_kcal * total_kcal_mult)
-        carbs = unit_carbs * total_kcal_mult
-        fat_g = unit_fat * total_kcal_mult
-        base_bolus = unit_mass_kg if unit_kcal <= 100 else max(unit_mass_kg, 0.28 + unit_kcal / 3400.0)
-        bolus_kg = round(base_bolus * leo_mass_mult * min(1.38, girl_rate) * pour_mass_jitter, 2)
+        # Case 4: Hungry & ready (or Heavy-Weight Appetite shrugged off yesterday's feast hangover!)
+        if capacity_mode in ("to_capacity", "over_capacity"):
+            sweet_push = max(0.0, (float(spec["sweet_tooth"]) - 0.76) * 0.22)
+            if capacity_mode == "over_capacity":
+                # Pushes all the way into her single-meal push ceiling (~138% to live_max_push_kg!)
+                desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.38, 1.66) + sweet_push))
+            else:
+                # Fills to comfortable capacity and nudges slightly past (~104% to 122%), bounded by push ceiling
+                desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.04, 1.22) + sweet_push * 0.7))
 
-    new_stomach_kg = round(min(5.60, stomach_before_kg + bolus_kg), 3)
+            needed_bolus_kg = max(min(remaining_push_room_kg, eff_single_mass * 0.85), desired_stomach_kg - stomach_before_kg)
+            bolus_kg = round(min(remaining_push_room_kg, max(0.08, needed_bolus_kg)), 2)
+            servings_eaten = round(bolus_kg / eff_single_mass, 2)
+            servings_offered = servings_eaten
+            kcal = round(servings_eaten * eff_single_kcal)
+            carbs = servings_eaten * eff_single_carbs
+            fat_g = servings_eaten * eff_single_fat
+            if (stomach_before_kg + bolus_kg) >= (live_max_push_kg - 0.06):
+                limit_outcome = "hit_push_ceiling"
+            elif (stomach_before_kg + bolus_kg) > (stomach_cap_before * 1.03):
+                limit_outcome = "pushed_past_limit"
+
+        elif explicit_quantity or quantity > 1.05:
+            req_qty = max(0.5, float(quantity))
+            servings_offered = req_qty
+            nibble_bias = 0.96 + min(0.09, max(-0.03, (spec["consumption_rate"] - 1.0) * 0.16))
+            desired_servings = req_qty * local_rng.uniform(0.96, 1.05) * nibble_bias
+            desired_bolus = desired_servings * eff_single_mass
+
+            if desired_bolus > remaining_push_room_kg:
+                # Hits her physical push ceiling — eats right up to her max push limit and leaves the rest!
+                bolus_kg = round(remaining_push_room_kg, 2)
+                servings_eaten = round(bolus_kg / eff_single_mass, 2)
+                servings_left_behind = round(max(0.0, req_qty - servings_eaten), 1)
+                limit_outcome = "hit_push_ceiling"
+            else:
+                bolus_kg = round(max(0.08, desired_bolus), 2)
+                servings_eaten = round(bolus_kg / eff_single_mass, 2)
+                if (stomach_before_kg + bolus_kg) > (stomach_cap_before * 1.03):
+                    limit_outcome = "pushed_past_limit"
+
+            kcal = round(servings_eaten * eff_single_kcal)
+            carbs = servings_eaten * eff_single_carbs
+            fat_g = servings_eaten * eff_single_fat
+
+        else:
+            girl_rate = spec["consumption_rate"] * stretch_mult
+            desired_servings = girl_rate * pour_mass_jitter
+            base_bolus = max(unit_mass_kg, 0.28 + unit_kcal / 3400.0)
+            desired_bolus = base_bolus * leo_mass_mult * min(1.42, girl_rate) * pour_mass_jitter
+
+            if desired_bolus > remaining_push_room_kg:
+                bolus_kg = round(remaining_push_room_kg, 2)
+                scale_frac = bolus_kg / max(0.08, desired_bolus)
+                servings_eaten = round(desired_servings * scale_frac, 2)
+                servings_left_behind = round(max(0.0, desired_servings - servings_eaten), 1)
+                limit_outcome = "hit_push_ceiling"
+            else:
+                bolus_kg = round(desired_bolus, 2)
+                servings_eaten = round(desired_servings, 2)
+                if (stomach_before_kg + bolus_kg) > (stomach_cap_before * 1.03):
+                    limit_outcome = "pushed_past_limit"
+
+            kcal = round(servings_eaten * unit_kcal * leo_kcal_mult * glaze_kcal_jitter)
+            carbs = servings_eaten * unit_carbs * leo_kcal_mult
+            fat_g = servings_eaten * unit_fat * leo_kcal_mult
+
+        if heavy_shrugged_off and limit_outcome == "normal":
+            limit_outcome = "heavy_shrugged_off"
+
+    new_stomach_kg = round(min(live_max_push_kg, stomach_before_kg + bolus_kg), 3)
     actual_bolus_added = round(max(0.0, new_stomach_kg - stomach_before_kg), 2)
     char_state["stomach_food_kg"] = new_stomach_kg
     char_state["stomach_fat_g"] = round(min(480.0, float(char_state.get("stomach_fat_g", 0.0)) + fat_g), 1)
     char_state["current_meal_kcal"] = round(float(char_state.get("current_meal_kcal", 0.0)) + kcal, 1)
     char_state["last_cafe_kcal"] = round(float(char_state.get("last_cafe_kcal", 0.0)) + kcal)
-    char_state["cafe_visits"] += 1
+    if actual_bolus_added >= 0.05 or unit_kcal <= 100:
+        char_state["cafe_visits"] += 1
 
     water_added_kg = 0.0
-    if kcal > 100:
+    if kcal > 60:
         raw_water = (carbs / 345.0) * local_rng.uniform(0.92, 1.09)
         prev_water = float(char_state.get("glycogen_water_kg", 0.0))
         new_water = round(min(1.85, prev_water + min(0.95, raw_water)), 3)
@@ -1067,27 +1304,40 @@ def apply_cafe_treat(
     queued_surplus = 0.0
     est_tissue_converted_kg = 0.0
     stretch_added_kg = 0.0
+    hangover_added = 0.0
     fill_pct_after = round((new_stomach_kg / max(0.5, stomach_cap_before)) * 100.0, 0)
 
-    if kcal > 100:
-        pastry_units = max(1, int(round(servings_eaten)))
+    if kcal > 60:
+        pastry_units = max(1, int(round(servings_eaten))) if servings_eaten >= 0.45 else 0
         char_state["pastries_eaten"] += pastry_units
-        craving_bump = float(menu_item.get("craving_boost", 0.04)) * min(2.4, 0.75 + 0.25 * pastry_units)
-        char_state["cafe_habit"] = min(0.97, char_state["cafe_habit"] + craving_bump)
+        if pastry_units >= 1:
+            craving_bump = float(menu_item.get("craving_boost", 0.04)) * min(2.2, 0.75 + 0.22 * pastry_units)
+            char_state["cafe_habit"] = min(0.97, char_state["cafe_habit"] + craving_bump)
 
-        # Stomach-wall stretching scales with volume AND accelerates when stuffed to/past stomach capacity!
+        # 1. Bounded Capacity Training: eating full meals (>=78% cap) or pushing past 100% trains stretch up to trainable_cap!
         s_rate = float(spec.get("gastric_stretch_rate", 0.016))
-        max_s = float(spec.get("max_gastric_stretch_kg", 0.55))
-        # Repeated over-capacity stuffings can gradually push her upper stretch ceiling slightly higher
-        eff_max_s = max_s * (1.35 if fill_pct_after >= 105.0 else 1.0)
-        vol_ratio = actual_bolus_added / max(0.5, base_cap)
-        overfill_bonus = s_rate * min(1.8, max(0.0, (fill_pct_after - 95.0) / 32.0)) if fill_pct_after >= 98.0 else 0.0
-        stretch_gain = (s_rate * max(0.35, vol_ratio * 0.85)) + overfill_bonus
-        new_stretch = round(min(eff_max_s, cur_stretch + stretch_gain), 3)
-        stretch_added_kg = round(max(0.0, new_stretch - cur_stretch), 3)
-        char_state["gastric_stretch_kg"] = new_stretch
+        headroom_frac = max(0.0, 1.0 - (cur_stretch / max(0.1, trainable_cap)))
+        if fill_pct_after >= 78.0 and headroom_frac > 0.0:
+            vol_ratio = actual_bolus_added / max(0.5, base_cap)
+            push_train_mult = 1.0 + min(1.45, max(0.0, (fill_pct_after - 95.0) / 36.0))
+            stretch_gain = s_rate * max(0.28, vol_ratio * 0.80) * push_train_mult * headroom_frac
+            new_stretch = round(min(trainable_cap, cur_stretch + stretch_gain), 3)
+            stretch_added_kg = round(max(0.0, new_stretch - cur_stretch), 3)
+            char_state["gastric_stretch_kg"] = new_stretch
 
-        # Capped dinner displacement: eating 4,000 kcal can't displace more than ~650 kcal of regular dinner!
+        # 2. Post-Feast Satiety Hangover: pushing past her comfortable limit (>102%) triggers next-slot/morning appetite drop
+        #    (almost completely blunted at a fairly heavy permanent weight!)
+        if new_stomach_kg > (stomach_cap_before * 1.02):
+            overpush_frac = (new_stomach_kg - stomach_cap_before) / max(0.4, stomach_cap_before)
+            raw_hang = min(0.95, 0.36 + (overpush_frac * 1.08))
+            char_state["last_feast_raw_hangover"] = round(max(raw_last_feast, raw_hang), 3)
+            damped_hang = round(raw_hang * (1.0 - heavy_res), 3)
+            if damped_hang >= 0.08 and damped_hang > float(char_state.get("satiety_hangover", 0.0)):
+                hangover_added = round(damped_hang - float(char_state.get("satiety_hangover", 0.0)), 3)
+                char_state["satiety_hangover"] = damped_hang
+                char_state["hangover_is_post_sleep"] = False
+
+        # 3. Capped dinner displacement & Forbes/Hall surplus conversion
         eff_disp = max(0.08, spec["satiety_displacement"] * (1.0 - (cur_stretch / max(0.5, base_cap)) * 0.25))
         already_disp = float(char_state.get("daily_displaced_kcal", 0.0))
         rem_disp_room = max(0.0, MAX_DAILY_DISPLACED_DINNER_KCAL - already_disp)
@@ -1095,7 +1345,6 @@ def apply_cafe_treat(
         char_state["daily_displaced_kcal"] = round(already_disp + displaced_now, 1)
 
         non_displaced_kcal = max(0.0, kcal - displaced_now)
-        # Being stuffed to/past capacity induces cozy food-coma stillness (slightly less NEAT fidgeting!)
         lethargy_offset = 0.035 if fill_pct_after >= 100.0 else 0.0
         burn_frac = max(0.08, (0.10 + spec["neat_adaptation_rate"]) - lethargy_offset)
         net_factor = min(0.90, max(0.72, (1.0 - burn_frac) * local_rng.uniform(0.97, 1.03)))
@@ -1113,22 +1362,32 @@ def apply_cafe_treat(
         )
         est_tissue_converted_kg = round(max(0.0, df + dl), 3)
 
-    # Build natural roleplay order label reflecting quantity / capacity
-    if capacity_mode in ("to_capacity", "over_capacity"):
+    if limit_outcome == "at_physical_limit":
+        label = f"Refused {menu_item['name']} [already stuffed at {live_max_push_kg:.2f} kg push limit!]"
+    elif limit_outcome == "post_feast_unhungry":
+        label = f"Tiny polite nibble (~{servings_eaten:.2f}×) of {menu_item['name']} [post-feast hangover — not hungry!]"
+    elif limit_outcome == "post_feast_reduced":
+        label = f"~{servings_eaten:.1f}× {menu_item['name']} [ate much less — lingering post-feast fullness]"
+    elif limit_outcome == "hit_push_ceiling":
+        left_note = f", left ~{servings_left_behind:.1f}× behind" if servings_left_behind >= 0.4 else ""
+        label = f"~{servings_eaten:.1f}× {menu_item['name']} [pushed to {int(fill_pct_after)}% max meal limit{left_note}!]"
+    elif capacity_mode in ("to_capacity", "over_capacity") or limit_outcome == "pushed_past_limit":
         qty_prefix = f"~{servings_eaten:.1f}× "
-        cap_tag = " [stuffed past stomach capacity]" if fill_pct_after >= 112.0 else " [to stomach capacity]"
+        cap_tag = " [pushed past comfortable limit!]" if fill_pct_after >= 104.0 else " [to comfortable limit]"
+        bonus_tag = " (+ Leo's Extra Cream)" if extra_airheaded_portion else ""
+        label = f"{qty_prefix}{menu_item['name']}{bonus_tag}{cap_tag}"
     elif explicit_quantity or quantity > 1.05:
-        disp_q = f"{int(round(quantity))}" if abs(quantity - round(quantity)) < 0.12 else f"~{quantity:.1f}"
-        qty_prefix = f"{disp_q}× "
-        cap_tag = ""
+        disp_q = f"{int(round(servings_eaten))}" if abs(servings_eaten - round(servings_eaten)) < 0.14 else f"~{servings_eaten:.1f}"
+        bonus_tag = " (+ Leo's Extra Cream)" if extra_airheaded_portion else ""
+        label = f"{disp_q}× {menu_item['name']}{bonus_tag}"
     else:
-        qty_prefix = ""
-        cap_tag = ""
+        bonus_tag = " (+ Leo's Extra Cream)" if extra_airheaded_portion else ""
+        label = f"{menu_item['name']}{bonus_tag}"
 
-    bonus_tag = " (+ Leo's Extra Cream)" if extra_airheaded_portion else ""
-    label = f"{qty_prefix}{menu_item['name']}{bonus_tag}{cap_tag}"
-    char_state["last_order_names"].append(label)
+    if actual_bolus_added >= 0.03:
+        char_state["last_order_names"].append(label)
 
+    after_limits = get_consumption_limits(char_state)
     gross_kcal_kg_equiv = round(kcal / 7700.0, 3)
 
     return {
@@ -1140,13 +1399,23 @@ def apply_cafe_treat(
         "gross_kcal_kg_equiv": gross_kcal_kg_equiv,
         "est_tissue_kg_converted": est_tissue_converted_kg,
         "servings_eaten": servings_eaten,
+        "servings_offered": round(servings_offered, 2),
+        "servings_left_behind": servings_left_behind,
         "requested_quantity": quantity,
         "capacity_mode": capacity_mode,
+        "limit_outcome": limit_outcome,
+        "heavy_shrugged_off": heavy_shrugged_off,
         "stomach_before_kg": round(stomach_before_kg, 2),
         "stomach_after_kg": round(new_stomach_kg, 2),
         "stomach_capacity_kg": round(stomach_cap_before, 2),
+        "max_push_capacity_kg": round(live_max_push_kg, 2),
         "stomach_fill_pct": int(fill_pct_after),
         "gastric_stretch_added_kg": stretch_added_kg,
+        "stretch_trained_pct": after_limits["stretch_trained_pct"],
+        "satiety_hangover_before": round(hangover_before, 2),
+        "satiety_hangover_after": after_limits["satiety_hangover"],
+        "satiety_hangover_added": hangover_added,
+        "heavy_resistance_pct": after_limits["heavy_resistance_pct"],
         "item_label": label,
         "unit_noun": menu_item.get("unit_noun", menu_item["name"]),
         "consumption_mult": round(servings_eaten, 2),
@@ -1162,11 +1431,13 @@ def apply_feeding_plan(
 ) -> Dict[str, Any]:
     """
     Executes one or multiple item orders (e.g. '3 strawberry tarts and 2 white mochas' or 'till stomach capacity')
-    on a character and aggregates total servings, calories, immediate stomach/water kg, and tissue kg conversion.
+    on a character while enforcing her live pushable meal ceiling and post-feast satiety hangover.
     """
     local_rng = rng or random.SystemRandom()
+    before_limits = get_consumption_limits(char_state)
     stomach_start = round(float(char_state.get("stomach_food_kg", 0.0)), 2)
-    cap_before = get_gastric_capacity_kg(char_state)
+    cap_before = before_limits["comfortable_cap_kg"]
+    hang_before = before_limits["satiety_hangover"]
 
     total_kcal = 0
     total_bolus_kg = 0.0
@@ -1174,53 +1445,62 @@ def apply_feeding_plan(
     total_surplus_kcal = 0
     total_est_tissue_kg = 0.0
     total_servings = 0.0
+    total_offered = 0.0
+    total_left_behind = 0.0
     total_stretch_added = 0.0
     labels: List[str] = []
+    outcomes: List[str] = []
+    max_push_seen = before_limits["max_push_cap_kg"]
+    any_heavy_shrug = False
 
-    if capacity_mode in ("to_capacity", "over_capacity") and len(orders) > 1:
-        # Multi-item capacity stuffing (e.g. "feed her tarts and white mochas till her stomach capacity"):
-        # apply earlier items at their named counts (or 1-2 each), then finish filling to/past capacity with the last item!
-        for idx, ord_entry in enumerate(orders):
-            is_last = idx == (len(orders) - 1)
-            res = apply_cafe_treat(
-                char_state=char_state,
-                menu_item=ord_entry["item"],
-                extra_airheaded_portion=extra_airheaded_portion,
-                quantity=ord_entry.get("quantity", 1.0),
-                capacity_mode=capacity_mode if is_last else "none",
-                explicit_quantity=bool(ord_entry.get("explicit_quantity", True)),
-                rng=local_rng,
-            )
-            total_kcal += res["kcal_added"]
-            total_bolus_kg += res["bolus_kg_added"]
-            total_water_kg += res["water_kg_added"]
-            total_surplus_kcal += res["queued_surplus_kcal"]
-            total_est_tissue_kg += res["est_tissue_kg_converted"]
-            total_servings += res["servings_eaten"]
-            total_stretch_added += res["gastric_stretch_added_kg"]
-            labels.append(res["item_label"])
-    else:
-        for ord_entry in orders:
-            res = apply_cafe_treat(
-                char_state=char_state,
-                menu_item=ord_entry["item"],
-                extra_airheaded_portion=extra_airheaded_portion,
-                quantity=ord_entry.get("quantity", 1.0),
-                capacity_mode=capacity_mode,
-                explicit_quantity=bool(ord_entry.get("explicit_quantity", False)),
-                rng=local_rng,
-            )
-            total_kcal += res["kcal_added"]
-            total_bolus_kg += res["bolus_kg_added"]
-            total_water_kg += res["water_kg_added"]
-            total_surplus_kcal += res["queued_surplus_kcal"]
-            total_est_tissue_kg += res["est_tissue_kg_converted"]
-            total_servings += res["servings_eaten"]
-            total_stretch_added += res["gastric_stretch_added_kg"]
-            labels.append(res["item_label"])
+    for idx, ord_entry in enumerate(orders):
+        is_last = idx == (len(orders) - 1)
+        step_cap_mode = (capacity_mode if (len(orders) == 1 or is_last) else "none")
+        res = apply_cafe_treat(
+            char_state=char_state,
+            menu_item=ord_entry["item"],
+            extra_airheaded_portion=extra_airheaded_portion,
+            quantity=ord_entry.get("quantity", 1.0),
+            capacity_mode=step_cap_mode,
+            explicit_quantity=bool(ord_entry.get("explicit_quantity", len(orders) > 1)),
+            rng=local_rng,
+        )
+        total_kcal += res["kcal_added"]
+        total_bolus_kg += res["bolus_kg_added"]
+        total_water_kg += res["water_kg_added"]
+        total_surplus_kcal += res["queued_surplus_kcal"]
+        total_est_tissue_kg += res["est_tissue_kg_converted"]
+        total_servings += res["servings_eaten"]
+        total_offered += res["servings_offered"]
+        total_left_behind += res["servings_left_behind"]
+        total_stretch_added += res["gastric_stretch_added_kg"]
+        max_push_seen = max(max_push_seen, res["max_push_capacity_kg"])
+        any_heavy_shrug = any_heavy_shrug or res["heavy_shrugged_off"]
+        labels.append(res["item_label"])
+        outcomes.append(res["limit_outcome"])
+        if res["limit_outcome"] in ("at_physical_limit", "hit_push_ceiling", "post_feast_unhungry"):
+            for skipped in orders[idx + 1 :]:
+                rem_q = float(skipped.get("quantity", 1.0))
+                total_offered += rem_q
+                total_left_behind += rem_q
+            break
 
     stomach_end = round(float(char_state.get("stomach_food_kg", 0.0)), 2)
     fill_pct_end = int(round((stomach_end / max(0.5, cap_before)) * 100.0))
+    after_limits = get_consumption_limits(char_state)
+
+    priority = [
+        "post_feast_unhungry",
+        "at_physical_limit",
+        "hit_push_ceiling",
+        "post_feast_reduced",
+        "pushed_past_limit",
+        "heavy_shrugged_off",
+        "normal",
+    ]
+    primary_outcome = next((p for p in priority if p in outcomes), "normal")
+    if total_bolus_kg > 0.08 and primary_outcome == "at_physical_limit":
+        primary_outcome = "hit_push_ceiling"
 
     return {
         "kcal_added": total_kcal,
@@ -1231,12 +1511,21 @@ def apply_feeding_plan(
         "gross_kcal_kg_equiv": round(total_kcal / 7700.0, 3),
         "est_tissue_kg_converted": round(total_est_tissue_kg, 3),
         "servings_eaten": round(total_servings, 2),
+        "servings_offered": round(total_offered, 2),
+        "servings_left_behind": round(total_left_behind, 1),
         "capacity_mode": capacity_mode,
+        "limit_outcome": primary_outcome,
+        "heavy_shrugged_off": any_heavy_shrug,
         "stomach_before_kg": stomach_start,
         "stomach_after_kg": stomach_end,
         "stomach_capacity_kg": round(cap_before, 2),
+        "max_push_capacity_kg": round(max_push_seen, 2),
         "stomach_fill_pct": fill_pct_end,
         "gastric_stretch_added_kg": round(total_stretch_added, 3),
+        "stretch_trained_pct": after_limits["stretch_trained_pct"],
+        "satiety_hangover_before": round(hang_before, 2),
+        "satiety_hangover_after": after_limits["satiety_hangover"],
+        "heavy_resistance_pct": after_limits["heavy_resistance_pct"],
         "item_label": " + ".join(labels),
     }
 
@@ -1259,9 +1548,10 @@ def simulate_end_of_day_metabolism(
 ) -> List[str]:
     """
     Overnight physiological transition:
-    1. Empties 100% of remaining stomach_food_kg and drains overnight glycogen_water_kg so normal mornings wake up UNBLOATED (0.00 kg bloat).
-    2. Converts full-day net caloric surplus (minus any intraday surplus already converted during daytime slot advances!)
-       into permanent fat_gain_kg & lean_gain_kg (or burns tissue if in a daily deficit).
+      1. Empties 100% of remaining stomach_food_kg and drains overnight glycogen_water_kg so normal mornings wake up UNBLOATED (0.00 kg bloat).
+      2. Converts full-day net caloric surplus into permanent fat_gain_kg & lean_gain_kg.
+      3. Carries Post-Feast Satiety Hangover into the next morning after pushed-past-limit meals or Thanksgiving feasts
+         (making trim/mid-weight heroines unhungry the next morning, while heavy-weight resistance almost eliminates it!).
     """
     daily_notes: List[str] = []
     rich_items = [m for m in CAFE_MENU if m["kcal"] > 400]
@@ -1297,40 +1587,48 @@ def simulate_end_of_day_metabolism(
         visited_cafe_today = cid in interacted_today_at_cafe
         cafe_kcal_today = cstate["last_cafe_kcal"]
 
-        base_cap = float(spec.get("base_stomach_capacity_kg", 0.82))
+        limits = get_consumption_limits(cstate)
+        base_cap = limits["base_cap_kg"]
+        trainable_cap = limits["trainable_stretch_cap_kg"]
         cur_stretch = float(cstate.get("gastric_stretch_kg", 0.0))
-        stretch_mult = 1.0 + (cur_stretch / max(0.5, base_cap)) * 0.24
+        heavy_res = limits["heavy_resistance"]
+        morning_hangover = float(cstate.get("satiety_hangover", 0.0))
+        day_appetite_mult = max(0.32, 1.0 - morning_hangover * 0.72)
+        stretch_mult = 1.0 + (cur_stretch / max(0.5, base_cap)) * 0.24 + (heavy_res * 0.16)
         s_rate = float(spec.get("gastric_stretch_rate", 0.016))
-        max_s = float(spec.get("max_gastric_stretch_kg", 0.55))
 
         if not visited_cafe_today:
             focus_boost = 0.28 if cid in focus_set else 0.0
-            visit_prob = min(0.96, (cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost)
+            hang_visit_factor = max(0.28, 1.0 - morning_hangover * 0.75)
+            visit_prob = min(0.96, ((cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost) * hang_visit_factor)
             if rng.random() < visit_prob:
                 visited_cafe_today = True
                 chosen = [rng.choice(rich_items)]
-                second_item_prob = spec["sweet_tooth"] * 0.48 * spec["consumption_rate"] * stretch_mult * regime["portion_mult"]
-                if rng.random() < min(0.90, second_item_prob):
+                second_item_prob = (
+                    spec["sweet_tooth"] * 0.48 * spec["consumption_rate"] * stretch_mult * regime["portion_mult"] * day_appetite_mult
+                )
+                if morning_hangover < 0.35 and rng.random() < min(0.90, second_item_prob):
                     chosen.append(rng.choice(rich_items))
 
-                girl_rate = spec["consumption_rate"] * stretch_mult * regime["portion_mult"]
+                max_day_cafe_kcal = round(limits["max_push_cap_kg"] * 3300.0)
+                girl_rate = spec["consumption_rate"] * stretch_mult * regime["portion_mult"] * day_appetite_mult
                 for item in chosen:
-                    item_kcal = round(item["kcal"] * girl_rate)
+                    item_kcal = min(max(0, max_day_cafe_kcal - cafe_kcal_today), round(item["kcal"] * girl_rate))
                     cafe_kcal_today += item_kcal
                     if item_kcal > 100:
                         cstate["pastries_eaten"] += 1
-                        cur_stretch = min(max_s, cur_stretch + s_rate * 0.35)
+                        headroom = max(0.0, 1.0 - (cur_stretch / max(0.1, trainable_cap)))
+                        cur_stretch = min(trainable_cap, cur_stretch + s_rate * 0.35 * headroom)
                     cstate["last_order_names"].append(item["name"])
                 cstate["cafe_visits"] += 1
                 if cafe_kcal_today > 500:
                     cstate["cafe_habit"] = min(0.95, cstate["cafe_habit"] + 0.012)
 
         if tg_day_index is not None:
-            # Multi-course Thanksgiving banquets strongly stretch stomach accommodation!
-            cur_stretch = min(max_s * 1.35, cur_stretch + s_rate * 0.85)
+            headroom = max(0.0, 1.0 - (cur_stretch / max(0.1, trainable_cap)))
+            cur_stretch = min(trainable_cap, cur_stretch + s_rate * 0.95 * headroom)
         elif not visited_cafe_today or cafe_kcal_today < 150:
-            # Low-volume days gently tone stomach capacity back by ~2.5%
-            cur_stretch = max(0.0, cur_stretch * 0.975)
+            cur_stretch = max(0.0, cur_stretch * 0.98)
         cstate["gastric_stretch_kg"] = round(cur_stretch, 3)
 
         if visited_cafe_today and cid == "ione":
@@ -1357,17 +1655,21 @@ def simulate_end_of_day_metabolism(
         )
         orig_tdee = compute_tdee(orig_bmr, spec["activity_pal"])
 
+        # Skipping/eating light breakfast the morning after a pushed-past-limit feast (almost vanishes at heavy weight!)
+        hangover_breakfast_skip_kcal = round(min(580.0, morning_hangover * 680.0))
+
         if tg_day_index is not None:
-            day_curve = {1: 1.00, 2: 0.86, 3: 0.82, 4: 0.78}.get(tg_day_index, 0.85)
+            day_curve = {1: 1.00, 2: 0.88, 3: 0.84, 4: 0.80}.get(tg_day_index, 0.85)
+            tg_hang_damp = max(0.74, 1.0 - morning_hangover * 0.28)
             tg_feast_kcal = round(
-                spec["thanksgiving_feast_kcal"] * stretch_mult * thanksgiving_kcal_scale * day_curve * rng.uniform(0.95, 1.06)
+                spec["thanksgiving_feast_kcal"] * stretch_mult * thanksgiving_kcal_scale * day_curve * tg_hang_damp * rng.uniform(0.95, 1.06)
             )
             total_intake = tg_feast_kcal + (cafe_kcal_today * 0.55)
             cstate["thanksgiving_feasts"] += 1
             cstate["thanksgiving_kcal_total"] += round(total_intake)
         else:
             eff_disp = max(0.08, spec["satiety_displacement"] * (1.0 - (cur_stretch / max(0.5, base_cap)) * 0.25))
-            habitual_meals_kcal = orig_tdee + spec["non_cafe_balance_kcal"] + rng.uniform(-80.0, 90.0)
+            habitual_meals_kcal = max(900.0, orig_tdee + spec["non_cafe_balance_kcal"] + rng.uniform(-80.0, 90.0) - hangover_breakfast_skip_kcal)
             meal_displacement = min(MAX_DAILY_DISPLACED_DINNER_KCAL, cafe_kcal_today * eff_disp)
             total_intake = habitual_meals_kcal - meal_displacement + cafe_kcal_today
 
@@ -1380,7 +1682,6 @@ def simulate_end_of_day_metabolism(
         else:
             full_day_net_kcal = raw_balance * 0.94
 
-        # Subtract any net surplus kcal already converted to permanent tissue during intraday slot advances today!
         already_converted = float(cstate.get("converted_intraday_kcal", 0.0))
         remaining_net_kcal = full_day_net_kcal - already_converted
 
@@ -1394,7 +1695,29 @@ def simulate_end_of_day_metabolism(
         cstate["lean_gain_kg"] = max(-1.0, cstate["lean_gain_kg"] + d_lean)
         cstate["tissue_gain_kg"] = cstate["fat_gain_kg"] + cstate["lean_gain_kg"]
 
-        # Clear 100% of physical stomach bolus & intraday conversion trackers overnight
+        # Compute end-of-day -> next-morning Post-Feast Satiety Hangover carryover (damped by new heavy-weight resistance!)
+        new_heavy_res = get_heavy_weight_satiety_resistance(cstate)
+        feast_threshold_kcal = limits["comfortable_cap_kg"] * 2850.0
+        raw_eod_hang = 0.0
+        if tg_day_index is not None:
+            raw_eod_hang = 0.92 if tg_day_index == 1 else 0.82
+        elif cafe_kcal_today > feast_threshold_kcal:
+            over_ratio = (cafe_kcal_today - feast_threshold_kcal) / max(1000.0, feast_threshold_kcal)
+            raw_eod_hang = min(0.92, 0.42 + over_ratio * 0.85)
+
+        peak_eod_hang = max(morning_hangover * 0.35, float(cstate.get("satiety_hangover", 0.0)), raw_eod_hang * (1.0 - new_heavy_res))
+        if raw_eod_hang >= 0.45:
+            cstate["last_feast_raw_hangover"] = round(raw_eod_hang, 3)
+        next_morning_hang = round(peak_eod_hang * max(0.18, 0.76 - 0.40 * new_heavy_res), 3)
+        if next_morning_hang < 0.08:
+            cstate["satiety_hangover"] = 0.0
+            cstate["hangover_is_post_sleep"] = False
+            if raw_eod_hang < 0.45:
+                cstate["last_feast_raw_hangover"] = 0.0
+        else:
+            cstate["satiety_hangover"] = next_morning_hang
+            cstate["hangover_is_post_sleep"] = True
+
         _, eff_water_hr = get_effective_hourly_digestion_rates(cstate)
         overnight_hrs = INTRADAY_SLOT_HOURS.get(2, 11.0)
         overnight_water_ret = (1.0 - eff_water_hr) ** overnight_hrs
@@ -1406,9 +1729,6 @@ def simulate_end_of_day_metabolism(
         cstate["converted_intraday_kcal"] = 0.0
         cstate["daily_displaced_kcal"] = 0.0
 
-        # Overnight water-bloat drainage also respects each girl's personal hourly clearance rate:
-        # Fast clearers (Ione 20%/hr, Léonie 17.5%/hr) wake up flat; slower clearers (Saskia 10.5%/hr, Maëlys 11%/hr)
-        # hold slightly more morning puffiness after Thanksgiving feasts or late 1,500+ kcal pastry binges.
         if tg_day_index is not None:
             feast_puff = 0.08 + (1.0 - eff_water_hr * 3.2) * 0.16
             rem_w = round(min(0.30, max(0.08, float(cstate["glycogen_water_kg"]) * overnight_water_ret + feast_puff)), 3)

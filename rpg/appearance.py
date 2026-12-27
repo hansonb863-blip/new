@@ -1,6 +1,7 @@
 """
 Dynamic multi-stage physical appearance, Body Fat %, clothing fit, slice-of-life micro-actions,
 distinct heroine speech profiles (1–2 signature denial quotes + ~82% live improvisation),
+post-feast satiety hangover vs. heavy-weight appetite cues,
 and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
@@ -246,6 +247,12 @@ def describe_female_character(
         f"**{spec['name']}** ({spec['age']}, {spec['major']}) catches the light with {spec['hair']} and {spec['eyes']}."
     )
 
+    hang_note = ""
+    if metrics.get("satiety_hangover", 0.0) >= 0.52 and metrics["stomach_bloat_kg"] < 0.08:
+        hang_note = f" *(Post-feast satiety hangover: only {metrics['appetite_readiness_pct']}% hungry after pushing past her limit!)*"
+    elif metrics.get("satiety_hangover", 0.0) >= 0.16 and metrics["stomach_bloat_kg"] < 0.08:
+        hang_note = f" *(Lingering post-feast fullness: appetite reduced to {metrics['appetite_readiness_pct']}%.)*"
+
     if bvg == "baseline_clean":
         faded_note = (
             f" *(+{metrics['last_bloat_faded_kg']:.2f} kg of earlier meal bloat has digested away"
@@ -265,7 +272,7 @@ def describe_female_character(
         )
         fit_prose = (
             f"Wearing {outfit}, the fabric drapes cleanly with effortless breathing room and a flat, unbloated "
-            f"{metrics['waist_cm']:.1f} cm waist.{faded_note}"
+            f"{metrics['waist_cm']:.1f} cm waist.{faded_note}{hang_note}"
         )
 
     elif bvg == "bloat_only":
@@ -342,7 +349,7 @@ def describe_female_character(
             fit_prose = (
                 f"**100% Permanent Curves (Zero Active Bloat):** Even on a settled, unbloated stomach (+{metrics['bloat_waist_cm']:.1f} cm bloat), "
                 f"her {outfit} sits at **{metrics['resting_fit_status'].lower()}** across her fuller hips, chest, and "
-                f"{metrics['resting_waist_cm']:.1f} cm waist—proving it isn't temporary coffee fullness anymore."
+                f"{metrics['resting_waist_cm']:.1f} cm waist—proving it isn't temporary coffee fullness anymore.{hang_note}"
             )
         else:
             cap_note = (

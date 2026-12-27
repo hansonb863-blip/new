@@ -1,4 +1,4 @@
-"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Diversified Leo Speech & 56 Cute Animals, Save/Auto-Save, Bloat vs. Gain)."""
+"""Caldemere Café Chronicles — Slice-of-Life Streamlit RPG (Trainable Consumption Limits, Post-Feast Hangover & Heavy-Weight Adaptation)."""
 
 import random
 import pandas as pd
@@ -555,7 +555,7 @@ with tab_play:
             m_col, q_col = st.columns([0.76, 0.24])
             with m_col:
                 selected_menu_id = st.selectbox(
-                    "Select Gilded Finch Specialty on Hand (adds immediate stomach mass now; net surplus converts to permanent kg as bloat digests):",
+                    "Select Gilded Finch Specialty on Hand (trains comfortable limit up to a cap; pushing past triggers next-morning satiety hangover unless blunted by heavy weight):",
                     options=list(menu_options.keys()),
                     format_func=lambda k: menu_options[k],
                 )
@@ -566,7 +566,7 @@ with tab_play:
                     max_value=25,
                     value=1,
                     step=1,
-                    help="Set a multi-item batch (e.g. 5 tarts or drinks) — handmade bakery cuts & pours naturally vary rather than landing bang-on!",
+                    help="Set a multi-item batch (e.g. 5–12 tarts) — physically caps at her single-meal push ceiling if she taps out!",
                 )
             extra_portion = st.checkbox(
                 "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
@@ -585,9 +585,11 @@ with tab_play:
             with c1:
                 if st.button(serve_btn_label, use_container_width=True, type="primary"):
                     action_triggered = "serve_rich_treat"
-                if st.button("🍽️ Feed Till Stomach Capacity (& More)", use_container_width=True):
+                if st.button("🍽️ Fill to Comfortable Limit", use_container_width=True):
                     action_triggered = "serve_to_capacity"
-                if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat)", use_container_width=True):
+                if st.button("🦃 Push Past Limit (Thanksgiving-Style Feast!)", use_container_width=True):
+                    action_triggered = "serve_over_capacity"
+                if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat & Hangover)", use_container_width=True):
                     action_triggered = "light_tea_and_walk"
 
             with c2:
@@ -600,8 +602,8 @@ with tab_play:
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
-                    "Or write custom RP (supports quantities like '5 strawberry tarts' / '4 drinks', 'feed them till their stomach capacity', animal facts, or 'Skip 2 weeks'):",
-                    placeholder="e.g., Slide over five strawberry tarts, 'I feed them till their stomach capacity and more', or 'A couple weeks pass...'",
+                    "Or write custom RP (supports quantities like '5 strawberry tarts', 'push past her limit', animal facts, or 'Skip 2 weeks'):",
+                    placeholder="e.g., Slide over five strawberry tarts, 'push past their consumption limit', or 'A couple weeks pass...'",
                 )
                 submitted = st.form_submit_button("Act / Speak / Time-Skip")
                 if submitted and typed_action.strip():
@@ -775,7 +777,7 @@ with tab_play:
     with col_spotlights:
         st.subheader("👗 Live Appearance: Permanent Gain vs. Active Bloat")
         st.caption(
-            "Strictly separates permanent adipose/lean weight & Body Fat % from temporary stomach fullness & water bloat."
+            "Tracks permanent adipose/lean weight & Body Fat %, temporary bloat, trainable consumption limits, and post-feast satiety hangover."
         )
 
         for spot in scene["spotlights"]:
@@ -794,8 +796,13 @@ with tab_play:
                 else ""
             )
             stomach_fill_line = (
-                f"<b>Stomach Fill:</b> {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg "
-                f"(<b>{m['stomach_fill_pct']:.0f}%</b> · +{m['gastric_stretch_kg']:.2f} kg stretched)"
+                f"<b>Consumption Limit:</b> {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg "
+                f"(<b>{m['stomach_fill_pct']:.0f}%</b> · Push ceiling <b>{m['max_push_capacity_kg']:.2f} kg</b> [{m['max_push_pct']}%] · "
+                f"Stretch <b>{m['stretch_trained_pct']}%</b> trained)"
+            )
+            appetite_line = (
+                f"<br/><b>Appetite & Feast Hangover:</b> {m['appetite_status_label']} · "
+                f"<b>Heavy-Weight Hangover Resistance:</b> {m['heavy_resistance_pct']}%"
             )
             pending_conv_line = (
                 f" · <b>Digesting → Tissue:</b> ~{m['current_meal_kcal']:,} kcal → <b>~+{m['pending_tissue_kg']:.2f} kg</b> real curves"
@@ -815,7 +822,7 @@ with tab_play:
                         <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
                         <b>Scale Total:</b> {m['total_weight_kg']:.1f} kg<br/>
                         <b>Intraday Digestion:</b> {m['hourly_stomach_rate_pct']:.1f}%/hr ({m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}% · ~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h)<br/>
-                        {stomach_fill_line}{pending_conv_line}{digestion_line}<br/>
+                        {stomach_fill_line}{pending_conv_line}{appetite_line}{digestion_line}<br/>
                         <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm<br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
@@ -834,9 +841,9 @@ with tab_play:
 # TAB 2: ALL 8 FEMALE STUDENT DOSSIERS
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — Permanent Tissue Gain vs. Temporary Bloat")
+    st.subheader("👩‍🎓 Caldemere Female Cast — Permanent Tissue Gain, Consumption Limits & Appetite")
     st.caption(
-        "Check any student's empty-stomach permanent curves & Body Fat % separately from temporary post-pastry stomach fullness."
+        "Check any student's empty-stomach permanent curves, bounded trainable consumption limit, single-meal push ceiling, and post-feast satiety hangover."
     )
 
     for cid, spec in CHARACTERS.items():
@@ -846,7 +853,7 @@ with tab_dossiers:
 
         with st.expander(
             f"{spec['emoji']} {spec['name']} — True: {m['true_weight_kg']:.1f} kg ({m['true_gain_kg']:+.2f} kg) · "
-            f"Bloat: +{m['total_bloat_kg']:.2f} kg · {m['body_fat_pct']:.1f}% BF · {m['bloat_vs_gain_badge']}",
+            f"Limit: {m['stomach_capacity_kg']:.2f} kg (Push {m['max_push_capacity_kg']:.2f} kg) · {m['appetite_status_label']}",
             expanded=(cid in ("delphine", "nessa", "elowen")),
         ):
             mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
@@ -855,14 +862,14 @@ with tab_dossiers:
             mc3.metric("True Body Fat %", f"{m['body_fat_pct']:.1f}%", f"{m['delta_bf_pct']:+.1f}% (Start {m['base_bf_pct']:.1f}%)")
             mc4.metric("Resting vs Live Waist", f"{m['resting_waist_cm']:.0f} → {m['waist_cm']:.0f} cm", f"{m['bust_cm']:.0f}B / {m['hips_cm']:.0f}H cm")
             mc5.metric(
-                "Hourly Digestion",
-                f"{m['hourly_stomach_rate_pct']:.1f}%/hr",
-                f"{m['digestion_delta_pct']:+.1f}%/hr (Start {m['base_hourly_stomach_rate_pct']:.1f}%) · ~{m['slot_digestion_pct']:.0f}%/slot",
+                "Limit & Push Ceiling",
+                f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f} kg",
+                f"Stretch {m['stretch_trained_pct']}% trained (+{m['gastric_stretch_kg']:.2f}/{m['trainable_stretch_cap_kg']:.2f} kg)",
             )
             mc6.metric(
-                "Stomach Fill / Cap",
-                f"{m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg",
-                f"{m['stomach_fill_pct']:.0f}% full (+{m['gastric_stretch_kg']:.2f} kg stretched)",
+                "Appetite & Resistance",
+                f"{m['appetite_readiness_pct']}% Ready",
+                f"Heavy-Wt Resistance: {m['heavy_resistance_pct']}%",
             )
 
             conv_summary = (
@@ -871,7 +878,8 @@ with tab_dossiers:
                 else ""
             )
             st.markdown(
-                f"**Status:** `{m['bloat_vs_gain_badge']}` · **Digestion:** *{m['digestion_label']}* (t½ `{m['gastric_half_life_hrs']:.1f}h`){conv_summary} · "
+                f"**Status:** `{m['bloat_vs_gain_badge']}` · **Appetite:** `{m['appetite_status_label']}` · "
+                f"**Digestion:** *{m['digestion_label']}* (`{m['hourly_stomach_rate_pct']:.1f}%/hr`, t½ `{m['gastric_half_life_hrs']:.1f}h`){conv_summary} · "
                 f"**Fit:** `{m['resting_fit_status']}` (empty) → `{m['fit_status']}` (live) · **Lore:** {spec['bio']}"
             )
             st.markdown(spot["full_description"])
@@ -919,16 +927,17 @@ with tab_animals:
                 st.rerun()
 
 # ===========================================================================
-# TAB 4: BLOAT VS. ACTUAL GAIN, BODY FAT % & THANKSGIVING MECHANICS
+# TAB 4: BLOAT VS. ACTUAL GAIN, CONSUMPTION LIMITS & THANKSGIVING MECHANICS
 # ===========================================================================
 with tab_mechanics:
-    st.subheader("⚖️ Physiological Separation: Temporary Bloat vs. Actual Permanent Weight Gain")
+    st.subheader("⚖️ Physiological Separation: Bloat vs. Gain, Trainable Consumption Limits & Post-Feast Hangover")
     st.markdown(
         """
-        The engine tracks **temporary bloat**, **hourly/overnight digestion**, and **actual permanent weight gain** in realistic physiological compartments:
-        - **1. Acute Meal Bloat (`stomach_food_kg + glycogen_water_kg`):** Eating pastries or drinking heavy-cream mochas immediately adds `0.30–0.68+ kg` of physical food/liquid mass into the stomach plus `0.10–0.22 kg` of transient carb-bound water, expanding **only** the live waistline (`+1 to +4 cm` post-meal tummy roundness).
-        - **2. How Bloats Naturally Fade & Convert (`decay_intraday_bloat` & `simulate_end_of_day_metabolism`):** As hours pass between campus slots (`Morning → Afternoon → Evening`) and overnight, **~85–90% of the physical drink/food/water bloat mass fades away** via normal digestion, respiration, and hydration balance (dropping all the way back to `0.00 kg` by morning on normal days, or faster with herbal tea & a walk). Meanwhile, any **true net caloric surplus** absorbed from that meal above $\\text{TDEE}$ converts via Forbes/Hall partitioning ($9,400\\text{ kcal/kg}$ Adipose Fat, $1,800\\text{ kcal/kg}$ Lean Mass) into **`~0.05–0.13 kg` of actual permanent tissue**!
-        - **3. Actual Permanent Weight Gain (`fat_gain_kg + lean_gain_kg`):** Raises **True Body Fat %** and permanently expands cheeks, arms, bust, hips, thighs, AND empty-stomach resting waist—staying with her 24/7 even when her stomach is completely flat and unbloated at 9:00 AM!
+        The engine models **temporary bloat**, **bounded trainable consumption limits**, **Thanksgiving-style next-morning satiety hangover**, **heavy-weight satiety resistance**, and **actual permanent weight gain**:
+        - **1. Bounded Trainable Consumption Limit & Pushable Meal Ceiling:** Each student starts with a personal comfortable meal limit (`0.74–1.05 kg`) that **trains up to a bounded anatomical stretch cap** (`0% → 100% trained`) as she eats full or over-limit meals. In any single indulgent meal, she **can push past** her comfortable limit up to her physical push ceiling (`~148%–176%`), tapping out and leaving any excess food behind once she hits that wall.
+        - **2. Post-Feast Satiety Hangover (*"Thanksgiving Next-Morning Effect"*):** Pushing past her comfortable limit triggers a **Post-Feast Satiety Hangover** that carries into the next slot and **next morning** (even after her physical stomach empties overnight!)—leaving her either unhungry (barely taking a polite nibble) or eating significantly less until her appetite recovers.
+        - **3. Heavy-Weight Satiety Resistance:** As permanent real tissue weight climbs into **fairly heavy Stage-5 weights** (`+28 to +45+ kg` real tissue / `~90–115+ kg`), leptin/satiety resistance ramps up to **`~85%–94%`**, **almost completely eliminating** the post-feast next-morning appetite hangover!
+        - **4. How Bloats Fade & Convert:** ~85–90% of physical food/water bloat fades across daytime slots and overnight while net surplus calories above $\\text{TDEE}$ convert via Forbes/Hall partitioning ($9,400\\text{ kcal/kg}$ Adipose Fat, $1,800\\text{ kcal/kg}$ Lean Mass) into **permanent 24/7 curves**.
         """
     )
 
@@ -1004,10 +1013,10 @@ with tab_mechanics:
         rows.append(
             {
                 "Student": spec["name"],
-                "Hourly Digestion (Start→Now)": f"{m['base_hourly_stomach_rate_pct']:.1f}% → {m['hourly_stomach_rate_pct']:.1f}%/hr (t½ {m['gastric_half_life_hrs']:.1f}h)",
-                "Stomach Cap (kg)": f"{m['stomach_capacity_kg']:.2f} (+{m['gastric_stretch_kg']:.2f})",
-                "Appetite": f"{m['consumption_rate']:.2f}x",
-                "Status": m["bloat_vs_gain_badge"],
+                "Limit / Max Push (kg)": f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f}",
+                "Trained Stretch": f"{m['stretch_trained_pct']}% (+{m['gastric_stretch_kg']:.2f}/{m['trainable_stretch_cap_kg']:.2f} kg)",
+                "Appetite Ready": f"{m['appetite_readiness_pct']}%",
+                "Heavy-Wt Hangover Res.": f"{m['heavy_resistance_pct']}%",
                 "True Tissue (kg)": f"{m['true_weight_kg']:.1f} ({m['true_gain_kg']:+.2f})",
                 "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f}",
                 "True BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",

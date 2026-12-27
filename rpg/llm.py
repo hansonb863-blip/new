@@ -2,6 +2,7 @@
 Main Slice-of-Life Narrative & Game Master Engine powered by Anthropic Claude Sonnet 5.6 (claude-sonnet-5-6),
 with sharply contrasting per-heroine speech patterns (1–2 signature denial catchphrases + ~82% live improvisation),
 diversified Leo vocal cadences, non-repeating cute-animal fun-fact packets,
+trainable consumption limits, post-feast next-morning satiety hangover, heavy-weight satiety resistance,
 and explicit physiological grounding distinguishing TEMPORARY STOMACH BLOAT from ACTUAL PERMANENT WEIGHT GAIN.
 """
 
@@ -105,7 +106,8 @@ def _describe_stage_for_novelist(
     Translates live Python stats into literary & vocal notes for Claude Sonnet 5.6, explicitly separating:
       1. ACTUAL PERMANENT WEIGHT GAIN (cheeks, arms, hips, thighs, chest, and resting waist)
       2. TEMPORARY BLOAT (immediate post-pastry/drink stomach fullness & water retention at the waistband ONLY)
-      3. DISTINCT SPEECH PATTERN + 1-2 Signature Callbacks (~18%) vs. Fresh Improvisation (~82%)
+      3. CONSUMPTION LIMIT, POST-FEAST SATIETY HANGOVER & HEAVY-WEIGHT RESISTANCE
+      4. DISTINCT SPEECH PATTERN + 1-2 Signature Callbacks (~18%) vs. Fresh Improvisation (~82%)
     """
     spec = CHARACTERS[cid]
     m = get_character_metrics(char_state)
@@ -144,7 +146,8 @@ def _describe_stage_for_novelist(
     }[stage]
 
     cap_summary = (
-        f" [Live stomach fill: {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg ({m['stomach_fill_pct']:.0f}% of comfortable capacity)"
+        f" [Live stomach fill: {m['stomach_bloat_kg']:.2f} / {m['stomach_capacity_kg']:.2f} kg comfortable limit "
+        f"({m['stomach_fill_pct']:.0f}%, max push ceiling {m['max_push_capacity_kg']:.2f} kg)"
         + (
             f"; ~{m['current_meal_kcal']:,} kcal digesting -> ~+{m['pending_tissue_kg']:.2f} kg permanent tissue converting as bloat fades]"
             if m.get("pending_tissue_kg", 0.0) >= 0.04
@@ -161,7 +164,7 @@ def _describe_stage_for_novelist(
         )
     elif bvg == "bloat_only":
         over_hint = (
-            f" Her stomach is stuffed to/past its {m['stomach_capacity_kg']:.2f} kg capacity ({m['stomach_fill_pct']:.0f}% full)!"
+            f" Her stomach has been pushed to/past her {m['stomach_capacity_kg']:.2f} kg comfortable limit ({m['stomach_fill_pct']:.0f}% full)!"
             if m["stomach_fill_pct"] >= 98.0
             else ""
         )
@@ -181,7 +184,7 @@ def _describe_stage_for_novelist(
         )
     else:
         over_hint = (
-            f" She has been fed right up to/past her {m['stomach_capacity_kg']:.2f} kg stomach capacity ({m['stomach_fill_pct']:.0f}% full)!"
+            f" She has pushed up to/past her {m['stomach_capacity_kg']:.2f} kg comfortable limit ({m['stomach_fill_pct']:.0f}% full)!"
             if m["stomach_fill_pct"] >= 98.0
             else ""
         )
@@ -190,6 +193,13 @@ def _describe_stage_for_novelist(
             f"(which already leave {spot['outfit']} at '{m['resting_fit_status']}'), +{m['total_bloat_kg']:.2f} kg of fresh pastry/drink "
             f"fullness{cap_summary} adds +{m['bloat_waist_cm']:.1f} cm of immediate belly roundness, pushing her waistband to '{m['fit_status']}'!{over_hint}"
         )
+
+    appetite_limit_note = (
+        f"CONSUMPTION LIMIT & POST-FEAST APPETITE STATE: Comfortable limit {m['stomach_capacity_kg']:.2f} kg "
+        f"(+{m['gastric_stretch_kg']:.2f} / +{m['trainable_stretch_cap_kg']:.2f} kg trained stretch [{m['stretch_trained_pct']}% trained]), "
+        f"single-meal push ceiling {m['max_push_capacity_kg']:.2f} kg ({m['max_push_pct']}%), "
+        f"live appetite: {m['appetite_status_label']} (heavy-weight post-feast hangover resistance: {m['heavy_resistance_pct']}%)."
+    )
 
     voice_directive = build_claude_heroine_voice_directive(
         cid=cid,
@@ -206,12 +216,13 @@ def _describe_stage_for_novelist(
         f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']})\n"
         f"- Hair, Eyes & Complexion: {spec['hair']}; {spec['eyes']}; {spec['skin']}.\n"
         f"- Personality, Appetite, Metabolism & Weight-Adapted Hourly Digestion: {', '.join(spec['personality_tags'])} "
-        f"(consumption pace {m['consumption_rate']:.2f}x, comfortable stomach capacity {m['stomach_capacity_kg']:.2f} kg "
-        f"[+{m['gastric_stretch_kg']:.2f} kg stretched from {m['base_stomach_capacity_kg']:.2f} kg baseline], metabolic speed {m['metabolic_factor']:.2f}x, "
+        f"(consumption pace {m['consumption_rate']:.2f}x, comfortable stomach limit {m['stomach_capacity_kg']:.2f} kg "
+        f"[{m['stretch_trained_pct']}% trained, max push {m['max_push_capacity_kg']:.2f} kg], metabolic speed {m['metabolic_factor']:.2f}x, "
         f"hourly intraday digestion {m['hourly_stomach_rate_pct']:.1f}%/hr [{m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}%/hr start · "
         f"{m['digestion_label']}, clears ~{m['slot_digestion_pct']:.0f}%/4.5h slot, half-life {m['gastric_half_life_hrs']:.1f}h]). {spec['bio']}\n"
         f"- {permanent_body_notes}\n"
         f"- {bloat_note}\n"
+        f"- {appetite_limit_note}\n"
         f"- Everyday Slice-of-Life Body Language: She {sol['idle_habit']}; when eating, she {sol['eating_habit']}; "
         f"physically right now, she {sol['fit_action']}.\n"
         f"{voice_directive}\n"
@@ -304,13 +315,16 @@ def _build_slice_of_life_system_prompt(
     )
 
     bloat_vs_gain_rule = (
-        "CRITICAL REALISM RULE — DISTINGUISH TEMPORARY BLOAT vs. ACTUAL WEIGHT GAIN:\n"
+        "CRITICAL REALISM RULE — DISTINGUISH TEMPORARY BLOAT, PERMANENT GAIN & POST-FEAST SATIETY HANGOVER:\n"
         "   - **Temporary Bloat** (right after eating pastries or drinking steamed cream when Permanent Physique has no/low gain) "
         "affects ONLY the stomach/waistband—leaving cheeks, arms, hips, and legs trim while making a wrap tie, cardigan bottom button, "
         "or skirt waist feel warmly snug after a meal.\n"
         "   - **Actual Permanent Weight Gain** softens cheeks, arms, hips, thighs, chest, AND baseline waist 24/7—even in the morning "
-        "on an empty stomach before eating! Play up the slice-of-life humor when a character with actual permanent curves insists "
-        "she's 'just temporarily bloated from steamed milk' even though her skirt is snug across her hips before breakfast."
+        "on an empty stomach before eating!\n"
+        "   - **Consumption Limit & Post-Feast Hangover:** Honor the ledger's `consumption outcome` verbatim! If she hits her single-meal "
+        "push ceiling, show her physically tapping out and leaving remaining pastries behind; if she has a post-feast satiety hangover "
+        "(like the morning after Thanksgiving), show her unhungry and barely nibbling—whereas if she has reached a fairly heavy permanent "
+        "weight with high hangover resistance, highlight how effortlessly her heavy-weight appetite shrugs off yesterday's feast!"
         if not gentle_mode
         else "Focus warmly on each young woman's hair, eyes, expressive gestures, autumn outfit details, cozy café habits, "
         "and lighthearted banter."
@@ -327,7 +341,7 @@ STORYTELLING & SCENE GUIDELINES:
    - Show their small, natural slice-of-life actions in motion: sliding into a wooden booth, leaning on the espresso counter, absentmindedly reaching for another bite of warm pastry, easing a wrap tie after a filling drink, smoothing a skirt hem, or blaming dry cleaners and laundry heat.
 3. **Sharply Contrasting Speech Patterns & Improvised Denial (CRITICAL VOICE RULE):**
    - **Every heroine MUST sound unmistakably different** in grammar, rhythm, contractions, punctuation, and vocabulary—you should be able to cover up dialogue attributions and still tell immediately who is speaking (e.g., Yselle uses *zero* contractions and debate premises; Ione drops subjects in punchy athlete fragments; Maëlys murmurs in quiet ellipses with *zero* exclamation marks; Elowen chirps in breathless run-on exclamations; Saskia trails off in shy ellipses and starry physics metaphors; Nessa gives wry booth-side psych commentary calling Leo 'chef'; Léonie clips sentences like brisk clipboard bullet points; Delphine glides in haughty couture poise until flustered em-dashes crack her voice).
-   - **1–2 Signature Denial Quotes Only on Rare Callback Turns; Improvise Everything Else:** Follow each character's `Denial & Dialogue Improvisation Directive` below. Never repeat canned catchphrases turn after turn—improvise fresh, spontaneous, unscripted dialogue and rationalizations tied directly to what she actually ate/drank, the specific garment seam/button she is wearing right now, the time of day, and {player_name}'s remark!
+   - **1–2 Signature Denial Quotes Only on Rare Callback Turns; Improvise Everything Else:** Follow each character's `Denial & Dialogue Improvisation Directive` below. Never repeat canned catchphrases turn after turn—improvise fresh, spontaneous, unscripted dialogue and rationalizations tied directly to what she actually ate/drank (or couldn't eat due to post-feast fullness!), the specific garment seam/button she is wearing right now, the time of day, and {player_name}'s remark!
 4. **All-Female Campus Cast:**
    - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
 5. **The Oblivious Barista Protagonist ({player_name}) — Richly Varied Speech & Cute-Animal Trivia:**
@@ -631,7 +645,7 @@ def generate_scene_opening_with_claude(
             f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
             f"**{animal_note['animal']}** ({animal_note['fact']}) and practicing **{foam_hint}**.\n"
             f"- Characters in this scene: **{girl_names}**.\n"
-            f"- Give **every** young woman present ({girl_names}) rich descriptions of her appearance, outfit fit, small "
+            f"- Give **every** young woman present ({girl_names}) rich descriptions of her appearance, outfit fit, live appetite/post-feast state, small "
             f"everyday actions, and spoken banter in her **distinct speech pattern**—improvising fresh, unscripted lines "
             f"that match her live bloat-vs-permanent-gain state (never repeating stock catchphrases back-to-back).\n"
             f"- Include a brief, warmly voiced greeting or cute-animal musing from {player_name} in his active cadence, pausing naturally for the player's next choice."
@@ -700,15 +714,12 @@ def generate_turn_outcome_with_claude(
     user_prompt = (
         f"{prior_ctx}"
         f"OPENING SCENE JUST BEFORE THIS:\n{opening_scene_text}\n\n"
-        f"WHAT HAPPENS THIS TURN (INCLUDING LEO'S CADENCE, ANIMAL TRIVIA & BLOAT vs. PERMANENT GAIN STATE):\n{clean_ledger}\n\n"
+        f"WHAT HAPPENS THIS TURN (INCLUDING LEO'S CADENCE, ANIMAL TRIVIA, CONSUMPTION LIMITS & BLOAT vs. PERMANENT GAIN STATE):\n{clean_ledger}\n\n"
         f"Continue this slice-of-life scene in 3–5 vivid, unhurried paragraphs:\n"
         f"1. Give {player_name} expressive, fresh spoken dialogue matching his active vocal cadence and the cute-animal fun facts in the ledger—never repeating stock lines from earlier turns.\n"
-        f"2. Focus heavily on the appearance, eating/drinking mannerisms, body language, and clothing fit of **every** "
-        f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach fullness/bloat** "
-        f"(warmly rounding the tummy and tightening a waistband tie or bottom button right after eating) from **actual "
-        f"permanent curves** across her cheeks, hips, thighs, and sleeves.\n"
+        f"2. Focus heavily on the appearance, eating/drinking mannerisms (including whether she pushed past her comfortable limit, hit her physical push ceiling, barely nibbled due to a Thanksgiving-style post-feast hangover, or shrugged off yesterday's feast thanks to her heavy weight!), body language, and clothing fit of **every** "
+        f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach fullness/bloat** from **actual permanent curves**.\n"
         f"3. Make **each** woman's spoken dialogue unmistakably distinct in syntax, contractions, tempo, and word choice "
-        f"per her Speech Pattern Blueprint—improvising fresh, moment-specific excuses on the spot (only echoing one of her "
-        f"1–2 signature catchphrases if her directive marks this as a callback turn) alongside {player_name}'s endearing obliviousness."
+        f"per her Speech Pattern Blueprint—improvising fresh, moment-specific excuses on the spot alongside {player_name}'s endearing obliviousness."
     )
     return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
