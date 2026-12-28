@@ -6,10 +6,17 @@ post-feast satiety hangover vs. heavy-weight appetite cues,
 and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
-from typing import Dict, Any, Tuple, List
-from rpg.data import CHARACTERS
+from typing import Dict, Any, Tuple, List, Optional
+from rpg.data import CHARACTERS, AFTER_CLOSE_SLOT_IDX
 from rpg.canadian_calendar import get_daily_canadian_weather
-from rpg.metabolism import get_character_metrics
+from rpg.metabolism import (
+    get_character_metrics,
+    get_outfit_fit_metrics,
+    get_underwear_allowance_kg,
+    mark_outfit_broken_today,
+    mark_underwear_broken_today,
+    compute_regional_folds_and_rolls,
+)
 from rpg.heroine_speech import HEROINE_SPEECH_PROFILES, generate_heroine_denial_quote
 
 
@@ -17,13 +24,33 @@ WARDROBE_LABELS: Dict[str, str] = {
     "campus": "🍁 Early-Autumn Campus Look",
     "campus_alt": "🍂 Crisp Sweater-Weather Campus Look",
     "campus_winter": "❄️ Deep Canadian Winter Parka & Wool Look",
+    "campus_spring": "🌷 Spring Blossom & Terrace Campus Look",
+    "rainy_day": "🌧️ Rainy Autumn & Chinook Trench Look",
+    "study_library": "📚 Library & Seminar Layered Look",
     "cafe": "☕ Signature Café Outfit",
     "cafe_alt": "🥐 Alternate Cozy Café Look",
+    "cafe_weekend": "🧁 Weekend Bakery & Brunch Outfit",
     "winter_carnival": "⛸️ Winterlude Rink & Sugar-Shack Gear",
     "holiday_festive": "🎄 Canadian Holiday & Harvest Knitwear",
-    "casual": "🎲 Casual Weekend / Lounge Look",
+    "casual": "🎲 Casual Weekend / Hobby Look",
+    "lounge_evening": "🌙 Cozy Dorm & After-Hours Lounge Set",
     "formal": "🎭 Autumn/Spring Formal Evening Gown",
     "formal_winter": "✨ Winter Velvet & Satin Gala Gown",
+    "after_close_velvet_slip": "🕯️ Secret Hideaway: Plunging Ruby-Velvet Slip & Cardigan",
+    "after_close_lace_bustier": "🕯️ Secret Hideaway: Sheer Chantilly-Lace Bustier & Satin Micro-Mini",
+    "after_close_cropped_wrap": "🕯️ Secret Hideaway: Deep-Scoop Cropped Angora Wrap & Velvet Shorts",
+    "after_close_silk_halter": "🕯️ Secret Hideaway: Backless Plunge Sapphire-Silk Halter Mini",
+    "after_close_offshoulder_knit": "🕯️ Secret Hideaway: Off-Shoulder Keyhole Champagne Bodycon Knit",
+    "after_close_satin_peignoir": "🕯️ Secret Hideaway: Sheer-Trimmed Satin Robe & Cranberry Bralette Set",
+}
+
+UNDERWEAR_LABELS: Dict[str, str] = {
+    "daily_signature": "🎀 Everyday Signature Bra & Briefs Set",
+    "cozy_cotton": "☁️ Soft Ribbed Lounge Bralette & Boyshorts",
+    "romantic_lace": "🌹 Delicate Floral-Lace Plunge & Cheeky Set",
+    "winter_thermal": "❄️ Cozy Pointelle / Merino Winter Underlayer Set",
+    "formal_sculpt": "✨ Structured Gala Longline / Bustier Set",
+    "wager_seductive": "🕯️ Secret-Hideaway Couture Strappy Lace Set",
 }
 
 
@@ -43,6 +70,18 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
         top_fastener = "cinched waist sash and bodice wrap"
     elif "quarter-zip" in low or "zip" in low or "parka" in low or "puffer" in low or "jacket" in low:
         top_fastener = "front jacket zipper slider"
+    elif "bustier" in low:
+        top_fastener = "sheer lace sweetheart bustier hooks and underwire cups"
+    elif "slip dress" in low or ("plunging" in low and "camisole" in low):
+        top_fastener = "plunging velvet bust cups and thin gold chain straps"
+    elif "plunge halter" in low or "halter" in low:
+        top_fastener = "low-cut halter neck clasp and side bust seams"
+    elif "keyhole" in low or "bodycon" in low:
+        top_fastener = "deep keyhole neckline clasp and clinging bodycon chest seams"
+    elif "peignoir" in low or "bralette-and-tap-short" in low or "satin robe" in low:
+        top_fastener = "loosely knotted silk robe sash and plunging bralette clasp"
+    elif "milkmaid" in low or "pinafore" in low or "sundress" in low:
+        top_fastener = "fitted sweetheart bodice seams and front buttons"
     elif "corset" in low or "gown" in low or "bodice" in low or "sheath" in low:
         top_fastener = "tailored bodice side-zipper and bust seams"
     else:
@@ -54,6 +93,10 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
         bottom_fastener = "high-waisted skirt button and back seam"
     elif "jeans" in low or "denim" in low or "trousers" in low or "slacks" in low or "breeches" in low:
         bottom_fastener = "tailored trouser clasp and fly button"
+    elif "shorts" in low or "tap-short" in low:
+        bottom_fastener = "snug lounge-short waistband and hip seam"
+    elif "slip dress" in low or "bodycon" in low:
+        bottom_fastener = "bias-cut thigh-slit hip seam"
     elif "leggings" in low or "joggers" in low or "sweatpants" in low:
         bottom_fastener = "high-rise stretch waistband seam"
     elif "gown" in low or "dress" in low:
@@ -519,6 +562,15 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, str]]] = {
 }
 
 
+def _strip_leading_article(text: str) -> str:
+    low = text.lower()
+    if low.startswith("an "):
+        return text[3:]
+    if low.startswith("a "):
+        return text[2:]
+    return text
+
+
 def select_character_outfit(
     cid: str,
     location_id: str,
@@ -526,11 +578,14 @@ def select_character_outfit(
     day: int = 1,
     seed: int = 2026,
     override: str = "auto",
+    slot_idx: int = 0,
+    char_state: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str, str]:
     """
-    Selects one of each character's 10 diversified outfits based on Canadian daily weather,
-    active statutory/campus holiday, venue, and day—or honors an explicit player UI override.
-    Returns (outfit_key, outfit_label, outfit_description).
+    Selects one of each character's 15–21 diversified outfits based on Canadian daily weather,
+    active statutory/campus holiday, venue, slot, and broken-today lock—or honors an explicit UI override.
+    During After-Close Secret Hideaway (slot_idx == 1 or vauclair_alcove), Delphine normally (~87.5%)
+    wears one of her 6 fairly revealing hideaway outfits to tilt her wager odds!
     """
     spec = CHARACTERS[cid]
     wardrobe = spec["wardrobe"]
@@ -538,47 +593,227 @@ def select_character_outfit(
     if override and override != "auto" and override in wardrobe:
         return override, WARDROBE_LABELS.get(override, override.title()), wardrobe[override]
 
+    broken_today = char_state.get("broken_outfits_today", {}) if char_state else {}
+    locked_broken = char_state.get("locked_broken_outfit_today") if char_state else None
+    is_hideaway_turn = (cid == "delphine") and (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove")
+
+    # If an outfit broke earlier in this same context today, she is stuck dealing with that broken outfit!
+    if locked_broken and locked_broken in wardrobe:
+        if is_hideaway_turn:
+            if locked_broken.startswith("after_close_"):
+                return locked_broken, WARDROBE_LABELS.get(locked_broken, locked_broken.title()), wardrobe[locked_broken]
+        else:
+            if not locked_broken.startswith("after_close_"):
+                return locked_broken, WARDROBE_LABELS.get(locked_broken, locked_broken.title()), wardrobe[locked_broken]
+
+    if is_hideaway_turn:
+        revealing_keys = [
+            "after_close_velvet_slip",
+            "after_close_lace_bustier",
+            "after_close_cropped_wrap",
+            "after_close_silk_halter",
+            "after_close_offshoulder_knit",
+            "after_close_satin_peignoir",
+        ]
+        night_hash = (int(week) * 13 + int(day) * 7 + int(seed)) % 8
+        # 7 out of 8 nights (~87.5%: "normally wearing fairly revealing clothes")
+        if night_hash < 7:
+            unbroken_rev = [rk for rk in revealing_keys if rk in wardrobe and rk not in broken_today]
+            pool = unbroken_rev if unbroken_rev else [rk for rk in revealing_keys if rk in wardrobe]
+            pick_key = pool[(int(week) * 5 + int(day) * 3 + int(seed)) % len(pool)]
+            return pick_key, WARDROBE_LABELS.get(pick_key, pick_key.title()), wardrobe[pick_key]
+        else:
+            cozy_alt = "lounge_evening" if (int(week) + int(day)) % 2 == 0 else "cafe_weekend"
+            if cozy_alt in wardrobe:
+                return cozy_alt, WARDROBE_LABELS.get(cozy_alt, cozy_alt.title()), wardrobe[cozy_alt]
+
     weather = get_daily_canadian_weather(week, day, seed)
     high_c = weather["high_c"]
     feels_c = weather["feels_like_c"]
+    precip_low = weather.get("precip_note", "").lower()
+    season_key = weather.get("season_key", "early_autumn")
     holiday = weather.get("active_holiday")
     hol_hint = holiday.get("wardrobe_hint") if holiday else None
-    char_rot = (int(week) + int(day) + sum(ord(ch) for ch in cid)) % 2
+    rot3 = (int(week) * 3 + int(day) + sum(ord(ch) for ch in cid)) % 3
+    rot2 = (int(week) + int(day) + sum(ord(ch) for ch in cid)) % 2
+    is_wet = any(w in precip_low for w in ("rain", "drizzle", "puddles", "mist"))
 
     if location_id == "valecourt_house" and (week in (7, 11, 14, 32) or hol_hint in ("formal", "formal_winter")):
         key = "formal_winter" if (high_c <= 4 or hol_hint == "formal_winter" or 13 <= week <= 25) else "formal"
     elif location_id in ("campus_ice_rink", "cabane_a_sucre"):
         key = "winter_carnival" if high_c <= 9 else "holiday_festive"
     elif location_id == "holiday_hearth_lounge":
-        key = "holiday_festive"
+        key = "holiday_festive" if rot3 != 2 else "lounge_evening"
     elif location_id == "lantern_dice":
-        key = "casual"
+        key = "casual" if rot2 == 0 else "lounge_evening"
     elif hol_hint in ("holiday_festive", "winter_carnival", "formal", "formal_winter") and hol_hint in wardrobe:
         if hol_hint in ("formal", "formal_winter") and location_id != "valecourt_house":
             key = "holiday_festive"
         else:
             key = hol_hint
+    elif is_wet and high_c > 0 and "rainy_day" in wardrobe and rot3 != 0:
+        key = "rainy_day"
+    elif location_id in ("ashdown_library", "marlowe_hall"):
+        if high_c <= -4 and rot3 == 0:
+            key = "campus_winter"
+        else:
+            key = ["study_library", "campus", "campus_alt"][rot3]
     elif location_id == "maple_harvest_market":
         if high_c <= 0:
             key = "winter_carnival"
         elif holiday:
             key = "holiday_festive"
         else:
-            key = "cafe_alt" if char_rot == 1 else "campus_alt"
+            key = ["cafe_alt", "campus_alt", "cafe_weekend"][rot3]
     elif location_id == "gilded_finch":
-        if feels_c <= -16 and char_rot == 1:
+        if feels_c <= -16 and rot3 == 2:
             key = "campus_winter"
+        elif season_key == "early_spring" and high_c >= 11 and rot3 == 2:
+            key = "campus_spring"
         else:
-            key = "cafe_alt" if char_rot == 1 else "cafe"
+            key = ["cafe", "cafe_alt", "cafe_weekend"][rot3]
     else:
         if high_c <= 2:
             key = "campus_winter"
+        elif season_key == "early_spring" and high_c >= 8:
+            key = ["campus_spring", "campus", "study_library"][rot3]
         else:
-            key = "campus_alt" if char_rot == 1 else "campus"
+            key = ["campus", "campus_alt", "study_library"][rot3]
 
     if key not in wardrobe:
         key = "campus"
     return key, WARDROBE_LABELS.get(key, key.title()), wardrobe[key]
+
+
+def select_character_underwear(
+    cid: str,
+    outfit_key: str,
+    week: int,
+    day: int = 1,
+    slot_idx: int = 0,
+    seed: int = 2026,
+    override: str = "auto",
+    char_state: Optional[Dict[str, Any]] = None,
+) -> Tuple[str, str, str]:
+    """
+    Selects one of each heroine's 5–6 personality-matched underwear sets based on active outfit,
+    season/temperature, after-close hideaway slot, and day—or honors an explicit player UI override.
+    """
+    spec = CHARACTERS[cid]
+    u_wardrobe = spec.get("underwear_wardrobe", {})
+    if not u_wardrobe:
+        return "daily_signature", "🎀 Everyday Signature Set", "a matching bra and briefs set"
+
+    if override and override != "auto" and override in u_wardrobe:
+        return override, UNDERWEAR_LABELS.get(override, override.title()), u_wardrobe[override]
+
+    weather = get_daily_canadian_weather(week, day, seed)
+    rot = (int(week) * 5 + int(day) * 3 + sum(ord(ch) for ch in cid) + int(seed)) % 4
+
+    if cid == "delphine" and (outfit_key.startswith("after_close_") or int(slot_idx) == AFTER_CLOSE_SLOT_IDX):
+        ukey = "wager_seductive" if (rot != 3 and "wager_seductive" in u_wardrobe) else "romantic_lace"
+    elif outfit_key in ("formal", "formal_winter"):
+        ukey = "formal_sculpt"
+    elif outfit_key in ("casual", "lounge_evening"):
+        ukey = "cozy_cotton"
+    elif outfit_key in ("campus_winter", "winter_carnival") or weather["feels_like_c"] <= -6:
+        ukey = "winter_thermal" if rot in (0, 1) else "daily_signature"
+    else:
+        cycle = ["daily_signature", "cozy_cotton", "romantic_lace", "daily_signature"]
+        ukey = cycle[rot]
+
+    if ukey not in u_wardrobe:
+        ukey = next(iter(u_wardrobe.keys()))
+    return ukey, UNDERWEAR_LABELS.get(ukey, ukey.title()), u_wardrobe[ukey]
+
+
+def evaluate_underwear_fit(
+    cid: str,
+    underwear_desc: str,
+    underwear_key: str,
+    underwear_label: str,
+    metrics: Dict[str, Any],
+    anatomy_folds: Dict[str, Any],
+    char_state: Optional[Dict[str, Any]] = None,
+    persist_break: bool = False,
+) -> Dict[str, Any]:
+    """Evaluates live underband, cup, and panty-waistband fit against her build-specific rolls, love-handles & folds."""
+    broken_u = char_state.get("broken_underwear_today", {}).get(underwear_key) if char_state else None
+    rep_u = char_state.get("replaced_underwear", {}).get(underwear_key, {}) if char_state else {}
+    u_times = int(rep_u.get("times_replaced", 0))
+    u_allow = get_underwear_allowance_kg(char_state, underwear_key) if char_state else 0.0
+
+    if broken_u:
+        return {
+            "is_broken_today": True,
+            "times_replaced": u_times,
+            "status_badge": "💥 Snapped Bra Clasp / Rolled Elastic (Stays Broken Today!)",
+            "prose": broken_u["detail_core"],
+        }
+
+    u_rest = max(0.0, float(metrics["true_gain_kg"]) - u_allow)
+    u_live = u_rest + (float(metrics["bloat_waist_cm"]) * 0.42)
+    u_clean = _strip_leading_article(underwear_desc)
+
+    if u_live >= 11.2 and metrics["stage"] >= 4:
+        detail = (
+            f"underneath, her {u_clean} finally gives out—a strained back bra hook snapping loose into her plush back rolls "
+            f"while her panty waistband rolls completely down beneath her heavy belly fold"
+        )
+        if persist_break and char_state is not None:
+            mark_underwear_broken_today(
+                char_state=char_state,
+                underwear_key=underwear_key,
+                underwear_label=underwear_label,
+                detail_core=detail,
+                weight_kg=metrics["true_weight_kg"],
+            )
+        return {
+            "is_broken_today": bool(persist_break and char_state is not None),
+            "times_replaced": u_times,
+            "status_badge": "🚨 Snapped Bra Hook & Buried Waistband!",
+            "prose": detail,
+        }
+    elif u_live >= 6.8:
+        fold_ref = (
+            "beneath her heavy lap-draping belly fold and thick love-handles"
+            if anatomy_folds.get("has_lap_belly_overlap")
+            else "beneath her plush tummy roll and cushioned love-handles"
+        )
+        return {
+            "is_broken_today": False,
+            "times_replaced": u_times,
+            "status_badge": "🔴 Deeply Indenting Rolls & Overflowing Cups",
+            "prose": (
+                f"underneath, her {u_clean} digs deeply into her soft bra-line back rolls with rich cup overflow while the brief "
+                f"elastic rolls down {fold_ref}"
+            ),
+        }
+    elif u_live >= 3.2:
+        return {
+            "is_broken_today": False,
+            "times_replaced": u_times,
+            "status_badge": "🟠 Snug Cups & Rolling Panty Elastic",
+            "prose": (
+                f"beneath her outer layers, her {u_clean} hugs snugly with soft cleavage swell and the brief waistband indenting "
+                f"her softened hip crests"
+            ),
+        }
+    elif u_live >= 1.35:
+        return {
+            "is_broken_today": False,
+            "times_replaced": u_times,
+            "status_badge": "🟡 Gently Snug Underband & Elastic",
+            "prose": f"underneath, her {u_clean} sits warmly snug against her chest and waist",
+        }
+    else:
+        rep_note = f" (upsized set #{u_times})" if u_times > 0 else ""
+        return {
+            "is_broken_today": False,
+            "times_replaced": u_times,
+            "status_badge": f"🟢 Smooth, Comfortable Fit{rep_note}",
+            "prose": f"underneath, her {u_clean} sits smoothly and comfortably flush against her skin",
+        }
 
 
 def select_character_posture(
@@ -587,7 +822,7 @@ def select_character_posture(
     location_id: str,
     week: int,
     day: int = 1,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
     override: str = "auto",
 ) -> Dict[str, str]:
@@ -604,6 +839,11 @@ def select_character_posture(
     weather = get_daily_canadian_weather(week, day, seed)
     d_step = int(char_state.get("dialogue_step", 0))
 
+    if cid == "delphine" and (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove"):
+        hideaway_pool = ["forward_lean", "booth_lounge", "counter_perch", "standing_poise"]
+        pick_id = hideaway_pool[(int(week) * 3 + int(day) * 2 + d_step) % len(hideaway_pool)]
+        return dict(by_id.get(pick_id, postures[0]))
+
     if location_id in ("campus_ice_rink", "cabane_a_sucre", "maple_harvest_market") or (
         location_id == "founders_quad" and weather["high_c"] <= 4
     ):
@@ -611,7 +851,7 @@ def select_character_posture(
         pick_id = outdoor_pool[(week + day + slot_idx + d_step + ord(cid[0])) % len(outdoor_pool)]
         return dict(by_id.get(pick_id, postures[0]))
 
-    if location_id in ("gilded_finch", "holiday_hearth_lounge", "lantern_dice"):
+    if location_id in ("gilded_finch", "vauclair_alcove", "holiday_hearth_lounge", "lantern_dice"):
         indoor_pool = ["counter_perch", "booth_lounge", "forward_lean", "side_cross", "standing_poise"]
     else:
         indoor_pool = ["standing_poise", "side_cross", "booth_lounge", "forward_lean", "outdoor_winter"]
@@ -627,12 +867,16 @@ def evaluate_wardrobe_malfunction(
     outfit_key: str,
     metrics: Dict[str, Any],
     posture: Dict[str, str],
+    outfit_label: str = "",
+    char_state: Optional[Dict[str, Any]] = None,
+    persist_break: bool = False,
 ) -> Dict[str, Any]:
     """
     Computes a structured 0–4 Wardrobe Malfunction Alert tailored to:
-      1. Exact garment fasteners in the active outfit (80-outfit aware)
-      2. Active posture stress zone (bust, waist, hips, midriff, zipper)
-      3. Bloat-Only vs. 24/7 Permanent Gain vs. Permanent Gain + Active Feast Bloat.
+      1. Exact garment fasteners in the active outfit (126-outfit aware)
+      2. Per-outfit tailoring allowance & persistent broken-for-today state (stays broken all day -> permanently replaced overnight!)
+      3. Active posture stress zone (bust, waist, hips, midriff, zipper)
+      4. Bloat-Only vs. 24/7 Permanent Gain vs. Permanent Gain + Active Feast Bloat.
     """
     spec = CHARACTERS[cid]
     fname = spec["name"].split()[0]
@@ -645,6 +889,40 @@ def evaluate_wardrobe_malfunction(
     top_f = fasteners["top_fastener"]
     bot_f = fasteners["bottom_fastener"]
 
+    outfit_fit = (
+        get_outfit_fit_metrics(char_state, outfit_key, metrics)
+        if char_state is not None
+        else {
+            "allowance_kg": 0.0,
+            "times_replaced": 0,
+            "is_broken_today": False,
+            "broken_record": None,
+            "resting_tension_kg": metrics["unacknowledged_kg"],
+            "live_tension_kg": metrics["unacknowledged_kg"] + bloat_cm * 0.7,
+        }
+    )
+    times_rep = outfit_fit["times_replaced"]
+    rep_badge = f"🧵 Upsized Replacement #{times_rep}" if times_rep > 0 else "🏷️ Original September Tailoring"
+
+    # 1. If this outfit ALREADY broke earlier today, it STAYS broken for the entire rest of the day!
+    if outfit_fit["is_broken_today"] and outfit_fit["broken_record"]:
+        brec = outfit_fit["broken_record"]
+        return {
+            "severity": 4,
+            "is_broken_today": True,
+            "times_replaced": times_rep,
+            "replacement_badge": rep_badge,
+            "tier_badge": f"💥 BROKEN FOR TODAY (Replaced Overnight): {brec['tier_badge_core']}",
+            "css_class": "malfunction-tier-4",
+            "cause_tag": f"{brec['cause_tag']} · Stays Broken Until Overnight Replacement",
+            "headline": brec["headline"],
+            "detail": (
+                f"**STILL BROKEN FOR THE REST OF TODAY (Queued for Permanent Replacement):** {brec['detail_core']} "
+                f"*(Even as meal bloat digests, the popped fastener / split seam cannot be re-closed today!)*"
+            ),
+            "inline_prose": brec["inline_prose"],
+        }
+
     cover_prop = {
         "delphine": "her structured leather planner and cashmere cuff",
         "nessa": "her open psychology binder",
@@ -656,40 +934,50 @@ def evaluate_wardrobe_malfunction(
         "leonie": "her glowing event-planning tablet",
     }[cid]
 
-    if bvg == "baseline_clean":
+    live_t = outfit_fit["live_tension_kg"]
+    rest_t = outfit_fit["resting_tension_kg"]
+
+    if bvg == "baseline_clean" or (live_t < 1.35 and bloat_cm < 0.8):
         severity = 0
     elif bvg == "bloat_only":
-        if fill_pct >= 112 or bloat_cm >= 6.0:
+        if fill_pct >= 134 or bloat_cm >= 6.4 or live_t >= 10.2:
+            severity = 4
+        elif fill_pct >= 110 or bloat_cm >= 5.0:
             severity = 3
-        elif fill_pct >= 75 or bloat_cm >= 3.2:
+        elif fill_pct >= 75 or bloat_cm >= 3.0:
             severity = 2
         else:
             severity = 1
     else:
-        if stage >= 5 or (stage >= 4 and (fill_pct >= 90 or bloat_cm >= 3.5)) or (stage >= 3 and fill_pct >= 120):
+        # Per-outfit tension determines whether THIS garment (original vs upsized replacement) strains or breaks!
+        if live_t >= 10.2 or rest_t >= 10.2 or (live_t >= 8.6 and fill_pct >= 118):
             severity = 4
-        elif stage == 4 or (stage == 3 and bloat_cm >= 1.5) or (stage == 2 and fill_pct >= 105):
+        elif live_t >= 6.6 or (live_t >= 5.4 and fill_pct >= 102):
             severity = 3
-        elif stage in (2, 3):
+        elif live_t >= 3.5:
             severity = 2
         else:
-            severity = 1 if bloat_cm < 3.0 else 2
+            severity = 1
 
     if severity == 0:
+        rep_ease = f" (thanks to {rep_badge.lower()})" if times_rep > 0 else ""
         return {
             "severity": 0,
-            "tier_badge": "🟢 Fit Check: Tailored Ease (No Malfunction)",
+            "is_broken_today": False,
+            "times_replaced": times_rep,
+            "replacement_badge": rep_badge,
+            "tier_badge": f"🟢 Fit Check: Tailored Ease{rep_ease}",
             "css_class": "malfunction-tier-0",
-            "cause_tag": "Unbloated Baseline",
+            "cause_tag": "Upsized Replacement Fit" if times_rep > 0 else "Unbloated Baseline",
             "headline": "Zero seam strain — clean, comfortable drape in this posture",
             "detail": (
                 f"In her *{posture['label'].lower()}* pose, {fname}'s {top_f} and {bot_f} lie flat and unstrained "
-                f"with effortless breathing room."
+                f"with comfortable breathing room{rep_ease}."
             ),
             "inline_prose": "",
         }
 
-    if bvg == "bloat_only":
+    if bvg == "bloat_only" and severity < 4:
         cause_tag = "🎈 Bloat-Only Waistband Malfunction (Trim Everywhere Else)"
         if severity == 1:
             detail = (
@@ -709,25 +997,65 @@ def evaluate_wardrobe_malfunction(
             )
         else:
             detail = (
-                f"**Over-Limit Feast Waistband Pop (Bloat-Only!):** Stuffed to **{fill_pct:.0f}% capacity**, her taut, dome-round "
-                f"food baby overwhelms her {bot_f}—forcing the top hook/button open beneath {cover_prop} even though her "
+                f"**Over-Limit Feast Waistband Strain (Bloat-Only!):** Stuffed to **{fill_pct:.0f}% capacity**, her taut, dome-round "
+                f"food baby overwhelms her {bot_f}—forcing her to unhook the top clasp beneath {cover_prop} even though her "
                 f"arms, cheeks, and hips haven't gained permanent fat yet!"
             )
             inline = (
-                f"hastily shields her lap with {cover_prop} after her stuffed post-feast belly pops the top clasp of her "
-                f"{bot_f} wide open"
+                f"hastily shields her lap with {cover_prop} after unfastening the straining top clasp of her "
+                f"{bot_f} over her stuffed post-feast belly"
             )
         badge = (
             "🟡 Minor Waistband Pinch (Bloat-Only)"
             if severity == 1
-            else ("🟠 Active Button/Waistband Strain (Bloat-Only)" if severity == 2 else "🔴 Popped Waistband Clasp! (Over-Limit Bloat)")
+            else ("🟠 Active Button/Waistband Strain (Bloat-Only)" if severity == 2 else "🔴 Unhooked Waistband Clasp! (Over-Limit Bloat)")
         )
         return {
             "severity": severity,
+            "is_broken_today": False,
+            "times_replaced": times_rep,
+            "replacement_badge": rep_badge,
             "tier_badge": badge,
             "css_class": f"malfunction-tier-{severity}",
             "cause_tag": cause_tag,
             "headline": f"Posture stresses {bot_f} over +{bloat_cm:.1f} cm temporary stomach fullness",
+            "detail": detail,
+            "inline_prose": inline,
+        }
+
+    if bvg == "bloat_only" and severity == 4:
+        cause_tag = "💥 Over-Limit Feast Break! (Bloat Snapped Waistband Hardware)"
+        detail = (
+            f"**WAISTBAND CLASP SNAPPED CLEAN OFF (Over-Limit Feast!):** Stuffed to **{fill_pct:.0f}% capacity** (+{bloat_cm:.1f} cm "
+            f"tummy distension), her drum-taut food baby snaps the metal hook and button thread clean off her {bot_f} with an audible "
+            f"*ping*—leaving the broken waistband gaping behind {cover_prop} for the entire rest of today!"
+        )
+        inline = (
+            f"gasps crimson-faced as her overstuffed tummy snaps the top fastener clean off her {bot_f}, leaving it broken beneath {cover_prop}"
+        )
+        badge_core = "Snapped Waistband Clasp & Split Thread!"
+        headline = f"Over-limit feast bloat snapped {bot_f} hardware"
+        if persist_break and char_state is not None:
+            mark_outfit_broken_today(
+                char_state=char_state,
+                outfit_key=outfit_key,
+                outfit_label=outfit_label or WARDROBE_LABELS.get(outfit_key, outfit_key),
+                headline=headline,
+                detail_core=detail,
+                tier_badge_core=badge_core,
+                cause_tag=cause_tag,
+                inline_prose=inline,
+                weight_kg=metrics["true_weight_kg"],
+            )
+        return {
+            "severity": 4,
+            "is_broken_today": bool(persist_break and char_state is not None),
+            "times_replaced": times_rep,
+            "replacement_badge": rep_badge,
+            "tier_badge": f"💥 OUTFIT BROKEN FOR TODAY: {badge_core}",
+            "css_class": "malfunction-tier-4",
+            "cause_tag": cause_tag,
+            "headline": headline,
             "detail": detail,
             "inline_prose": inline,
         }
@@ -741,7 +1069,7 @@ def evaluate_wardrobe_malfunction(
 
     if severity == 1:
         detail = (
-            f"Even with +{metrics['true_gain_kg']:.1f} kg of real tissue softening her frame, her *{posture['label'].lower()}* "
+            f"With +{metrics['true_gain_kg']:.1f} kg of real tissue softening her frame ({rep_badge}), her *{posture['label'].lower()}* "
             f"pose pulls a subtle, permanent snugness across her {bot_f} and {top_f} that never vanished overnight."
         )
         inline = f"subtly tugs at her {top_f} where lasting new softness fills out the seam"
@@ -751,24 +1079,24 @@ def evaluate_wardrobe_malfunction(
         if zone in ("bust", "midriff"):
             detail = (
                 f"**Gapping Fasteners & Riding Hem:** In her *{posture['label'].lower()}* posture, her permanently fuller "
-                f"{metrics['bust_cm']:.0f} cm bust and softened waist pull a visible diamond peek-gap between her {top_f} "
-                f"while the hem keeps creeping upward!"
+                f"{metrics['bust_cm']:.0f} cm bust and softened waist pull a visible oval peek-gap between her {top_f} "
+                f"while the hem keeps creeping upward over her muffin-top!"
             )
-            inline = f"tugs her riding-up hem down while a telltale diamond gap peeks open between her {top_f}"
+            inline = f"tugs her riding-up hem down while a telltale oval gap peeks open between her {top_f}"
         else:
             detail = (
-                f"**Drum-Tight Hip & Waistband Pinch:** Sitting at **{metrics['fit_status'].lower()}**, her *{posture['label'].lower()}* "
-                f"angle stretches her {bot_f} drum-tight across her {metrics['hips_cm']:.0f} cm hips and indents her plush middle."
+                f"**Drum-Tight Hip & Muffin-Top Pinch:** Sitting at **{outfit_fit['fit_status'].lower()}**, her *{posture['label'].lower()}* "
+                f"angle stretches her {bot_f} drum-tight across her {metrics['hips_cm']:.0f} cm hips and squeezes her plush waist."
             )
             inline = f"smooths her palms self-consciously over her drum-tight hips as her {bot_f} indents her softened waist"
-        badge = "🟠 Wardrobe Malfunction: Gapping Buttons & Riding Hem"
+        badge = "🟠 Wardrobe Malfunction: Gapping Buttons & Muffin-Top Pinch"
 
     elif severity == 3:
         if zone == "zipper":
             detail = (
                 f"**Snagged Zipper & Refusing Lapels:** Standing in her *{posture['label'].lower()}* pose, the slider on her "
                 f"{top_f} snags stubbornly halfway up her plush {metrics['waist_cm']:.0f} cm midsection and fuller chest, "
-                f"while her {bot_f} hugs every heavy curve with zero slack left!"
+                f"while her {bot_f} hugs every love-handle and hip curve with zero slack left!"
             )
             inline = (
                 f"pauses crimson-faced when her {top_f} snags halfway up her plush curves, leaving it 'casually' half-open "
@@ -778,7 +1106,7 @@ def evaluate_wardrobe_malfunction(
             detail = (
                 f"**Straining Bodice Gap & Exposed Soft Waist Roll:** Leaning in her *{posture['label'].lower()}* pose makes "
                 f"her {top_f} pull tautly apart into open diamond gaps across her {metrics['bust_cm']:.0f} cm bust and exposes "
-                f"a warm crescent of soft plush tummy above her pinching {bot_f}!"
+                f"a warm crescent of soft plush tummy roll above her pinching {bot_f}!"
             )
             inline = (
                 f"angles {cover_prop} across her chest and middle as her {top_f} gap visibly open and a soft roll of plush "
@@ -816,43 +1144,59 @@ def evaluate_wardrobe_malfunction(
         split_extent = "over an inch" if stage >= 8 else "half an inch"
         if zone in ("bust", "midriff"):
             detail = (
-                f"**CRITICAL BUTTON POP & MIDRIFF PEEK:** While *{posture['label'].lower()}* ({stack_phrase}), the strained "
-                f"center fastener of her {top_f} finally pops clean loose with a tiny *ping*—exposing a plush crescent of soft "
-                f"underlayer and pillowy tummy rolls as she scrambles to press {cover_prop} over her front!"
+                f"**OUTFIT BROKEN — POPPED FASTENER & EXPOSED ROLLS:** While *{posture['label'].lower()}* ({stack_phrase}), the strained "
+                f"center fastener of her {top_f} snaps clean off its thread with a sharp *ping*—exposing her soft underlayer and "
+                f"pillowy tummy rolls for the rest of today as she scrambles to press {cover_prop} over her front!"
             )
             inline = (
-                f"freezes with burning cheeks as a strained fastener on her {top_f} pops loose with a tiny *ping*, hurriedly "
-                f"clutching {cover_prop} against her plush front to hide the gap"
+                f"freezes with burning cheeks as a strained fastener on her {top_f} pops clean off its thread with a tiny *ping*, "
+                f"leaving the garment broken open behind {cover_prop} for the rest of the day"
             )
         elif zone == "zipper":
             detail = (
-                f"**CRITICAL SIDE-SEAM & ZIPPER FAILURE:** In her *{posture['label'].lower()}* stance ({stack_phrase}), her "
-                f"{top_f} refuses to close by {gap_extent} across her {metrics['bust_cm']:.0f} cm chest and an ominous *rrrip* "
-                f"of stretched lining thread at her {metrics['hips_cm']:.0f} cm hip forces an emergency coat/scarf cover-up!"
+                f"**OUTFIT BROKEN — BLOWN SIDE-SEAM & DERAILED ZIPPER:** In her *{posture['label'].lower()}* stance ({stack_phrase}), her "
+                f"{top_f} refuses to close by {gap_extent} across her {metrics['bust_cm']:.0f} cm chest and an audible *rrrip* "
+                f"splits the side seam along her {metrics['hips_cm']:.0f} cm hip—ruining this outfit permanently!"
             )
             inline = (
-                f"winces at a tiny *rrrip* of inner lining stitches along her {bot_f} while her {top_f} refuses to close by "
-                f"{gap_extent}, draping {cover_prop} defensively at her hip"
+                f"winces at an audible *rrrip* of split side-seam stitches along her {bot_f} while her {top_f} gaps open by "
+                f"{gap_extent}, trapping her in the broken outfit behind {cover_prop}"
             )
         else:
             detail = (
-                f"**CRITICAL WAISTBAND HOOK POP & SEAM SPLIT:** Shifting into *{posture['label'].lower()}* ({stack_phrase}) "
-                f"pushes her {metrics['hips_cm']:.0f} cm hips and {metrics['waist_cm']:.1f} cm soft belly past her garment's "
-                f"breaking point—popping the top hook of her {bot_f} and splitting {split_extent} of side-lining stitching "
-                f"beneath {cover_prop}!"
+                f"**OUTFIT BROKEN — SNAPPED WAISTBAND HOOK & SPLIT SEAM:** Shifting into *{posture['label'].lower()}* ({stack_phrase}) "
+                f"pushes her {metrics['hips_cm']:.0f} cm hips, love-handles, and {metrics['waist_cm']:.1f} cm soft belly past the breaking point—"
+                f"snapping the top hook off her {bot_f} and splitting {split_extent} of seam stitching beneath {cover_prop}!"
             )
             inline = (
-                f"lets out a tiny, mortified gasp as the top hook of her {bot_f} gives way against her soft, heavy lap and "
-                f"her {top_f} strain for dear life behind {cover_prop}"
+                f"lets out a tiny, mortified gasp as the top hook of her {bot_f} snaps clean off and the side seam splits against "
+                f"her soft, heavy lap, leaving it broken behind {cover_prop} for the rest of today"
             )
-        badge = (
-            "🚨 ULTRA-HEAVY WARDROBE OVERLOAD (+50+ kg): Multiple Popped Fasteners!"
+        badge_core = (
+            "Multiple Blown Fasteners & Split Seams (+50+ kg)!"
             if stage >= 9
-            else "🚨 CRITICAL WARDROBE MALFUNCTION: Popped Button / Split Seam!"
+            else "Popped Fastener / Split Seam (Ruined & Replaced Overnight)!"
         )
+        headline = f"{posture['label']} broke {top_f} & {bot_f}"
+        if persist_break and char_state is not None:
+            mark_outfit_broken_today(
+                char_state=char_state,
+                outfit_key=outfit_key,
+                outfit_label=outfit_label or WARDROBE_LABELS.get(outfit_key, outfit_key),
+                headline=headline,
+                detail_core=detail,
+                tier_badge_core=badge_core,
+                cause_tag=cause_tag,
+                inline_prose=inline,
+                weight_kg=metrics["true_weight_kg"],
+            )
+        badge = f"💥 OUTFIT BROKEN FOR TODAY: {badge_core}"
 
     return {
         "severity": severity,
+        "is_broken_today": bool(severity == 4 and persist_break and char_state is not None),
+        "times_replaced": times_rep,
+        "replacement_badge": rep_badge,
         "tier_badge": badge,
         "css_class": f"malfunction-tier-{severity}",
         "cause_tag": cause_tag,
@@ -860,6 +1204,50 @@ def evaluate_wardrobe_malfunction(
         "detail": detail,
         "inline_prose": inline,
     }
+
+
+def get_delphine_stage_habit_note(
+    cid: str,
+    stage: int,
+    slot_idx: int = 0,
+    location_id: str = "gilded_finch",
+) -> Optional[Dict[str, Any]]:
+    """
+    Returns Delphine's stage-specific private wager habit with Leo:
+      - Stage 3–4 (+8 to +18 kg): Habit of getting Leo to play with, press, and knead her soft belly.
+      - Stage 5+ (+18 to +50+ kg): Shoves/guides Leo inside her straining clothes and holds him right where
+        her heavy bosom meets her belly OR underneath the deep overlap where her belly covers her lap!
+    """
+    if cid != "delphine" or stage < 3:
+        return None
+
+    in_hideaway = (int(slot_idx) == AFTER_CLOSE_SLOT_IDX) or (location_id == "vauclair_alcove")
+    where_phrase = "up in her Velvet Mezzanine hideaway" if in_hideaway else "whenever she gets Leo to herself"
+
+    if stage in (3, 4):
+        return {
+            "tier": "stage_3_4_belly_play",
+            "badge": "👑 Stage 3–4 Wager Habit: Getting Leo to Play With Her Soft Belly",
+            "button_label": "👑 Indulge Delphine's Habit (Play With & Knead Her Soft Belly)",
+            "spotlight_prose": (
+                f"**Delphine's Stage 3–4 Belly-Play Habit:** To keep Leo's undivided focus {where_phrase}, she has fallen "
+                f"into the breathless daily habit of catching his wrists and guiding his warm barista hands right onto her "
+                f"pillowy, rounded tummy and waist rolls—insisting he gently knead and 'verify' her soft belly warmth under "
+                f"transparent excuses about proofing dough and winter-mammal insulation!"
+            ),
+        }
+    else:
+        return {
+            "tier": "stage_5_plus_fold_embrace",
+            "badge": "👑 Stage 5+ Wager Habit: Inside Her Clothes (Bosom-Belly Crease & Lap Overlap)",
+            "button_label": "👑 Indulge Delphine's Stage 5+ Habit (Inside Her Clothes: Bosom-Belly & Lap Overlap)",
+            "spotlight_prose": (
+                f"**Delphine's Stage 5+ Intimate Fold Habit:** At her lush, heavy plushness {where_phrase}, she boldly pulls "
+                f"Leo close and shoves him (guiding and holding both of his hands and forearms) right inside her straining "
+                f"clothes—pressing him deep into the hot, velvety crease **where her heavy bosom meets her rounded upper belly**, "
+                f"or holding him snugly underneath **the heavy overlap fold where her plush apron belly covers her lap**!"
+            ),
+        }
 
 
 CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
@@ -1049,9 +1437,16 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
 }
 
 
-def get_wardrobe_category(location_id: str, week: int, day: int = 1, seed: int = 2026, cid: str = "delphine") -> str:
-    """Chooses which diversified outfit key a character wears in the current location/week/day."""
-    key, _, _ = select_character_outfit(cid, location_id, week, day=day, seed=seed, override="auto")
+def get_wardrobe_category(
+    location_id: str,
+    week: int,
+    day: int = 1,
+    seed: int = 2026,
+    cid: str = "delphine",
+    slot_idx: int = 0,
+) -> str:
+    """Chooses which diversified outfit key a character wears in the current location/week/day/slot."""
+    key, _, _ = select_character_outfit(cid, location_id, week, day=day, seed=seed, override="auto", slot_idx=slot_idx)
     return key
 
 
@@ -1076,13 +1471,17 @@ def describe_female_character(
     location_id: str,
     week: int,
     day: int = 1,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
     wardrobe_override: str = "auto",
     posture_override: str = "auto",
+    underwear_override: str = "auto",
+    persist_break: bool = False,
 ) -> Dict[str, Any]:
     """
-    Generates physical, Body Fat %, diversified 10-outfit wardrobe, dynamic posture (6 per girl),
+    Generates physical, Body Fat %, diversified 15–21 outfit wardrobe, 5–6 underwear sets,
+    build-specific rolls/folds/love-handles/muffin-tops, persistent broken-today & permanent replacement fit,
+    Delphine's Stage 3–4 & Stage 5+ hideaway habits, dynamic posture (6 per girl),
     highlighted Wardrobe Malfunction (Tiers 0–4), and speech-pattern-authentic denial line.
     """
     cid = char_state["id"]
@@ -1099,6 +1498,8 @@ def describe_female_character(
         day=day,
         seed=seed,
         override=wardrobe_override,
+        slot_idx=slot_idx,
+        char_state=char_state,
     )
     posture = select_character_posture(
         cid=cid,
@@ -1116,7 +1517,49 @@ def describe_female_character(
         outfit_key=outfit_key,
         metrics=metrics,
         posture=posture,
+        outfit_label=outfit_label,
+        char_state=char_state,
+        persist_break=persist_break,
     )
+    # Re-fetch per-outfit fit metrics AFTER evaluate_wardrobe_malfunction in case it just broke on this turn!
+    outfit_fit = get_outfit_fit_metrics(char_state, outfit_key, metrics)
+    anatomy_folds = compute_regional_folds_and_rolls(
+        cid=cid,
+        true_gain_kg=metrics["true_gain_kg"],
+        body_fat_pct=metrics["body_fat_pct"],
+        delta_bust_cm=metrics["delta_bust_cm"],
+        delta_waist_cm=metrics["delta_waist_cm"],
+        delta_hips_cm=metrics["delta_hips_cm"],
+        bloat_waist_cm=metrics["bloat_waist_cm"],
+        live_tension_kg=outfit_fit["live_tension_kg"],
+    )
+    metrics = dict(metrics)
+    metrics["anatomy_folds"] = anatomy_folds
+    metrics["resting_fit_status"] = outfit_fit["resting_fit_status"]
+    metrics["fit_status"] = outfit_fit["fit_status"]
+
+    u_key, u_label, u_desc = select_character_underwear(
+        cid=cid,
+        outfit_key=outfit_key,
+        week=week,
+        day=day,
+        slot_idx=slot_idx,
+        seed=seed,
+        override=underwear_override,
+        char_state=char_state,
+    )
+    u_fit = evaluate_underwear_fit(
+        cid=cid,
+        underwear_desc=u_desc,
+        underwear_key=u_key,
+        underwear_label=u_label,
+        metrics=metrics,
+        anatomy_folds=anatomy_folds,
+        char_state=char_state,
+        persist_break=persist_break,
+    )
+    delphine_habit = get_delphine_stage_habit_note(cid=cid, stage=stage, slot_idx=slot_idx, location_id=location_id)
+
     base_sol = get_character_micro_action(cid, stage, bloat_lvl)
     live_fit_action = malfunction["inline_prose"] if malfunction["inline_prose"] else base_sol["fit_action"]
     sol = {
@@ -1137,6 +1580,14 @@ def describe_female_character(
     elif metrics.get("satiety_hangover", 0.0) >= 0.16 and metrics["stomach_bloat_kg"] < 0.08:
         hang_note = f" *(Lingering post-feast fullness: appetite reduced to {metrics['appetite_readiness_pct']}%.)*"
 
+    outfit_clean = _strip_leading_article(outfit)
+    folds_sentence = f" {anatomy_folds['prose_clause']}" if anatomy_folds.get("prose_clause") else ""
+    rep_tag = (
+        f" *(upsized permanent replacement #{outfit_fit['times_replaced']})*"
+        if outfit_fit["times_replaced"] > 0 and not outfit_fit["is_broken_today"]
+        else ""
+    )
+
     if bvg == "baseline_clean":
         faded_note = (
             f" *(+{metrics['last_bloat_faded_kg']:.2f} kg of earlier meal bloat has digested away"
@@ -1155,7 +1606,7 @@ def describe_female_character(
             f"completely unchanged beneath {spec['skin']}."
         )
         fit_prose = (
-            f"Wearing {outfit}, the fabric drapes cleanly with effortless breathing room and a flat, unbloated "
+            f"Wearing {outfit}{rep_tag} ({u_fit['prose']}), the fabric drapes cleanly with effortless breathing room and a flat, unbloated "
             f"{metrics['waist_cm']:.1f} cm waist.{faded_note}{hang_note}"
         )
 
@@ -1184,27 +1635,23 @@ def describe_female_character(
             else f"+{metrics['glycogen_water_kg']:.2f} kg of lingering holiday/carb water puffiness on an empty stomach (draining away over the next few hours)"
         )
         fit_prose = (
-            f"**Temporary Bloat Only:** Although she hasn't gained real body fat yet, {bloat_detail} has temporarily "
+            f"**Temporary Bloat Only:** Although she hasn't gained real body fat or permanent rolls yet, {bloat_detail} has temporarily "
             f"distended her waist from {metrics['resting_waist_cm']:.1f} cm out to **{metrics['waist_cm']:.1f} cm "
-            f"(+{metrics['bloat_waist_cm']:.1f} cm bloat)**. Wearing {outfit}, it still fits her trim hips and shoulders cleanly, "
-            f"yet feels {metrics['fit_status'].lower()} right across her warm, rounded post-pastry tummy—most of that physical volume "
+            f"(+{metrics['bloat_waist_cm']:.1f} cm bloat)**. Wearing {outfit} ({u_fit['prose']}), it still fits her trim hips and shoulders cleanly, "
+            f"yet feels {outfit_fit['fit_status'].lower()} right across her warm, rounded post-pastry tummy—most of that physical volume "
             f"will fade away as water/digestion{conv_clause}."
         )
 
     else:
         gain_pattern = spec.get("gain_pattern_prose", "")
-        gain_sentence = (
-            f" {gain_pattern[0].upper()}{gain_pattern[1:]}."
-            if gain_pattern
-            else ""
-        )
+        gain_sentence = f" {gain_pattern[0].upper()}{gain_pattern[1:]}." if gain_pattern else ""
         thigh_note = f" ({metrics['thigh_cm']:.0f} cm thighs)"
         if stage <= 1:
             physique_prose = (
                 f"At a permanent tissue weight of {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), a subtle, lasting seasonal softness has "
                 f"rounded her cheeks, hips, and {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm "
-                f"empty-stomach silhouette{thigh_note}.{gain_sentence}"
+                f"empty-stomach silhouette{thigh_note}.{gain_sentence}{folds_sentence}"
             )
         elif stage == 2:
             physique_prose = (
@@ -1212,63 +1659,63 @@ def describe_female_character(
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), weeks of Gilded Finch surpluses have "
                 f"given her permanently rounder cheeks, fuller thighs, and lush "
                 f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting curves{thigh_note} that stay "
-                f"with her even first thing in the morning.{gain_sentence}"
+                f"with her even first thing in the morning.{gain_sentence}{folds_sentence}"
             )
         elif stage == 3:
             physique_prose = (
                 f"At {metrics['true_weight_kg']:.1f} kg of true permanent mass ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her frame has blossomed into "
                 f"top-to-bottom softness ({metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting{thigh_note})—plump "
-                f"cheeks, cushioned upper arms, generous hips, and a permanent soft tummy.{gain_sentence}"
+                f"cheeks, cushioned upper arms, generous hips, and a permanent soft tummy.{gain_sentence}{folds_sentence}"
             )
         elif stage == 4:
             physique_prose = (
                 f"Carrying {metrics['true_weight_kg']:.1f} kg of permanent chubby-curvy fullness ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her resting proportions stand at "
                 f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm{thigh_note} with a soft double-curve under "
-                f"her chin and pillowy waist rolls even before breakfast.{gain_sentence}"
+                f"her chin and pillowy waist rolls even before breakfast.{gain_sentence}{folds_sentence}"
             )
         elif stage == 5:
             physique_prose = (
                 f"Now at a luxuriantly plump {metrics['true_weight_kg']:.1f} kg of permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her "
                 f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves{thigh_note}, rosy round cheeks, "
-                f"and soft rounded belly rest permanently against her lap 24/7.{gain_sentence}"
+                f"and soft rounded belly rest permanently against her lap 24/7.{gain_sentence}{folds_sentence}"
             )
         elif stage == 6:
             physique_prose = (
                 f"Swelling to a deeply plump {metrics['true_weight_kg']:.1f} kg of permanent mass ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), cushioned double-tiered waist rolls, "
                 f"dimpled upper arms, wide {metrics['hips_cm']:.0f} cm hips, and a heavy, rounded belly fill out her "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm silhouette{thigh_note} around the clock.{gain_sentence}"
+                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm silhouette{thigh_note} around the clock.{gain_sentence}{folds_sentence}"
             )
         elif stage == 7:
             physique_prose = (
                 f"Weighing a heavily voluptuous {metrics['true_weight_kg']:.1f} kg of real permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her doughy-soft "
                 f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm figure{thigh_note} sways warmly with every step—"
-                f"full round cheeks framing a permanent soft under-chin curve while her plush belly drapes heavily across her lap.{gain_sentence}"
+                f"full round cheeks framing a permanent soft under-chin curve while her plush belly drapes heavily across her lap.{gain_sentence}{folds_sentence}"
             )
         elif stage == 8:
             physique_prose = (
                 f"Carrying a lavishly heavy, pillowy-round {metrics['true_weight_kg']:.1f} kg of permanent curves ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her expansive "
                 f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm frame{thigh_note} features deeply cushioned shoulders, "
-                f"thick plush thighs brushing together, and a broad, soft apron of permanent belly fullness even on an empty morning stomach.{gain_sentence}"
+                f"thick plush thighs brushing together, and a broad, soft apron of permanent belly fullness even on an empty morning stomach.{gain_sentence}{folds_sentence}"
             )
         else:
             physique_prose = (
                 f"At a sumptuously massive, ultra-plump {metrics['true_weight_kg']:.1f} kg of permanent tissue ({metrics['true_weight_lbs']:.1f} lbs, "
                 f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str} — over +50 kg of lasting indulgence!), her "
                 f"breathtakingly wide {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm curves{thigh_note}, "
-                f"plush rosy cheeks, heavy bust, and deep, pillowy belly rolls dominate every booth and counter stool 24/7.{gain_sentence}"
+                f"plush rosy cheeks, heavy bust, and deep, pillowy belly rolls dominate every booth and counter stool 24/7.{gain_sentence}{folds_sentence}"
             )
 
         if bvg == "actual_gain_unbloated":
             fit_prose = (
                 f"**100% Permanent Curves (Zero Active Bloat):** Even on a settled, unbloated stomach (+{metrics['bloat_waist_cm']:.1f} cm bloat), "
-                f"her {outfit} sits at **{metrics['resting_fit_status'].lower()}** across her fuller hips, chest, and "
-                f"{metrics['resting_waist_cm']:.1f} cm waist—proving it isn't temporary coffee fullness anymore.{hang_note}"
+                f"her {outfit_clean}{rep_tag} sits at **{outfit_fit['resting_fit_status'].lower()}** across her fuller hips, chest, and "
+                f"{metrics['resting_waist_cm']:.1f} cm waist ({u_fit['prose']})—proving it isn't temporary coffee fullness anymore.{hang_note}"
             )
         else:
             cap_note = (
@@ -1283,10 +1730,10 @@ def describe_female_character(
                 else ""
             )
             fit_prose = (
-                f"**Permanent Gain + Active Bloat:** On top of {outfit} already sitting at *{metrics['resting_fit_status'].lower()}* "
-                f"on an empty stomach, +{metrics['total_bloat_kg']:.2f} kg of fresh treat bloat{cap_note} pushes her waist from "
+                f"**Permanent Gain + Active Bloat:** On top of {outfit}{rep_tag} already sitting at *{outfit_fit['resting_fit_status'].lower()}* "
+                f"on an empty stomach ({u_fit['prose']}), +{metrics['total_bloat_kg']:.2f} kg of fresh treat bloat{cap_note} pushes her waist from "
                 f"{metrics['resting_waist_cm']:.1f} cm out to **{metrics['waist_cm']:.1f} cm (+{metrics['bloat_waist_cm']:.1f} cm)**, "
-                f"escalating her waistband to **{metrics['fit_status'].lower()}**!"
+                f"escalating her waistband to **{outfit_fit['fit_status'].lower()}**!"
             )
 
     denial_line, denial_mode = generate_heroine_denial_quote(
@@ -1299,6 +1746,11 @@ def describe_female_character(
     )
     voice_profile = HEROINE_SPEECH_PROFILES[cid]
     action_prose = f" Right now ({posture['label']}), she {posture['prose']}, and {live_fit_action}."
+    habit_suffix = (
+        f"\n\n{delphine_habit['spotlight_prose']}"
+        if (delphine_habit and (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove"))
+        else ""
+    )
 
     return {
         "id": cid,
@@ -1308,11 +1760,18 @@ def describe_female_character(
         "outfit_key": outfit_key,
         "outfit_label": outfit_label,
         "outfit": outfit,
+        "outfit_fit": outfit_fit,
+        "underwear_key": u_key,
+        "underwear_label": u_label,
+        "underwear": u_desc,
+        "underwear_fit": u_fit,
+        "anatomy_folds": anatomy_folds,
+        "delphine_habit": delphine_habit,
         "posture": posture,
         "wardrobe_malfunction": malfunction,
         "micro_actions": sol,
         "voice_short": voice_profile["voice_short"],
         "denial_mode": denial_mode,
-        "full_description": f"{header_prose} {physique_prose} {fit_prose}{action_prose}",
+        "full_description": f"{header_prose} {physique_prose} {fit_prose}{action_prose}{habit_suffix}",
         "denial_quote": denial_line,
     }

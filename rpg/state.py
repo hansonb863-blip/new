@@ -20,6 +20,7 @@ from rpg.data import (
     LOCATIONS,
     SLOTS_PER_DAY,
     INTRADAY_SLOT_HOURS,
+    AFTER_CLOSE_SLOT_IDX,
     DAYS_PER_WEEK,
     SEMESTER_WEEKS,
     SEMESTER_MILESTONES,
@@ -41,6 +42,17 @@ from rpg.metabolism import (
 from rpg.appearance import describe_female_character
 from rpg.narrative import select_present_girls, build_scene_opening
 from rpg.llm import generate_scene_opening_with_claude
+from rpg.continuity import (
+    compute_heroine_continuity_delta,
+    record_heroine_episodic_turn,
+    build_tail_preserving_snippets,
+    extract_recent_anti_echo_guard,
+    ensure_campaign_beat_sheet,
+    scan_and_record_campaign_beats,
+    format_campaign_beat_sheet_for_llm,
+    record_hideaway_night_digest,
+    attach_overnight_replacements_to_hideaway_digest,
+)
 
 AUTOSAVE_FILENAME = "autosave.save.json"
 AUTOSAVE_PREV_FILENAME = "autosave_prev.save.json"
@@ -216,17 +228,8 @@ def flip_leo_flashcard(game: Dict[str, Any], preferred_id: str = "") -> Dict[str
 
 
 def _recent_story_snippets(story_log: List[Dict[str, Any]]) -> List[str]:
-    """Extracts last 2 turns of narrative context for slice-of-life continuity."""
-    snippets: List[str] = []
-    for entry in story_log[-2:]:
-        scene_txt = entry.get("scene_text") or (
-            f"{entry.get('intro', '')}\n\n{entry.get('hook', '')}".strip()
-        )
-        out_txt = entry.get("outcome") or ""
-        combined = f"[{entry.get('header', '')}]\n{scene_txt}\n{out_txt}".strip()
-        if combined:
-            snippets.append(combined[:1800])
-    return snippets
+    """Extracts last 3 turns with Head + Outcome-Tail slicing so ending button-pops, habits & punchlines never clip."""
+    return build_tail_preserving_snippets(story_log, max_turns=3, head_chars=650, outcome_tail_chars=1350)
 
 
 def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
@@ -234,7 +237,8 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
     seed = int(game.get("seed", 2026))
     week = int(game.get("week", 1))
     day = int(game.get("day", 1))
-    slot_idx = int(game.get("slot_idx", 1))
+    slot_idx = min(max(0, int(game.get("slot_idx", 0))), len(SLOTS_PER_DAY) - 1)
+    game["slot_idx"] = slot_idx
     loc_id = game.get("location_id", "gilded_finch")
     if loc_id not in LOCATIONS:
         loc_id = "gilded_finch"
@@ -243,6 +247,7 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
     game["daily_weather"] = get_daily_canadian_weather(week, day, seed)
     w_ov = game.setdefault("wardrobe_overrides", {})
     p_ov = game.setdefault("posture_overrides", {})
+    u_ov = game.setdefault("underwear_overrides", {})
 
     sc = game.get("current_scene", {})
     sc["daily_weather"] = game["daily_weather"]
@@ -257,10 +262,22 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
                 seed=seed,
                 wardrobe_override=w_ov.get(cid, "auto"),
                 posture_override=p_ov.get(cid, "auto"),
+                underwear_override=u_ov.get(cid, "auto"),
+                persist_break=True,
             )
             for cid in sc["present_ids"]
             if cid in game["characters"]
         ]
+        for s in sc["spotlights"]:
+            s["continuity_delta"] = compute_heroine_continuity_delta(
+                cid=s["id"],
+                char_state=game["characters"][s["id"]],
+                spot=s,
+                week=week,
+                day=day,
+                turn_count=int(game.get("turn_count", 1)),
+                seed=seed,
+            )
 
 
 def create_new_game(
@@ -272,12 +289,12 @@ def create_new_game(
     player_name = "Leo"
     rng = random.Random(seed)
     char_states = {cid: init_character_state(cid) for cid in CHARACTERS}
-    secrets_known = {"bet": False, "heartbreaker": False, "lantern_dice": False}
+    secrets_known = {"bet": False, "heartbreaker": False, "lantern_dice": False, "secret_hideaway": False}
     speech_memory = {"used_animal_ids": [], "used_lines": {}, "last_cadence_id": ""}
 
     week = 1
     day = 1
-    slot_idx = 1  # Afternoon Café Shift
+    slot_idx = 0  # Daytime Campus & Café Shift (advances straight to After-Close Secret Hideaway!)
     location_id = "gilded_finch"
     daily_weather = get_daily_canadian_weather(week, day, seed)
 
@@ -295,6 +312,7 @@ def create_new_game(
         speech_memory=speech_memory,
         slot_idx=slot_idx,
         seed=seed,
+        turn_count=1,
     )
 
     llm_error = None
@@ -317,7 +335,8 @@ def create_new_game(
         )
         if claude_text:
             current_scene["full_narrative"] = claude_text
-            current_scene["generated_by"] = llm_config["model_id"]
+            eff_tag = llm_config.get("_last_effort_badge", llm_config.get("effort", "auto"))
+            current_scene["generated_by"] = f"{llm_config['model_id']} [{eff_tag}]"
         else:
             llm_error = err
 
@@ -332,6 +351,7 @@ def create_new_game(
         "daily_weather": daily_weather,
         "wardrobe_overrides": {},
         "posture_overrides": {},
+        "underwear_overrides": {},
         "characters": char_states,
         "secrets_known": secrets_known,
         "leo_speech_memory": speech_memory,
@@ -344,6 +364,9 @@ def create_new_game(
         "last_outcome_generated_by": "",
         "last_llm_error": llm_error,
         "daily_metabolism_notes": [],
+        "campaign_beat_sheet": [],
+        "new_campaign_beats": [],
+        "last_night_hideaway_digest": None,
         "story_log": [
             {
                 "turn": 1,
@@ -354,6 +377,20 @@ def create_new_game(
             }
         ],
     }
+    for s in current_scene["spotlights"]:
+        record_heroine_episodic_turn(
+            cid=s["id"],
+            char_state=char_states[s["id"]],
+            spot=s,
+            week=week,
+            day=day,
+            slot_name=SLOTS_PER_DAY[slot_idx],
+            location_id=location_id,
+            turn_count=1,
+            seed=seed,
+            action_summary="Opening Labour Day Welcome shift at The Gilded Finch",
+        )
+    scan_and_record_campaign_beats(game, event_hint="start")
     trigger_autosave(game, reason="New Canadian academic year started")
     return game
 
@@ -390,11 +427,17 @@ def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, 
     if "leo_cadence" not in sc:
         sc["leo_cadence"] = draw_leo_cadence(random.SystemRandom(), speech_memory=mem)
 
+    game["slot_idx"] = min(max(0, int(game.get("slot_idx", 0))), len(SLOTS_PER_DAY) - 1)
+    game.setdefault("secrets_known", {}).setdefault("secret_hideaway", False)
     game.setdefault("wardrobe_overrides", {})
     game.setdefault("posture_overrides", {})
+    game.setdefault("underwear_overrides", {})
     game.setdefault("last_action_ledger", "")
     game.setdefault("last_outcome_generated_by", "")
     game.setdefault("last_timeskip_report", None)
+    ensure_campaign_beat_sheet(game)
+    game.setdefault("new_campaign_beats", [])
+    game.setdefault("last_night_hideaway_digest", None)
     refresh_scene_spotlights(game)
     return game
 
@@ -409,14 +452,40 @@ def advance_to_next_slot(
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
     mem = ensure_leo_speech_memory(game)
 
-    prev_slot_idx = game["slot_idx"]
-    hrs_elapsed = INTRADAY_SLOT_HOURS.get(prev_slot_idx, 4.5)
+    prev_slot_idx = min(max(0, int(game.get("slot_idx", 0))), len(SLOTS_PER_DAY) - 1)
+    hrs_elapsed = INTRADAY_SLOT_HOURS.get(prev_slot_idx, 8.5)
     game["slot_idx"] += 1
     game["daily_metabolism_notes"] = []
     game["last_llm_error"] = None
     game["last_timeskip_report"] = None
 
+    # Ensure outgoing turn's present girls (and hideaway night if advancing from slot 1 without action) are snapshotted
+    prev_sc = game.get("current_scene", {})
+    if not game.get("awaiting_next_slot") and prev_sc.get("spotlights"):
+        prev_slot_lbl = SLOTS_PER_DAY[prev_slot_idx]
+        for ps in prev_sc["spotlights"]:
+            if ps["id"] in game["characters"]:
+                record_heroine_episodic_turn(
+                    cid=ps["id"],
+                    char_state=game["characters"][ps["id"]],
+                    spot=ps,
+                    week=game["week"],
+                    day=game["day"],
+                    slot_name=prev_slot_lbl,
+                    location_id=game.get("location_id", "gilded_finch"),
+                    turn_count=game["turn_count"],
+                    seed=game["seed"],
+                )
+        if prev_slot_idx == AFTER_CLOSE_SLOT_IDX:
+            d_ps = next((ps for ps in prev_sc["spotlights"] if ps["id"] == "delphine"), None)
+            if d_ps is not None:
+                record_hideaway_night_digest(game, game["week"], game["day"], d_ps)
+
     if game["slot_idx"] >= len(SLOTS_PER_DAY):
+        d_broken_before_sleep = [
+            binfo.get("outfit_label", okey)
+            for okey, binfo in game["characters"]["delphine"].get("broken_outfits_today", {}).items()
+        ]
         notes = simulate_end_of_day_metabolism(
             all_char_states=game["characters"],
             week=game["week"],
@@ -424,6 +493,8 @@ def advance_to_next_slot(
             interacted_today_at_cafe=game["fed_at_cafe_today"],
             rng=rng,
         )
+        if d_broken_before_sleep:
+            attach_overnight_replacements_to_hideaway_digest(game, d_broken_before_sleep)
         game["daily_metabolism_notes"] = notes
         game["fed_at_cafe_today"] = []
         game["slot_idx"] = 0
@@ -436,6 +507,8 @@ def advance_to_next_slot(
             decay_intraday_bloat(cstate, overnight=False, hours_elapsed=hrs_elapsed)
 
     game["daily_weather"] = get_daily_canadian_weather(game["week"], game["day"], game["seed"])
+    if game["slot_idx"] == AFTER_CLOSE_SLOT_IDX and next_location_id not in LOCATIONS:
+        next_location_id = "vauclair_alcove"
     game["location_id"] = next_location_id
     game["turn_count"] += 1
     game["awaiting_next_slot"] = False
@@ -454,6 +527,7 @@ def advance_to_next_slot(
 
     w_ov = game.setdefault("wardrobe_overrides", {})
     p_ov = game.setdefault("posture_overrides", {})
+    u_ov = game.setdefault("underwear_overrides", {})
 
     scene = build_scene_opening(
         player_name="Leo",
@@ -470,10 +544,22 @@ def advance_to_next_slot(
         seed=game["seed"],
         wardrobe_overrides=w_ov,
         posture_overrides=p_ov,
+        underwear_overrides=u_ov,
+        turn_count=game["turn_count"],
+        last_night_hideaway_digest=game.get("last_night_hideaway_digest"),
     )
+
+    if game["slot_idx"] == AFTER_CLOSE_SLOT_IDX:
+        d_sc_spot = next((s for s in scene["spotlights"] if s["id"] == "delphine"), None)
+        if d_sc_spot is not None:
+            record_hideaway_night_digest(game, game["week"], game["day"], d_sc_spot)
+
+    game["new_campaign_beats"] = scan_and_record_campaign_beats(game, event_hint="rollover")
 
     if llm_config and llm_config.get("enabled"):
         prior_hist = _recent_story_snippets(game["story_log"])
+        anti_echo = extract_recent_anti_echo_guard(game["story_log"])
+        beats_txt = format_campaign_beat_sheet_for_llm(game)
         claude_text, err = generate_scene_opening_with_claude(
             config=llm_config,
             player_name="Leo",
@@ -491,10 +577,16 @@ def advance_to_next_slot(
             seed=game["seed"],
             wardrobe_overrides=w_ov,
             posture_overrides=p_ov,
+            underwear_overrides=u_ov,
+            turn_count=game["turn_count"],
+            campaign_beats_text=beats_txt,
+            anti_echo_guard=anti_echo,
+            morning_gossip_directive=scene.get("morning_gossip_directive", ""),
         )
         if claude_text:
             scene["full_narrative"] = claude_text
-            scene["generated_by"] = llm_config["model_id"]
+            eff_tag = llm_config.get("_last_effort_badge", llm_config.get("effort", "auto"))
+            scene["generated_by"] = f"{llm_config['model_id']} [{eff_tag}]"
         else:
             game["last_llm_error"] = err
 
@@ -549,7 +641,7 @@ def execute_multiweek_timeskip(
 
     game["week"] = report["new_week"]
     game["day"] = report["new_day"]
-    game["slot_idx"] = 1
+    game["slot_idx"] = 0
     game["daily_weather"] = get_daily_canadian_weather(game["week"], game["day"], game["seed"])
 
     active_hol = game["daily_weather"].get("active_holiday")
@@ -572,7 +664,7 @@ def execute_multiweek_timeskip(
     if focus_girls:
         present_ids = [g for g in focus_girls if g in CHARACTERS][:3]
         if len(present_ids) < 2:
-            extra = select_present_girls(next_location_id, game["week"], 1, game["characters"], rng)
+            extra = select_present_girls(next_location_id, game["week"], 0, game["characters"], rng)
             for eg in extra:
                 if eg not in present_ids and len(present_ids) < 3:
                     present_ids.append(eg)
@@ -582,6 +674,7 @@ def execute_multiweek_timeskip(
 
     w_ov = game.setdefault("wardrobe_overrides", {})
     p_ov = game.setdefault("posture_overrides", {})
+    u_ov = game.setdefault("underwear_overrides", {})
 
     scene = build_scene_opening(
         player_name="Leo",
@@ -599,10 +692,16 @@ def execute_multiweek_timeskip(
         seed=game["seed"],
         wardrobe_overrides=w_ov,
         posture_overrides=p_ov,
+        underwear_overrides=u_ov,
+        turn_count=game["turn_count"],
     )
+    game["last_night_hideaway_digest"] = None
+    game["new_campaign_beats"] = scan_and_record_campaign_beats(game, event_hint="timeskip")
 
     if llm_config and llm_config.get("enabled"):
         prior_hist = _recent_story_snippets(game["story_log"])
+        anti_echo = extract_recent_anti_echo_guard(game["story_log"])
+        beats_txt = format_campaign_beat_sheet_for_llm(game)
         claude_text, err = generate_scene_opening_with_claude(
             config=llm_config,
             player_name="Leo",
@@ -621,10 +720,15 @@ def execute_multiweek_timeskip(
             seed=game["seed"],
             wardrobe_overrides=w_ov,
             posture_overrides=p_ov,
+            underwear_overrides=u_ov,
+            turn_count=game["turn_count"],
+            campaign_beats_text=beats_txt,
+            anti_echo_guard=anti_echo,
         )
         if claude_text:
             scene["full_narrative"] = claude_text
-            scene["generated_by"] = llm_config["model_id"]
+            eff_tag = llm_config.get("_last_effort_badge", llm_config.get("effort", "auto"))
+            scene["generated_by"] = f"{llm_config['model_id']} [{eff_tag}]"
         else:
             game["last_llm_error"] = err
 
@@ -665,8 +769,14 @@ def import_save_json(raw_json: str) -> Dict[str, Any]:
         sc["full_narrative"] = f"{sc.get('intro', '')}\n\n{sc.get('interaction_hook', '')}".strip()
     loaded["player_name"] = "Leo"
     loaded.setdefault("last_timeskip_report", None)
+    loaded["slot_idx"] = min(max(0, int(loaded.get("slot_idx", 0))), len(SLOTS_PER_DAY) - 1)
+    loaded.setdefault("secrets_known", {}).setdefault("secret_hideaway", False)
     loaded.setdefault("wardrobe_overrides", {})
     loaded.setdefault("posture_overrides", {})
+    loaded.setdefault("underwear_overrides", {})
+    ensure_campaign_beat_sheet(loaded)
+    loaded.setdefault("new_campaign_beats", [])
+    loaded.setdefault("last_night_hideaway_digest", None)
     loaded["daily_weather"] = get_daily_canadian_weather(
         int(loaded.get("week", 1)),
         int(loaded.get("day", 1)),

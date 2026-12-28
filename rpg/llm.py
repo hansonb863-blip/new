@@ -13,7 +13,7 @@ from typing import Dict, Any, List, Optional, Tuple
 import httpx
 import streamlit as st
 
-from rpg.data import CHARACTERS, LOCATIONS, SEMESTER_MILESTONES
+from rpg.data import CHARACTERS, LOCATIONS, SEMESTER_MILESTONES, AFTER_CLOSE_SLOT_IDX
 from rpg.canadian_calendar import get_daily_canadian_weather
 from rpg.leo_persona import (
     LEO_SPEECH_CADENCES,
@@ -23,11 +23,16 @@ from rpg.leo_persona import (
 from rpg.heroine_speech import build_claude_heroine_voice_directive
 from rpg.metabolism import get_character_metrics
 from rpg.appearance import describe_female_character
+from rpg.continuity import (
+    SMART_EFFORT_LEVELS,
+    resolve_scene_thinking_effort,
+    compute_heroine_continuity_delta,
+)
 
 DEFAULT_CLAUDE_MODEL = "claude-sonnet-5-6"
 FALLBACK_CLAUDE_MODEL = "claude-sonnet-5-5"
 OPENROUTER_CLAUDE_MODEL = "anthropic/claude-sonnet-5.6"
-VALID_EFFORT_LEVELS = ["low", "medium", "high", "xhigh", "max"]
+VALID_EFFORT_LEVELS = SMART_EFFORT_LEVELS  # ['auto', 'low', 'medium', 'high', 'xhigh', 'max']
 
 
 def _read_local_dotenv() -> Dict[str, str]:
@@ -49,7 +54,7 @@ def _read_local_dotenv() -> Dict[str, str]:
 
 def resolve_api_config(
     sidebar_key: str = "",
-    sidebar_effort: str = "low",
+    sidebar_effort: str = "auto",
     sidebar_provider: str = "auto",
     custom_model_override: str = "",
 ) -> Dict[str, Any]:
@@ -75,7 +80,7 @@ def resolve_api_config(
             or dotenv_map.get("OPENROUTER_API_KEY", "").strip()
         )
 
-    effort = sidebar_effort if sidebar_effort in VALID_EFFORT_LEVELS else "low"
+    effort = sidebar_effort if sidebar_effort in VALID_EFFORT_LEVELS else "auto"
 
     if sidebar_provider == "openrouter" or (sidebar_provider == "auto" and key.startswith("sk-or-")):
         provider = "openrouter"
@@ -101,19 +106,20 @@ def _describe_stage_for_novelist(
     location_id: str,
     week: int,
     day: int = 1,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
-    slot_name: str = "Afternoon Café Shift",
+    slot_name: str = "Daytime Campus & Café Shift",
     player_name: str = "Leo",
     wardrobe_override: str = "auto",
     posture_override: str = "auto",
+    underwear_override: str = "auto",
+    turn_count: int = 1,
 ) -> str:
     """
-    Translates live Python stats, diversified Canadian outfit, dynamic posture, and Wardrobe Malfunction
-    into literary & vocal notes for Claude Sonnet 5.6.
+    Translates live Python stats, 126-outfit wardrobe, 41-set underwear underlayer, build-specific rolls/folds,
+    persistent broken-today / replaced outfit status, dynamic posture, and Delphine's hideaway habits for Claude Sonnet 5.6.
     """
     spec = CHARACTERS[cid]
-    m = get_character_metrics(char_state)
     spot = describe_female_character(
         char_state,
         location_id,
@@ -123,13 +129,16 @@ def _describe_stage_for_novelist(
         seed=seed,
         wardrobe_override=wardrobe_override,
         posture_override=posture_override,
+        underwear_override=underwear_override,
+        persist_break=False,
     )
+    m = spot["metrics"]
     sol = spot["micro_actions"]
     posture = spot["posture"]
     malf = spot["wardrobe_malfunction"]
+    folds = spot["anatomy_folds"]
     stage = m["stage"]
     bvg = m["bloat_vs_gain_state"]
-
     bf_note = f"{m['body_fat_pct']:.1f}% body fat ({m['delta_bf_pct']:+.1f}% from September)"
 
     permanent_body_notes_map = {
@@ -151,19 +160,19 @@ def _describe_stage_for_novelist(
         ),
         4: (
             f"PERMANENT PHYSIQUE (STAGE 4: HEAVY CURVY/CHUBBY GAIN [+12.5–18 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
-            f"She carries a distinctly plush, heavy-curved figure with rosy round cheeks and a soft cushioned waist even on an empty stomach."
+            f"She carries a distinctly plush, heavy-curved figure with rosy round cheeks and pillowy waist rolls even on an empty stomach."
         ),
         5: (
             f"PERMANENT PHYSIQUE (STAGE 5: LUXURIANTLY PLUMP GAIN [+18–25 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
-            f"She has grown unmistakably plump all over—full cheeks, soft arms, wide hips, and a soft rounded belly that stays with her 24/7."
+            f"She has grown unmistakably plump all over—full cheeks, soft arms, wide hips, heavy bosom resting against her upper belly, and a rounded belly draping onto her lap 24/7."
         ),
         6: (
             f"PERMANENT PHYSIQUE (STAGE 6: DEEPLY PLUMP & CUSHION-CURVED [+25–33 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
-            f"She carries cushioned double-tiered waist rolls, dimpled upper arms, wide plush hips, and a heavy rounded belly 24/7."
+            f"She carries cushioned double-tiered waist rolls, dimpled upper arms, wide plush hips, and a heavy lap-overlapping belly 24/7."
         ),
         7: (
             f"PERMANENT PHYSIQUE (STAGE 7: HEAVILY VOLUPTUOUS & DOUGHY-SOFT [+33–41 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
-            f"Her doughy-soft, heavily voluptuous figure sways warmly with every step, with a soft under-chin curve and plush belly resting heavily across her lap."
+            f"Her doughy-soft, heavily voluptuous figure sways warmly with every step, with a soft under-chin curve and plush belly draping heavily across her lap."
         ),
         8: (
             f"PERMANENT PHYSIQUE (STAGE 8: LAVISHLY HEAVY & PILLOWY-ROUND [+41–50 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
@@ -194,57 +203,59 @@ def _describe_stage_for_novelist(
             f"Her {spot['outfit']} drapes cleanly and comfortably with easy breathing room."
         )
     elif bvg == "bloat_only":
-        over_hint = (
-            f" Her stomach has been pushed to/past her {m['stomach_capacity_kg']:.2f} kg comfortable limit ({m['stomach_fill_pct']:.0f}% full)!"
-            if m["stomach_fill_pct"] >= 98.0
-            else ""
-        )
         bloat_note = (
             f"TEMPORARY BLOAT STATUS (TEMPORARY BLOAT ONLY — NOT REAL FAT GAIN): She just ate/drank +{m['total_bloat_kg']:.2f} kg "
             f"of rich café treats (+{m['stomach_bloat_kg']:.2f} kg physical bolus + +{m['glycogen_water_kg']:.2f} kg carb water){cap_summary}, "
-            f"temporarily rounding ONLY her stomach/waistline (+{m['bloat_waist_cm']:.1f} cm waist fullness).{over_hint} "
-            f"Keep her face, arms, hips, and thighs completely trim! Show her rounded post-treat belly pressing against "
-            f"the waistband/tie/buttons of her {spot['outfit']} ({m['fit_status']})."
+            f"temporarily rounding ONLY her stomach/waistline (+{m['bloat_waist_cm']:.1f} cm waist fullness). "
+            f"Keep her face, arms, hips, and thighs completely trim!"
         )
     elif bvg == "actual_gain_unbloated":
         bloat_note = (
             f"TEMPORARY BLOAT STATUS (ZERO ACTIVE BLOAT — 100% REAL PERMANENT GAIN): Her stomach is completely empty/settled right now "
             f"(0.00 / {m['stomach_capacity_kg']:.2f} kg), yet her {spot['outfit']} STILL sits at '{m['resting_fit_status']}' across her "
-            f"hips, thighs, chest, and waist! Highlight the comedic irony if she tries to blame 'temporary coffee/water bloat' when her "
-            f"outfit is straining around her hips and bust before she's even eaten!"
+            f"hips, thighs, chest, and waist!"
         )
     else:
-        over_hint = (
-            f" She has pushed up to/past her {m['stomach_capacity_kg']:.2f} kg comfortable limit ({m['stomach_fill_pct']:.0f}% full)!"
-            if m["stomach_fill_pct"] >= 98.0
-            else ""
-        )
         bloat_note = (
             f"TEMPORARY BLOAT STATUS (ACTIVE BLOAT STACKED ON REAL GAIN): On top of her permanent +{m['true_gain_kg']:.1f} kg curves "
             f"(which already leave {spot['outfit']} at '{m['resting_fit_status']}'), +{m['total_bloat_kg']:.2f} kg of fresh pastry/drink "
-            f"fullness{cap_summary} adds +{m['bloat_waist_cm']:.1f} cm of immediate belly roundness, pushing her waistband to '{m['fit_status']}'!{over_hint}"
+            f"fullness{cap_summary} adds +{m['bloat_waist_cm']:.1f} cm of immediate belly roundness, pushing her waistband to '{m['fit_status']}'!"
         )
 
+    rolls_folds_note = (
+        f"BUILD-SPECIFIC ROLLS, FOLDS, LOVE-HANDLES & MUFFIN-TOP ({m['gain_focus_short']}): "
+        f"{folds['summary_badge']}. {folds['prose_clause'] or 'No permanent fat rolls yet.'} "
+        f"(Measurements: {m['bust_cm']:.0f}B-{m['resting_waist_cm']:.0f}W-{m['hips_cm']:.0f}H-{m['thigh_cm']:.0f}T cm)."
+    )
     appetite_limit_note = (
         f"BUILD-SPECIFIC CONSUMPTION LIMIT & POST-FEAST APPETITE STATE ({m['build_archetype']}): "
         f"Base limit {m['base_stomach_capacity_kg']:.2f} kg -> live comfortable limit {m['stomach_capacity_kg']:.2f} kg "
-        f"(+{m['gastric_stretch_kg']:.2f} / +{m['trainable_stretch_cap_kg']:.2f} kg trained stretch [{m['stretch_trained_pct']}% trained]), "
-        f"personal single-meal push ceiling {m['max_push_capacity_kg']:.2f} kg ({m['max_push_pct']}%), "
-        f"live appetite: {m['appetite_status_label']} (heavy-weight post-feast hangover resistance: {m['heavy_resistance_pct']}%)."
+        f"([{m['stretch_trained_pct']}% trained]), single-meal push ceiling {m['max_push_capacity_kg']:.2f} kg ({m['max_push_pct']}%), "
+        f"live appetite: {m['appetite_status_label']} (heavy-weight hangover resistance: {m['heavy_resistance_pct']}%)."
     )
-    gain_distribution_note = (
-        f"BUILD-SPECIFIC WEIGHT-GAIN DISTRIBUTION ({m['gain_focus_short']}): "
-        f"{m['gain_pattern_prose']} (Measurements: {m['bust_cm']:.0f}B-{m['resting_waist_cm']:.0f}W-{m['hips_cm']:.0f}H-{m['thigh_cm']:.0f}T cm; "
-        f"Forbes lean/fat constant C={m['forbes_c']:.1f}, bloat-to-waist sensitivity {m['bloat_waist_mult']:.2f}x)."
+    malfunction_note = (
+        f"ACTIVE OUTFIT, UNDERWEAR SET, DYNAMIC POSTURE & PERSISTENT BROKEN/REPLACED STATUS:\n"
+        f"  * Outer Outfit ({spot['outfit_label']} — {malf['replacement_badge']}): {spot['outfit']}\n"
+        f"  * Active Underwear Set ({spot['underwear_label']} — {spot['underwear_fit']['status_badge']}): {spot['underwear']} ({spot['underwear_fit']['prose']})\n"
+        f"  * Active Posture ({posture['label']}): She {posture['prose']}.\n"
+        f"  * Wardrobe Malfunction ({malf['tier_badge']} — {malf['cause_tag']}): {malf['detail']}"
+    )
+    habit_note = (
+        f"\n- DELPHINE'S STAGE-SPECIFIC WAGER HABIT WITH {player_name.upper()}: {spot['delphine_habit']['spotlight_prose']}"
+        if spot.get("delphine_habit")
+        else ""
     )
 
-    malfunction_note = (
-        f"ACTIVE OUTFIT, DYNAMIC POSTURE & HIGHLIGHTED WARDROBE MALFUNCTION:\n"
-        f"  * Outfit ({spot['outfit_label']}): {spot['outfit']}\n"
-        f"  * Active Posture ({posture['label']}): She {posture['prose']}.\n"
-        f"  * Wardrobe Malfunction ({malf['tier_badge']} — {malf['cause_tag']}): {malf['detail']} "
-        f"(Weave this specific posture and garment malfunction naturally and vividly into the scene!)"
+    cont_delta = compute_heroine_continuity_delta(
+        cid=cid,
+        char_state=char_state,
+        spot=spot,
+        week=week,
+        day=day,
+        turn_count=turn_count,
+        seed=seed,
     )
+    continuity_note = cont_delta["claude_block"]
 
     voice_directive = build_claude_heroine_voice_directive(
         cid=cid,
@@ -260,15 +271,14 @@ def _describe_stage_for_novelist(
     return (
         f"### {spec['name']} (Adult University Student, {spec['year']} {spec['major']} — {m['build_archetype']})\n"
         f"- Hair, Eyes & Complexion: {spec['hair']}; {spec['eyes']}; {spec['skin']}.\n"
-        f"- Personality, Appetite, Metabolism & Weight-Adapted Hourly Digestion: {', '.join(spec['personality_tags'])} "
-        f"(consumption pace {m['consumption_rate']:.2f}x, comfortable stomach limit {m['stomach_capacity_kg']:.2f} kg "
-        f"[{m['stretch_trained_pct']}% trained, max push {m['max_push_capacity_kg']:.2f} kg / {m['max_push_pct']}%], metabolic speed {m['metabolic_factor']:.2f}x, "
-        f"hourly intraday digestion {m['hourly_stomach_rate_pct']:.1f}%/hr). {spec['bio']}\n"
+        f"- Personality & Metabolism: {', '.join(spec['personality_tags'])} "
+        f"(consumption pace {m['consumption_rate']:.2f}x, hourly intraday digestion {m['hourly_stomach_rate_pct']:.1f}%/hr). {spec['bio']}\n"
         f"- {permanent_body_notes}\n"
-        f"- {gain_distribution_note}\n"
+        f"- {rolls_folds_note}\n"
         f"- {bloat_note}\n"
         f"- {appetite_limit_note}\n"
-        f"- {malfunction_note}\n"
+        f"- {malfunction_note}{habit_note}\n"
+        f"{continuity_note}\n"
         f"- Eating Habit: When eating, she {sol['eating_habit']}.\n"
         f"{voice_directive}\n"
         f"- Warmth/Fondness toward {player_name}: {char_state['affection']}/100 | Flustered/Blushing Level: {char_state['flustered']}/100."
@@ -336,6 +346,10 @@ def _build_slice_of_life_system_prompt(
     seed: int = 2026,
     wardrobe_overrides: Optional[Dict[str, str]] = None,
     posture_overrides: Optional[Dict[str, str]] = None,
+    underwear_overrides: Optional[Dict[str, str]] = None,
+    turn_count: int = 1,
+    campaign_beats_text: str = "",
+    morning_gossip_directive: str = "",
 ) -> str:
     """Builds a warm, literary Canadian slice-of-life System Prompt with weather, holidays, postures & malfunctions."""
     loc = LOCATIONS[location_id]
@@ -357,6 +371,7 @@ def _build_slice_of_life_system_prompt(
 
     w_ov = wardrobe_overrides or {}
     p_ov = posture_overrides or {}
+    u_ov = underwear_overrides or {}
     cast_notes = "\n\n".join(
         _describe_stage_for_novelist(
             cid,
@@ -370,6 +385,8 @@ def _build_slice_of_life_system_prompt(
             player_name=player_name,
             wardrobe_override=w_ov.get(cid, "auto"),
             posture_override=p_ov.get(cid, "auto"),
+            underwear_override=u_ov.get(cid, "auto"),
+            turn_count=turn_count,
         )
         for cid in present_ids
     )
@@ -415,8 +432,11 @@ STORYTELLING & SCENE GUIDELINES:
    - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
 5. **The Oblivious Barista Protagonist ({player_name}):**
    - {player_name} is a quietly handsome, soft-spoken, unassuming university student majoring in *"Animals Are Cute Studies"* (*ETHO-204*) and working part-time at **The Gilded Finch** (and its seasonal Canadian campus pop-ups). He is sweet-natured, very airheaded, introverted, and 100% oblivious to both romance and wardrobe malfunctions.
-6. **Continuity & Secrets:**
+6. **Long-Term Continuity, Campaign Beat Sheet & Secrets:**
 {secrets_rules}
+- **Campaign Beat Sheet ("Story So Far" — Honor These Established Milestones Naturally):**
+{campaign_beats_text or "  * Opening week of the Canadian academic year."}
+{f"- **{morning_gossip_directive}**" if morning_gossip_directive else ""}
 
 {leo_packet}
 
@@ -425,6 +445,7 @@ CURRENT CANADIAN CALENDAR, LIVE WEATHER & VENUE:
 - Live Daily Weather: {weather['icon']} **{weather['condition']}** | High **{weather['high_c']}°C** / Low **{weather['low_c']}°C** (Feels Like **{weather['feels_like_c']}°C**, Wind {weather['wind_kmh']} km/h — {weather['precip_note']}). {weather['layer_cue']}
 {hol_line}
 - Time Slot & Venue: {slot_name} — **{loc['name']}** ({loc['desc']})
+- Delphine's Secret After-Close Hideaway Active? {"YES — Delphine lured Leo completely ALONE after closing hours into her locked Velvet Mezzanine hideaway (zero other students present), wearing a fairly revealing outfit to win her wager—and initiating her Stage 3–4 belly-play habit or Stage 5+ shoving-him-inside-her-clothes (bosom-meets-belly crease / belly-covers-lap overlap) habit while Leo stays 100% airheaded and earnest!" if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove") else "No (daytime campus & café shift)"}
 {ms_line}
 
 CHARACTERS IN THIS SCENE:
@@ -640,10 +661,15 @@ def generate_scene_opening_with_claude(
     recent_history: Optional[List[str]] = None,
     timeskip_report: Optional[Dict[str, Any]] = None,
     leo_cadence: Optional[Dict[str, str]] = None,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
     wardrobe_overrides: Optional[Dict[str, str]] = None,
     posture_overrides: Optional[Dict[str, str]] = None,
+    underwear_overrides: Optional[Dict[str, str]] = None,
+    turn_count: int = 1,
+    campaign_beats_text: str = "",
+    anti_echo_guard: str = "",
+    morning_gossip_directive: str = "",
 ) -> Tuple[Optional[str], Optional[str]]:
     """Generates a Canadian slice-of-life opening scene with daily weather, postures & wardrobe malfunctions."""
     sys_prompt = _build_slice_of_life_system_prompt(
@@ -662,6 +688,10 @@ def generate_scene_opening_with_claude(
         seed=seed,
         wardrobe_overrides=wardrobe_overrides,
         posture_overrides=posture_overrides,
+        underwear_overrides=underwear_overrides,
+        turn_count=turn_count,
+        campaign_beats_text=campaign_beats_text,
+        morning_gossip_directive=morning_gossip_directive,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
         player_name=player_name,
@@ -679,18 +709,21 @@ def generate_scene_opening_with_claude(
         seed=seed,
         wardrobe_overrides=wardrobe_overrides,
         posture_overrides=posture_overrides,
+        underwear_overrides=underwear_overrides,
     )
     weather = get_daily_canadian_weather(week, day, seed)
     active_hol = weather.get("active_holiday")
     hol_note = f" Today is **{active_hol['name']}** ({active_hol['summary']})." if active_hol else ""
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
-        "Recent Continuity (do NOT repeat the same animal fact, heroine denial line, or Leo dialogue used here):\n"
-        + "\n---\n".join(recent_history[-2:])
+        "Recent Tail-Preserving Turn Continuity (pick up seamlessly from the ending beat below without repeating lines):\n"
+        + "\n---\n".join(recent_history[-3:])
         + "\n\n"
         if recent_history
         else ""
     )
+    if anti_echo_guard:
+        prior_ctx += f"{anti_echo_guard}\n\n"
     foam_hint = animal_note.get("foam_art", "a round foam animal")
 
     if timeskip_report is not None:
@@ -734,7 +767,19 @@ def generate_scene_opening_with_claude(
             f"- Include a brief, warmly voiced greeting or cute-animal musing from {player_name} in his active cadence."
         )
 
-    return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
+    resolved_eff, eff_badge = resolve_scene_thinking_effort(
+        configured_effort=config.get("effort", "auto"),
+        present_ids=present_ids,
+        location_id=location_id,
+        week=week,
+        day=day,
+        seed=seed,
+        is_timeskip=(timeskip_report is not None),
+    )
+    config["_last_resolved_effort"] = resolved_eff
+    config["_last_effort_badge"] = eff_badge
+    eff_cfg = dict(config, effort=resolved_eff)
+    return call_claude_sonnet_5_6(eff_cfg, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
 
 
 def generate_turn_outcome_with_claude(
@@ -752,10 +797,15 @@ def generate_turn_outcome_with_claude(
     recent_history: Optional[List[str]] = None,
     animal_note: Optional[Dict[str, Any]] = None,
     leo_cadence: Optional[Dict[str, str]] = None,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
     wardrobe_overrides: Optional[Dict[str, str]] = None,
     posture_overrides: Optional[Dict[str, str]] = None,
+    underwear_overrides: Optional[Dict[str, str]] = None,
+    turn_count: int = 1,
+    campaign_beats_text: str = "",
+    anti_echo_guard: str = "",
+    morning_gossip_directive: str = "",
 ) -> Tuple[Optional[str], Optional[str]]:
     """Generates the slice-of-life turn continuation with postures, wardrobe malfunctions & improvised denial."""
     sys_prompt = _build_slice_of_life_system_prompt(
@@ -774,6 +824,10 @@ def generate_turn_outcome_with_claude(
         seed=seed,
         wardrobe_overrides=wardrobe_overrides,
         posture_overrides=posture_overrides,
+        underwear_overrides=underwear_overrides,
+        turn_count=turn_count,
+        campaign_beats_text=campaign_beats_text,
+        morning_gossip_directive=morning_gossip_directive,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
         player_name=player_name,
@@ -791,15 +845,18 @@ def generate_turn_outcome_with_claude(
         seed=seed,
         wardrobe_overrides=wardrobe_overrides,
         posture_overrides=posture_overrides,
+        underwear_overrides=underwear_overrides,
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (
-        "Earlier Context (keep Leo's spoken lines, animal facts, and every heroine's improvised excuses fresh and non-repetitive):\n"
-        + "\n---\n".join(recent_history[-2:])
+        "Earlier Tail-Preserving Turn Context (maintain seamless continuity without repeating spoken lines):\n"
+        + "\n---\n".join(recent_history[-3:])
         + "\n\n"
         if recent_history
         else ""
     )
+    if anti_echo_guard:
+        prior_ctx += f"{anti_echo_guard}\n\n"
 
     clean_ledger = (
         action_ledger.replace("stomach now holds", "just enjoyed a café serving totaling")
@@ -816,4 +873,16 @@ def generate_turn_outcome_with_claude(
         f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach bloat** from **actual permanent curves**.\n"
         f"3. Make **each** woman's spoken dialogue unmistakably distinct per her Speech Pattern Blueprint—improvising fresh excuses on the spot alongside {player_name}'s endearing obliviousness."
     )
-    return call_claude_sonnet_5_6(config, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)
+    resolved_eff, eff_badge = resolve_scene_thinking_effort(
+        configured_effort=config.get("effort", "auto"),
+        present_ids=present_ids,
+        location_id=location_id,
+        week=week,
+        day=day,
+        seed=seed,
+        is_timeskip=False,
+    )
+    config["_last_resolved_effort"] = resolved_eff
+    config["_last_effort_badge"] = eff_badge
+    eff_cfg = dict(config, effort=resolved_eff)
+    return call_claude_sonnet_5_6(eff_cfg, sys_prompt, user_prompt, gentle_system_prompt=gentle_sys)

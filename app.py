@@ -14,12 +14,13 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_build_distinct_limits_v12"
+_RPG_SCHEMA_TAG = "canadian_continuity_smart_effort_v15"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
         "rpg.canadian_calendar",
         "rpg.data",
+        "rpg.continuity",
         "rpg.heroine_speech",
         "rpg.metabolism",
         "rpg.appearance",
@@ -38,6 +39,7 @@ from rpg.data import (
     CAFE_MENU,
     LOCATIONS,
     SLOTS_PER_DAY,
+    AFTER_CLOSE_SLOT_IDX,
     SEMESTER_WEEKS,
     AUTUMN_BET_DEADLINE_WEEK,
     THANKSGIVING_WEEK,
@@ -50,6 +52,14 @@ from rpg.canadian_calendar import (
     get_daily_canadian_weather,
 )
 from rpg.leo_persona import ensure_leo_speech_memory
+from rpg.continuity import (
+    resolve_scene_thinking_effort,
+    extract_recent_anti_echo_guard,
+    ensure_campaign_beat_sheet,
+    scan_and_record_campaign_beats,
+    format_campaign_beat_sheet_for_llm,
+    ensure_heroine_episodic_memory,
+)
 from rpg.metabolism import (
     TIMESKIP_REGIMES,
     get_character_metrics,
@@ -57,7 +67,9 @@ from rpg.metabolism import (
 )
 from rpg.appearance import (
     WARDROBE_LABELS,
+    UNDERWEAR_LABELS,
     CHARACTER_POSTURES,
+    get_delphine_stage_habit_note,
     describe_female_character,
 )
 from rpg.narrative import resolve_player_choice
@@ -135,6 +147,49 @@ st.markdown(
         padding: 0.18rem 0.55rem;
         border-radius: 0.35rem;
         margin-top: 0.28rem;
+        margin-right: 0.35rem;
+    }
+    .underwear-pill {
+        display: inline-block;
+        background-color: #FCE6EE;
+        color: #6E1D3B;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.18rem 0.55rem;
+        border-radius: 0.35rem;
+        margin-top: 0.28rem;
+        margin-right: 0.35rem;
+    }
+    .continuity-pill {
+        display: inline-block;
+        background-color: #E5F3F2;
+        color: #154B48;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.18rem 0.55rem;
+        border-radius: 0.35rem;
+        margin-top: 0.28rem;
+        margin-right: 0.35rem;
+    }
+    .folds-pill {
+        display: inline-block;
+        background-color: #FFF2E2;
+        color: #6B360C;
+        font-size: 0.78rem;
+        font-weight: 600;
+        padding: 0.18rem 0.55rem;
+        border-radius: 0.35rem;
+        margin-top: 0.28rem;
+        margin-right: 0.35rem;
+    }
+    .habit-box {
+        background: linear-gradient(90deg, #FBF0F5 0%, #FFF7FA 100%);
+        border-left: 4px solid #9E2A5B;
+        padding: 0.6rem 0.9rem;
+        border-radius: 0.42rem;
+        margin: 0.45rem 0;
+        font-size: 0.85rem;
+        color: #4A1229;
     }
     .malfunction-tier-0 {
         background-color: #ECF6EE;
@@ -306,10 +361,18 @@ with st.sidebar:
             }[p],
         )
         effort_choice = st.select_slider(
-            "Adaptive Thinking Effort",
+            "Adaptive Thinking Effort (Prose & Continuity)",
             options=VALID_EFFORT_LEVELS,
-            value="low",
-            help="Claude Sonnet 5.6 runs always-on adaptive thinking; 'low' gives fast responses and maximum visible prose headroom.",
+            value="auto",
+            format_func=lambda e: {
+                "auto": "auto (Smart: medium / high)",
+                "low": "low (Fastest)",
+                "medium": "medium (Best 1–2 Girl Prose)",
+                "high": "high (3-Girl / Gala / Skip)",
+                "xhigh": "xhigh",
+                "max": "max",
+            }.get(e, e),
+            help="Smart 'auto' uses 'medium' on 1–2 heroine scenes for lush sensory prose & sharp voice contrast, and steps up to 'high' automatically on 3-girl scenes, Valecourt galas, and multi-week time skips!",
         )
         model_override = st.text_input(
             "Model ID Override (optional)",
@@ -325,12 +388,20 @@ with st.sidebar:
         sidebar_provider=provider_choice,
         custom_model_override=st.session_state["saved_model_override"],
     )
-    if llm_config["enabled"]:
-        st.success(f"🟢 Live GM: `{llm_config['model_id']}` (`{llm_config['effort']}`)")
-    else:
-        st.warning("🟡 Offline Engine (add `ANTHROPIC_API_KEY` for live Sonnet 5.6)")
-
     game = ensure_game_state(llm_config=llm_config)
+    _, live_eff_badge = resolve_scene_thinking_effort(
+        configured_effort=llm_config["effort"],
+        present_ids=game.get("current_scene", {}).get("present_ids", ["delphine"]),
+        location_id=game.get("location_id", "gilded_finch"),
+        week=game.get("week", 1),
+        day=game.get("day", 1),
+        seed=game.get("seed", 2026),
+        is_timeskip=bool(game.get("current_scene", {}).get("timeskip_report")),
+    )
+    if llm_config["enabled"]:
+        st.success(f"🟢 Live GM: `{llm_config['model_id']}` (`{live_eff_badge}`)")
+    else:
+        st.warning(f"🟡 Offline Engine · Smart Effort ready (`{live_eff_badge}`)")
     game["player_name"] = "Leo"
     weather = game.get("daily_weather") or get_daily_canadian_weather(game["week"], game["day"], game["seed"])
     active_hol = weather.get("active_holiday")
@@ -374,7 +445,7 @@ with st.sidebar:
         unsafe_allow_html=True,
     )
 
-    slot_name = SLOTS_PER_DAY[game["slot_idx"]]
+    slot_name = SLOTS_PER_DAY[min(game["slot_idx"], len(SLOTS_PER_DAY) - 1)]
     total_days_elapsed = (game["week"] - 1) * 7 + game["day"]
     term_tag = "Fall Term" if game["week"] <= AUTUMN_BET_DEADLINE_WEEK else ("Winter Term" if game["week"] <= 26 else "Spring Melt")
     st.subheader(f"🍁 {weather['date_pretty']} (W{game['week']}D{game['day']} · {term_tag})")
@@ -586,7 +657,11 @@ with st.sidebar:
     )
     st.write(
         "• **Lantern & Dice Tabletop Nerd:** "
-        + ("Unlocked! (Delphine paints & plays strategy armies)" if (sec["lantern_dice"] or spoiler_peek) else "❓ Unknown to Leo")
+        + ("Unlocked! (Delphine paints & plays strategy armies)" if (sec.get("lantern_dice") or spoiler_peek) else "❓ Unknown to Leo")
+    )
+    st.write(
+        "• **The Vauclair Velvet Mezzanine:** "
+        + ("Unlocked! (Delphine's secret after-close hideaway)" if (sec.get("secret_hideaway") or spoiler_peek) else "❓ Locked Upstairs Parlor")
     )
 
 # ---------------------------------------------------------------------------
@@ -595,11 +670,11 @@ with st.sidebar:
 tab_play, tab_dossiers, tab_calendar, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
-        "👩‍🎓 All 8 Female Dossiers (10 Outfits & 6 Postures)",
+        "👩‍🎓 All 8 Female Dossiers (126 Outfits, 41 Underwear Sets & Folds)",
         "🍁 Canadian Holidays, Weather & Event Menu",
         f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
         "⚖️ Bloat vs. Gain & Body Fat %",
-        "📖 Story Chronicle",
+        "📖 Story Chronicle & Beat Sheet",
     ]
 )
 
@@ -677,6 +752,8 @@ with tab_play:
     if game["daily_metabolism_notes"]:
         for note in game["daily_metabolism_notes"]:
             st.warning(f"👗 **Wardrobe Denial Update:** {note}")
+    if game.get("new_campaign_beats"):
+        st.info("📌 **Campaign Beat Sheet Updated:** " + " · ".join(game["new_campaign_beats"]))
 
     col_story, col_spotlights = st.columns([1.14, 1.04], gap="large")
 
@@ -712,10 +789,16 @@ with tab_play:
                             seed=game["seed"],
                             wardrobe_overrides=game.get("wardrobe_overrides"),
                             posture_overrides=game.get("posture_overrides"),
+                            underwear_overrides=game.get("underwear_overrides"),
+                            turn_count=game["turn_count"],
+                            campaign_beats_text=format_campaign_beat_sheet_for_llm(game),
+                            anti_echo_guard=extract_recent_anti_echo_guard(game["story_log"][:-1]),
+                            morning_gossip_directive=scene.get("morning_gossip_directive", ""),
                         )
                         if claude_text:
                             scene["full_narrative"] = claude_text
-                            scene["generated_by"] = llm_config["model_id"]
+                            eff_tag = llm_config.get("_last_effort_badge", llm_config.get("effort", "auto"))
+                            scene["generated_by"] = f"{llm_config['model_id']} [{eff_tag}]"
                             if game["story_log"]:
                                 game["story_log"][-1]["scene_text"] = claude_text
                             game["last_llm_error"] = None
@@ -835,6 +918,14 @@ with tab_play:
                     action_triggered = "heroine_animal_parallel"
                 if st.button("✨ Quiet, Sincere Penguin-Pebble Smile", use_container_width=True):
                     action_triggered = "sincere_moment"
+                if "delphine" in present_ids:
+                    d_metrics_now = get_character_metrics(game["characters"]["delphine"])
+                    d_hab = get_delphine_stage_habit_note(
+                        "delphine", d_metrics_now["stage"], game["slot_idx"], game["location_id"]
+                    )
+                    if d_hab:
+                        if st.button(d_hab["button_label"], use_container_width=True):
+                            action_triggered = "delphine_belly_habit"
 
             with st.form("custom_action_form", clear_on_submit=True):
                 typed_action = st.text_input(
@@ -886,16 +977,22 @@ with tab_play:
                     seed=game["seed"],
                     wardrobe_overrides=game.get("wardrobe_overrides"),
                     posture_overrides=game.get("posture_overrides"),
+                    underwear_overrides=game.get("underwear_overrides"),
+                    turn_count=game["turn_count"],
+                    game_ref=game,
                 )
                 for fid in fed_ids:
                     if fid not in game["fed_at_cafe_today"]:
                         game["fed_at_cafe_today"].append(fid)
+                game["new_campaign_beats"] = scan_and_record_campaign_beats(game, event_hint="action")
 
                 outcome_text = procedural_outcome
                 outcome_model = "Built-in Slice-of-Life Engine"
 
                 if llm_config["enabled"]:
                     prior_hist = _recent_story_snippets(game["story_log"][:-1])
+                    anti_echo = extract_recent_anti_echo_guard(game["story_log"][:-1])
+                    beats_txt = format_campaign_beat_sheet_for_llm(game)
                     with st.spinner(
                         f"Claude Sonnet 5.6 (`{llm_config['model_id']}`) is writing slice-of-life continuation..."
                     ):
@@ -918,10 +1015,16 @@ with tab_play:
                             seed=game["seed"],
                             wardrobe_overrides=game.get("wardrobe_overrides"),
                             posture_overrides=game.get("posture_overrides"),
+                            underwear_overrides=game.get("underwear_overrides"),
+                            turn_count=game["turn_count"],
+                            campaign_beats_text=beats_txt,
+                            anti_echo_guard=anti_echo,
+                            morning_gossip_directive=scene.get("morning_gossip_directive", ""),
                         )
                         if claude_outcome:
                             outcome_text = claude_outcome
-                            outcome_model = llm_config["model_id"]
+                            eff_tag = llm_config.get("_last_effort_badge", llm_config.get("effort", "auto"))
+                            outcome_model = f"{llm_config['model_id']} [{eff_tag}]"
                             game["last_llm_error"] = None
                         else:
                             game["last_llm_error"] = err
@@ -968,10 +1071,16 @@ with tab_play:
                                 seed=game["seed"],
                                 wardrobe_overrides=game.get("wardrobe_overrides"),
                                 posture_overrides=game.get("posture_overrides"),
+                                underwear_overrides=game.get("underwear_overrides"),
+                                turn_count=game["turn_count"],
+                                campaign_beats_text=format_campaign_beat_sheet_for_llm(game),
+                                anti_echo_guard=extract_recent_anti_echo_guard(game["story_log"][:-1]),
+                                morning_gossip_directive=scene.get("morning_gossip_directive", ""),
                             )
                             if claude_outcome:
                                 game["last_outcome_text"] = claude_outcome
-                                game["last_outcome_generated_by"] = llm_config["model_id"]
+                                eff_tag = llm_config.get("_last_effort_badge", llm_config.get("effort", "auto"))
+                                game["last_outcome_generated_by"] = f"{llm_config['model_id']} [{eff_tag}]"
                                 if game["story_log"]:
                                     game["story_log"][-1]["outcome"] = claude_outcome
                                 game["last_llm_error"] = None
@@ -983,11 +1092,10 @@ with tab_play:
             st.markdown(game["last_outcome_text"])
 
             st.divider()
-            st.markdown("#### 🚶 Advance to Next Time Slot (11 Campus & Seasonal Canadian Venues)")
+            st.markdown("#### 🚶 Quick 2-Slot Day Advance (Daytime Shift → Delphine's Secret Hideaway)")
             next_slot_idx = (game["slot_idx"] + 1) % len(SLOTS_PER_DAY)
             next_slot_label = SLOTS_PER_DAY[next_slot_idx]
 
-            # Smart default location honoring active/next-day Canadian holidays & weather!
             probe_week = game["week"]
             probe_day = game["day"]
             if next_slot_idx == 0:
@@ -998,19 +1106,18 @@ with tab_play:
             next_weather = get_daily_canadian_weather(probe_week, probe_day, game["seed"])
             next_hol = next_weather.get("active_holiday")
 
-            if next_hol and next_hol.get("featured_location") in LOCATIONS and next_slot_idx in (1, 2):
+            if next_slot_idx == AFTER_CLOSE_SLOT_IDX:
+                default_loc = "vauclair_alcove"
+            elif next_hol and next_hol.get("featured_location") in LOCATIONS:
                 default_loc = next_hol["featured_location"]
-            elif probe_week in (7, 14, 32) and next_slot_idx == 2:
+            elif probe_week in (7, 14, 32) and probe_day in (5, 6):
                 default_loc = "valecourt_house"
-            elif next_slot_idx == 1:
-                if next_weather["season_key"] in ("deep_winter", "late_winter") and next_weather["high_c"] >= -10 and probe_day in (6, 7):
-                    default_loc = "campus_ice_rink"
-                elif next_weather["season_key"] == "maple_thaw" and probe_day in (6, 7):
-                    default_loc = "cabane_a_sucre"
-                else:
-                    default_loc = "gilded_finch"
+            elif next_weather["season_key"] in ("deep_winter", "late_winter") and next_weather["high_c"] >= -10 and probe_day in (6, 7):
+                default_loc = "campus_ice_rink"
+            elif next_weather["season_key"] == "maple_thaw" and probe_day in (6, 7):
+                default_loc = "cabane_a_sucre"
             else:
-                default_loc = "founders_quad" if next_weather["high_c"] > -4 else "student_commons"
+                default_loc = "gilded_finch"
 
             loc_keys = list(LOCATIONS.keys())
             next_loc = st.selectbox(
@@ -1018,19 +1125,25 @@ with tab_play:
                 options=loc_keys,
                 index=loc_keys.index(default_loc) if default_loc in loc_keys else 0,
                 format_func=lambda lid: f"{LOCATIONS[lid]['name']}"
-                + (" 🎉 [Seasonal Event Venue & Treats]" if (LOCATIONS[lid].get("is_event_venue") and LOCATIONS[lid]["is_cafe"]) else (
-                    " ☕ [Leo's Café Shift]" if LOCATIONS[lid]["is_cafe"] else ""
+                + (" 🕯️ [Delphine's After-Close Hideaway]" if lid == "vauclair_alcove" else (
+                    " 🎉 [Seasonal Event Venue & Treats]" if (LOCATIONS[lid].get("is_event_venue") and LOCATIONS[lid]["is_cafe"]) else (
+                        " ☕ [Leo's Café Shift]" if LOCATIONS[lid]["is_cafe"] else ""
+                    )
                 )),
             )
 
-            girl_opts = ["auto"] + list(CHARACTERS.keys())
-            pref_girl = st.selectbox(
-                "Focus encounter on a particular girl (optional):",
-                options=girl_opts,
-                format_func=lambda gid: "🎲 Natural Campus Schedule (1–3 Girls)"
-                if gid == "auto"
-                else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
-            )
+            if next_slot_idx == AFTER_CLOSE_SLOT_IDX:
+                st.caption("🕯️ *After close every night, Delphine lures Leo completely alone to her Velvet Mezzanine hideaway (wearing fairly revealing outfits ~88% of nights)!*")
+                pref_girl = "delphine"
+            else:
+                girl_opts = ["auto"] + list(CHARACTERS.keys())
+                pref_girl = st.selectbox(
+                    "Focus daytime encounter on a particular girl (optional):",
+                    options=girl_opts,
+                    format_func=lambda gid: "🎲 Natural Campus Schedule (1–3 Girls)"
+                    if gid == "auto"
+                    else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
+                )
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
                 with st.spinner(
@@ -1047,19 +1160,27 @@ with tab_play:
                 st.rerun()
 
     with col_spotlights:
-        st.subheader("👗 Live Appearance: Permanent Gain vs. Active Bloat")
+        st.subheader("👗 Live Appearance: Curves, Rolls/Folds, Underwear & Persistent Breaks")
         st.caption(
-            "Displays live postures (6 per girl), diversified Canadian seasonal/holiday wardrobes (10 per girl), and highlighted Wardrobe Malfunctions (Tiers 0–4)."
+            "Displays build-specific rolls/folds/muffin-tops/love-handles, diversified outfits (15–21 per girl), multiple underwear sets (5–6 per girl), and outfits that stay broken all day until permanently replaced overnight."
         )
 
         w_overrides = game.setdefault("wardrobe_overrides", {})
         p_overrides = game.setdefault("posture_overrides", {})
+        u_overrides = game.setdefault("underwear_overrides", {})
 
         for spot in scene["spotlights"]:
             cid = spot["id"]
+            spec_c = CHARACTERS[cid]
+            cstate_c = game["characters"][cid]
             m = spot["metrics"]
             posture = spot["posture"]
             malf = spot["wardrobe_malfunction"]
+            ofit = spot.get("outfit_fit", {})
+            ufit = spot.get("underwear_fit", {})
+            folds = spot.get("anatomy_folds", m.get("anatomy_folds", {}))
+            d_hab = spot.get("delphine_habit")
+
             true_sign = "+" if m["true_gain_kg"] >= 0 else ""
             bf_sign = "+" if m["delta_bf_pct"] >= 0 else ""
             waist_disp = (
@@ -1088,6 +1209,11 @@ with tab_play:
                 if m.get("pending_tissue_kg", 0.0) >= 0.03
                 else ""
             )
+            rep_pill_txt = (
+                "💥 Broken All Day (Replaced Tonight!)"
+                if ofit.get("is_broken_today")
+                else malf.get("replacement_badge", "🏷️ Original Tailoring")
+            )
             st.markdown(
                 f"""
                 <div class="spotlight-card">
@@ -1096,11 +1222,15 @@ with tab_play:
                     </div>
                     <div>
                         <span class="bvg-pill">{m['bloat_vs_gain_badge']}</span>
-                        <span class="posture-pill">🧍 Posture: {posture['label']}</span>
-                        <span class="outfit-pill">👗 {spot['outfit_label']}</span>
+                        <span class="posture-pill">🧍 {posture['label']}</span>
+                        <span class="outfit-pill">👗 {spot['outfit_label']} · {rep_pill_txt}</span>
+                        <span class="underwear-pill">🎀 {spot['underwear_label']}</span>
+                        <span class="folds-pill">🍑 {folds.get('summary_badge', 'Smooth Silhouette')}</span>
+                        <span class="continuity-pill">🕒 {spot.get('continuity_delta', {}).get('summary_pill', 'Active Scene')}</span>
                     </div>
                     <div style="font-size:0.84rem; color:#5B4749; margin: 0.45rem 0 0.3rem 0; line-height:1.45;">
-                        <b>Build & Weight-Gain Pattern:</b> {m['build_archetype']} → <i>{m['gain_focus_short']}</i><br/>
+                        <b>Build & Regional Gain Rate:</b> {m['build_archetype']} → <i>{m['gain_focus_short']}</i><br/>
+                        <b>Rolls, Folds, Love-Handles & Muffin-Top:</b> {folds.get('summary_badge', 'None yet')}<br/>
                         <b>True Permanent Weight:</b> {m['true_weight_kg']:.1f} kg ({m['true_weight_lbs']:.1f} lbs | {true_sign}{m['true_gain_kg']:.2f} kg real tissue) ·
                         <b>Body Fat:</b> {m['body_fat_pct']:.1f}% ({bf_sign}{m['delta_bf_pct']:.1f}%)<br/>
                         <b>Temporary Bloat:</b> +{m['total_bloat_kg']:.2f} kg ({m['stomach_bloat_kg']:.2f} kg stomach + {m['glycogen_water_kg']:.2f} kg water · <i>{m['bloat_label']}</i>) ·
@@ -1108,7 +1238,8 @@ with tab_play:
                         <b>Intraday Digestion:</b> {m['hourly_stomach_rate_pct']:.1f}%/hr ({m['digestion_delta_pct']:+.1f}%/hr from {m['base_hourly_stomach_rate_pct']:.1f}% · ~{m['slot_digestion_pct']:.0f}%/slot, t½ {m['gastric_half_life_hrs']:.1f}h)<br/>
                         {stomach_fill_line}{pending_conv_line}{appetite_line}{digestion_line}<br/>
                         <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm (Thigh {m['thigh_cm']:.0f} cm)<br/>
-                        <b>Wearing:</b> <i>{spot['outfit']}</i><br/>
+                        <b>Outer Outfit:</b> <i>{spot['outfit']}</i><br/>
+                        <b>Active Underwear ({ufit.get('status_badge', '')}):</b> <i>{spot['underwear']}</i><br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
                     </div>
                 </div>
@@ -1116,44 +1247,78 @@ with tab_play:
                 unsafe_allow_html=True,
             )
 
-            # Highlighted Wardrobe Malfunction Callout Box (Severity 0..4)
             _render_malfunction_box(malf)
 
-            # Interactive Posture & 10-Outfit Switcher right inside Live Appearance!
-            with st.expander(f"🎛️ Switch {spot['name'].split()[0]}'s Posture (6) or Outfit (10)", expanded=False):
-                sw_col1, sw_col2 = st.columns(2)
+            if d_hab:
+                st.markdown(
+                    f'<div class="habit-box">{_md_bold_to_html(d_hab["spotlight_prose"])}</div>',
+                    unsafe_allow_html=True,
+                )
+
+            n_outfits = len(spec_c["wardrobe"])
+            n_undies = len(spec_c.get("underwear_wardrobe", {}))
+            with st.expander(
+                f"🎛️ Switch {spot['name'].split()[0]}'s Posture (6), Outfit ({n_outfits}) or Underwear ({n_undies})",
+                expanded=False,
+            ):
+                sw_col1, sw_col2, sw_col3 = st.columns(3)
                 posture_list = CHARACTER_POSTURES[cid]
                 p_opts = ["auto"] + [p["id"] for p in posture_list]
-                p_labels = {"auto": "🔄 Auto-Rotate by Venue/Turn"}
+                p_labels = {"auto": "🔄 Auto Posture"}
                 for p_entry in posture_list:
                     p_labels[p_entry["id"]] = f"🧍 {p_entry['label']}"
                 cur_p_ov = p_overrides.get(cid, "auto")
 
                 with sw_col1:
                     new_p_ov = st.selectbox(
-                        "Active Posture",
+                        "Posture (6)",
                         options=p_opts,
                         index=p_opts.index(cur_p_ov) if cur_p_ov in p_opts else 0,
                         format_func=lambda k, pl=p_labels: pl.get(k, k),
                         key=f"play_posture_{cid}",
                     )
 
-                w_keys = ["auto"] + list(CHARACTERS[cid]["wardrobe"].keys())
+                w_keys = ["auto"] + list(spec_c["wardrobe"].keys())
                 cur_w_ov = w_overrides.get(cid, "auto")
+                b_map = cstate_c.get("broken_outfits_today", {})
+                r_map = cstate_c.get("replaced_outfits", {})
+
+                def _fmt_w_opt(k: str, bm=b_map, rm=r_map) -> str:
+                    if k == "auto":
+                        return "🔄 Auto (Weather / Hideaway)"
+                    base_lbl = WARDROBE_LABELS.get(k, k)
+                    if k in bm:
+                        return f"💥 [BROKEN TODAY] {base_lbl}"
+                    if k in rm:
+                        return f"🧵 [Replaced ×{rm[k]['times_replaced']}] {base_lbl}"
+                    return base_lbl
+
                 with sw_col2:
                     new_w_ov = st.selectbox(
-                        "Active Outfit (10 Diversified Looks)",
+                        f"Outfit ({n_outfits} Looks)",
                         options=w_keys,
                         index=w_keys.index(cur_w_ov) if cur_w_ov in w_keys else 0,
-                        format_func=lambda k: "🔄 Auto (Canadian Weather & Holiday)" if k == "auto" else WARDROBE_LABELS.get(k, k),
+                        format_func=_fmt_w_opt,
                         key=f"play_wardrobe_{cid}",
                     )
 
-                if new_p_ov != cur_p_ov or new_w_ov != cur_w_ov:
+                u_keys = ["auto"] + list(spec_c.get("underwear_wardrobe", {}).keys())
+                cur_u_ov = u_overrides.get(cid, "auto")
+                with sw_col3:
+                    new_u_ov = st.selectbox(
+                        f"Underwear ({n_undies} Sets)",
+                        options=u_keys,
+                        index=u_keys.index(cur_u_ov) if cur_u_ov in u_keys else 0,
+                        format_func=lambda k: "🔄 Auto Daily Set" if k == "auto" else UNDERWEAR_LABELS.get(k, k),
+                        key=f"play_underwear_{cid}",
+                    )
+
+                if new_p_ov != cur_p_ov or new_w_ov != cur_w_ov or new_u_ov != cur_u_ov:
                     p_overrides[cid] = new_p_ov
                     w_overrides[cid] = new_w_ov
+                    u_overrides[cid] = new_u_ov
                     refresh_scene_spotlights(game)
-                    trigger_autosave(game, reason=f"Updated {spot['name'].split()[0]} posture/outfit")
+                    trigger_autosave(game, reason=f"Updated {spot['name'].split()[0]} posture/outfit/underwear")
                     st.rerun()
 
             st.markdown(spot["full_description"])
@@ -1164,16 +1329,17 @@ with tab_play:
             st.write("")
 
 # ===========================================================================
-# TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (WITH 10 OUTFITS, 6 POSTURES & MALFUNCTIONS)
+# TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (126 OUTFITS, 41 UNDERWEAR SETS & FOLDS)
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — Diversified 10-Outfit Wardrobes, Postures & Malfunctions")
+    st.subheader("👩‍🎓 Caldemere Female Cast — 126 Outfits, 41 Underwear Sets, Build-Specific Folds & Broken Wardrobe Log")
     st.caption(
-        "Inspect any student's permanent curves, test any of her 10 seasonal/holiday outfits or 6 postures, and preview her live Wardrobe Malfunction."
+        "Inspect each student's permanent curves, build-specific muffin-tops/love-handles/rolls/folds, multiple underwear pairs, and permanently replaced broken outfits."
     )
 
     w_overrides = game.setdefault("wardrobe_overrides", {})
     p_overrides = game.setdefault("posture_overrides", {})
+    u_overrides = game.setdefault("underwear_overrides", {})
 
     for cid, spec in CHARACTERS.items():
         cstate = game["characters"][cid]
@@ -1186,16 +1352,25 @@ with tab_dossiers:
             seed=game["seed"],
             wardrobe_override=w_overrides.get(cid, "auto"),
             posture_override=p_overrides.get(cid, "auto"),
+            underwear_override=u_overrides.get(cid, "auto"),
+            persist_break=False,
         )
         m = spot["metrics"]
         malf = spot["wardrobe_malfunction"]
+        folds = spot["anatomy_folds"]
+        n_out = len(spec["wardrobe"])
+        n_und = len(spec.get("underwear_wardrobe", {}))
 
         with st.expander(
             f"{spec['emoji']} {spec['name']} — True: {m['true_weight_kg']:.1f} kg ({m['true_gain_kg']:+.2f} kg) · "
-            f"{malf['tier_badge']} · {spot['outfit_label']}",
+            f"{folds['summary_badge']} · {malf['tier_badge']}",
             expanded=(cid in ("delphine", "nessa", "elowen")),
         ):
-            st.caption(f"**Build & Gain Signature:** {m['build_archetype']} — *{m['gain_focus_short']}* (Base Limit {m['base_stomach_capacity_kg']:.2f} kg → Max Trained {m['max_trained_comfortable_cap_kg']:.2f} kg · Push {m['max_push_pct']}%)")
+            st.caption(
+                f"**Build & Gain Signature:** {m['build_archetype']} — *{m['gain_focus_short']}* | "
+                f"**Broken Today:** {len(cstate.get('broken_outfits_today', {}))} · "
+                f"**Permanently Replaced Outfits:** {len(cstate.get('replaced_outfits', {}))}/{n_out}"
+            )
             mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
             mc1.metric("True Permanent Weight", f"{m['true_weight_kg']:.1f} kg", f"{m['true_gain_kg']:+.2f} kg real tissue")
             mc2.metric("Temporary Bloat", f"+{m['total_bloat_kg']:.2f} kg", f"+{m['bloat_waist_cm']:.1f} cm waist | Scale {m['total_weight_kg']:.1f} kg")
@@ -1212,40 +1387,74 @@ with tab_dossiers:
                 f"Heavy-Wt Resistance: {m['heavy_resistance_pct']}%",
             )
 
-            dc1, dc2 = st.columns(2)
+            dc1, dc2, dc3 = st.columns(3)
             posture_list = CHARACTER_POSTURES[cid]
             p_opts = ["auto"] + [p["id"] for p in posture_list]
             cur_p = p_overrides.get(cid, "auto")
             with dc1:
                 sel_p = st.selectbox(
-                    f"{spec['name'].split()[0]}'s Posture (6 Postures)",
+                    f"{spec['name'].split()[0]}'s Posture (6)",
                     options=p_opts,
                     index=p_opts.index(cur_p) if cur_p in p_opts else 0,
-                    format_func=lambda k, pl={p["id"]: p["label"] for p in posture_list}: (
-                        f"🔄 Auto ({spot['posture']['label']})" if k == "auto" else f"🧍 {pl.get(k, k)}"
+                    format_func=lambda k, pl={p["id"]: p["label"] for p in posture_list}, sp=spot: (
+                        f"🔄 Auto ({sp['posture']['label']})" if k == "auto" else f"🧍 {pl.get(k, k)}"
                     ),
                     key=f"dos_posture_{cid}",
                 )
             w_keys = ["auto"] + list(spec["wardrobe"].keys())
             cur_w = w_overrides.get(cid, "auto")
+            bm_d = cstate.get("broken_outfits_today", {})
+            rm_d = cstate.get("replaced_outfits", {})
             with dc2:
                 sel_w = st.selectbox(
-                    f"{spec['name'].split()[0]}'s Outfit (10 Diversified Outfits)",
+                    f"{spec['name'].split()[0]}'s Outfit ({n_out} Looks)",
                     options=w_keys,
                     index=w_keys.index(cur_w) if cur_w in w_keys else 0,
-                    format_func=lambda k: f"🔄 Auto ({spot['outfit_label']})" if k == "auto" else WARDROBE_LABELS.get(k, k),
+                    format_func=lambda k, sp=spot, bm=bm_d, rm=rm_d: (
+                        f"🔄 Auto ({sp['outfit_label']})"
+                        if k == "auto"
+                        else (
+                            f"💥 [BROKEN TODAY] {WARDROBE_LABELS.get(k, k)}"
+                            if k in bm
+                            else (
+                                f"🧵 [Replaced ×{rm[k]['times_replaced']}] {WARDROBE_LABELS.get(k, k)}"
+                                if k in rm
+                                else WARDROBE_LABELS.get(k, k)
+                            )
+                        )
+                    ),
                     key=f"dos_wardrobe_{cid}",
                 )
-            if sel_p != cur_p or sel_w != cur_w:
+            u_keys = ["auto"] + list(spec.get("underwear_wardrobe", {}).keys())
+            cur_u = u_overrides.get(cid, "auto")
+            with dc3:
+                sel_u = st.selectbox(
+                    f"{spec['name'].split()[0]}'s Underwear ({n_und} Sets)",
+                    options=u_keys,
+                    index=u_keys.index(cur_u) if cur_u in u_keys else 0,
+                    format_func=lambda k, sp=spot: (
+                        f"🔄 Auto ({sp['underwear_label']})" if k == "auto" else UNDERWEAR_LABELS.get(k, k)
+                    ),
+                    key=f"dos_underwear_{cid}",
+                )
+            if sel_p != cur_p or sel_w != cur_w or sel_u != cur_u:
                 p_overrides[cid] = sel_p
                 w_overrides[cid] = sel_w
+                u_overrides[cid] = sel_u
                 refresh_scene_spotlights(game)
-                trigger_autosave(game, reason=f"Updated {spec['name'].split()[0]} dossier posture/outfit")
+                trigger_autosave(game, reason=f"Updated {spec['name'].split()[0]} dossier posture/outfit/underwear")
                 st.rerun()
 
             _render_malfunction_box(malf)
+            if spot.get("delphine_habit"):
+                st.markdown(
+                    f'<div class="habit-box">{_md_bold_to_html(spot["delphine_habit"]["spotlight_prose"])}</div>',
+                    unsafe_allow_html=True,
+                )
             st.markdown(
-                f"**Active Posture:** `{spot['posture']['label']}` · **Active Outfit (`{spot['outfit_label']}`):** *{spot['outfit']}*"
+                f"**Active Posture:** `{spot['posture']['label']}` · **Outfit (`{spot['outfit_label']}` — {malf['replacement_badge']}):** *{spot['outfit']}*\n\n"
+                f"**Active Underwear (`{spot['underwear_label']}` — {spot['underwear_fit']['status_badge']}):** *{spot['underwear']}* · "
+                f"**Build-Specific Rolls & Folds:** `{folds['summary_badge']}`"
             )
             st.markdown(spot["full_description"])
             st.markdown(
@@ -1253,9 +1462,42 @@ with tab_dossiers:
                 unsafe_allow_html=True,
             )
 
-            with st.expander(f"👚 View All 10 Outfits in {spec['name'].split()[0]}'s Wardrobe"):
+            ep_mem = ensure_heroine_episodic_memory(cid, cstate)
+            if ep_mem.get("ever_met_onscreen"):
+                last_loc_lbl = LOCATIONS.get(ep_mem.get("last_seen_location_id", ""), {}).get("name", "Campus")
+                st.caption(
+                    f"🕒 **Episodic Continuity:** Last seen with Leo on **W{ep_mem['last_seen_week']}D{ep_mem['last_seen_day']} "
+                    f"({ep_mem.get('last_seen_date_str', '')})** at *{last_loc_lbl}* weighing **{ep_mem['last_seen_weight_kg']:.1f} kg** "
+                    f"(Δ since then: **{m['true_weight_kg'] - ep_mem['last_seen_weight_kg']:+.2f} kg**)."
+                )
+            with st.expander(f"👚 View All {n_out} Outfits, {n_und} Underwear Sets, Episodic Memories & Destroyed Wardrobe"):
+                if ep_mem.get("recent_moments"):
+                    st.markdown("**🕒 Recent Personal Episodic Memories with Leo:**")
+                    for rm_line in ep_mem["recent_moments"]:
+                        st.markdown(f"- {rm_line}")
+                    st.write("")
+                st.markdown(f"**Outer Wardrobe ({n_out} Diversified Outfits):**")
                 for wk, wdesc in spec["wardrobe"].items():
-                    st.markdown(f"- **{WARDROBE_LABELS.get(wk, wk)}:** {wdesc}")
+                    status_tag = (
+                        " — 💥 **BROKEN FOR TODAY (Queued for Overnight Replacement)**"
+                        if wk in bm_d
+                        else (
+                            f" — 🧵 **Permanently Replaced ×{rm_d[wk]['times_replaced']}** (Allowance +{rm_d[wk]['allowance_kg']:.1f} kg)"
+                            if wk in rm_d
+                            else " — 🏷️ *Original Tailoring*"
+                        )
+                    )
+                    st.markdown(f"- **{WARDROBE_LABELS.get(wk, wk)}:** {wdesc}{status_tag}")
+                st.markdown(f"\n**Underwear Drawer ({n_und} Distinct Sets):**")
+                for uk, udesc in spec.get("underwear_wardrobe", {}).items():
+                    st.markdown(f"- **{UNDERWEAR_LABELS.get(uk, uk)}:** {udesc}")
+                if cstate.get("destroyed_wardrobe_history"):
+                    st.markdown("\n**💥 Permanently Retired & Replaced Outfits Chronicle:**")
+                    for h in cstate["destroyed_wardrobe_history"][-8:]:
+                        st.markdown(
+                            f"- **W{h['week']}D{h['day']}:** *{h['outfit_label']}* burst at **{h['weight_kg']:.1f} kg (+{h['gain_kg']:.1f} kg)** "
+                            f"→ permanently retired for upsized replacement #{h['times_replaced']} ({h['reason']})"
+                        )
 
 # ===========================================================================
 # TAB 3: CANADIAN HOLIDAYS, 7-DAY FORECAST & EVENT MENU / VENUES
@@ -1368,10 +1610,9 @@ with tab_mechanics:
     st.subheader("⚖️ Physiological Separation: Bloat vs. Gain, Consumption Limits & Canadian Weather Effects")
     st.markdown(
         """
-        - **1. 10 Permanent Weight Stages (`Stage 0` → `Stage 9: +50+ kg`):** Keeps the early progression (`0: <1.8 kg`, `1: +1.8–4.5 kg`, `2: +4.5–8 kg`, `3: +8–12.5 kg`, `4: +12.5–18 kg`) and expands upper permanent curves across **5 dedicated heavy tiers**: `Stage 5 (+18–25 kg)`, `Stage 6 (+25–33 kg)`, `Stage 7 (+33–41 kg)`, `Stage 8 (+41–50 kg)`, and `Stage 9 (+50+ kg)`.
-        - **2. Dynamic Postures & Highlighted Wardrobe Malfunctions (Tiers 0–4):** Each heroine rotates across **6 distinct postures** (`bust`, `waist`, `hips`, `midriff`, and `zipper` stress zones) and **10 seasonal/holiday outfits**, separating **Bloat-Only Waistband Pinch/Pops** from **24/7 Permanent-Curve Button Gaps, Snagged Zippers & Split Seams**.
-        - **3. Bounded Trainable Consumption Limit & Post-Feast Hangover:** Comfortable capacity (`0.74–1.05 kg`) trains up to a bounded cap (`0% → 100%`) and can be pushed past (`~148%–176%`) for a single feast—triggering a **Canadian-Thanksgiving-style next-morning appetite hangover** until heavy permanent weight (`up to 94%` resistance) almost completely eliminates it.
-        - **4. Daily Canadian Weather & Holiday Coupling:** Sub-zero windchills and snowstorms naturally increase cozy hot-drink/pastry cravings while lowering outdoor walking $\\text{PAL}$, whereas crisp sunny spring/autumn days boost walking $\\text{PAL}$.
+        - **1. Dynamic Postures & Highlighted Wardrobe Malfunctions (Tiers 0–4):** Each heroine rotates across **6 distinct postures** (`bust`, `waist`, `hips`, `midriff`, and `zipper` stress zones) and **10 seasonal/holiday outfits**. Malfunctions explicitly separate **Bloat-Only Waistband Pinch/Pops** from **24/7 Permanent-Curve Button Gaps, Snagged Zippers & Split Seams**.
+        - **2. Bounded Trainable Consumption Limit & Post-Feast Hangover:** Comfortable capacity (`0.74–1.05 kg`) trains up to a bounded cap (`0% → 100%`) and can be pushed past (`~148%–176%`) for a single feast—triggering a **Canadian-Thanksgiving-style next-morning appetite hangover** until heavy Stage-5 permanent weight (`up to 94%` resistance) almost completely eliminates it.
+        - **3. Daily Canadian Weather & Holiday Coupling:** Sub-zero windchills and snowstorms naturally increase cozy hot-drink/pastry cravings while lowering outdoor walking $\\text{PAL}$, whereas crisp sunny spring/autumn days boost walking $\\text{PAL}$.
         """
     )
 
@@ -1455,14 +1696,14 @@ with tab_mechanics:
         rows.append(
             {
                 "Student": spec["name"],
-                "Build & Gain Focus": m["gain_focus_short"],
-                "Limit / Max Push (kg)": f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f} ({m['max_push_pct']}%)",
-                "True Tissue (kg)": f"{m['true_weight_kg']:.1f} ({m['true_gain_kg']:+.2f})",
-                "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f} (+{m['bloat_waist_cm']:.1f} cm)",
-                "True BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
-                "B-W-H-T (cm)": f"{m['bust_cm']:.0f}-{m['waist_cm']:.0f}-{m['hips_cm']:.0f}-{m['thigh_cm']:.0f}",
                 "Active Outfit": spot["outfit_label"],
+                "Active Posture": spot["posture"]["label"],
                 "Malfunction Alert": spot["wardrobe_malfunction"]["tier_badge"],
+                "Limit / Max Push (kg)": f"{m['stomach_capacity_kg']:.2f} / {m['max_push_capacity_kg']:.2f}",
+                "True Tissue (kg)": f"{m['true_weight_kg']:.1f} ({m['true_gain_kg']:+.2f})",
+                "Active Bloat (kg)": f"+{m['total_bloat_kg']:.2f}",
+                "True BF%": f"{m['body_fat_pct']:.1f}% ({m['delta_bf_pct']:+.1f}%)",
+                "Waist (Rest→Live)": f"{m['resting_waist_cm']:.1f} → {m['waist_cm']:.1f} cm",
             }
         )
     st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
@@ -1471,7 +1712,32 @@ with tab_mechanics:
 # TAB 6: STORY CHRONICLE
 # ===========================================================================
 with tab_log:
-    st.subheader("📖 Canadian Academic Year Story Chronicle")
+    st.subheader("📖 Campaign Beat Sheet ('Story So Far') & Turn-by-Turn Chronicle")
+
+    beats = ensure_campaign_beat_sheet(game)
+    with st.expander(f"📌 Permanent Campaign Beat Sheet ({len(beats)} Continuity Milestones Logged)", expanded=True):
+        if beats:
+            for b in beats:
+                st.markdown(
+                    f"- **W{b['week']}D{b['day']} ({b['date_str']})** · {b['icon']} **{b['title']}** — {b['detail']}"
+                )
+        else:
+            st.caption("Milestones automatically populate here as secrets unlock, outfits burst, holiday banquets hit, and Delphine's hideaway habits escalate!")
+
+    dig = game.get("last_night_hideaway_digest")
+    if isinstance(dig, dict):
+        rep_note = (
+            f" · 💥 Permanently Replaced Overnight: **{', '.join(dig['replaced_overnight_labels'])}**"
+            if dig.get("replaced_overnight_labels")
+            else ""
+        )
+        st.info(
+            f"🕯️ **Most Recent Velvet Mezzanine Hideaway Night (W{dig['week']}D{dig['day']}):** "
+            f"Delphine ({dig['delphine_weight_kg']:.1f} kg, Stage {dig['delphine_stage']}) wore *{dig['outfit_label']}*, "
+            f"habit=`{dig['habit_used']}`, ate **+{dig.get('kcal_eaten', 0):,} kcal** after close{rep_note} — "
+            f"active for next-morning campus gossip callbacks!"
+        )
+
     for entry in reversed(game["story_log"]):
         with st.container(border=True):
             st.markdown(f"### Turn {entry['turn']} — {entry['header']}")

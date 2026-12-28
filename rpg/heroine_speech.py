@@ -169,6 +169,24 @@ HEROINE_SPEECH_PROFILES: Dict[str, Dict[str, Any]] = {
 def extract_live_garment_focus(outfit: str, bvg_state: str) -> str:
     """Extracts a concrete garment piece/fastener from the heroine's active outfit string for live improvisation."""
     low = outfit.lower()
+    if "ruby-velvet camisole slip" in low or "slip dress" in low:
+        return "this ruby-velvet slip dress and chain straps"
+    if "chantilly-lace" in low and "bustier" in low:
+        return "this sheer Chantilly-lace bustier and satin micro-mini"
+    if "cropped ivory angora wrap" in low or "velvet lounge shorts" in low:
+        return "this cropped angora wrap tie and velvet shorts"
+    if "sapphire-silk plunge halter" in low:
+        return "this plunging sapphire-silk halter dress"
+    if "rose-champagne bodycon" in low or "keyhole" in low:
+        return "this off-shoulder keyhole bodycon knit"
+    if "satin robe" in low or "peignoir" in low or "bralette-and-tap-short" in low:
+        return "this silk-sashed satin robe and cranberry bralette"
+    if "rain" in low or "storm-trench" in low or "waterproof" in low:
+        return "this belted rain trench" if "bloat" not in bvg_state else "this rain-jacket waist belt"
+    if "pinafore" in low or "milkmaid" in low or "sundress" in low or "skater skirt" in low:
+        return "this fitted bodice and skirt waist"
+    if "pajama" in low or "lounge" in low or "kimono" in low:
+        return "this cozy lounge waistband"
     if "bouclé skirt" in low or "pearl buttons" in low:
         return "this bouclé waistband" if "bloat" in bvg_state else "these pearl blouse buttons and bouclé seams"
     if "cashmere wrap" in low or "tweed" in low:
@@ -685,6 +703,22 @@ def improvise_heroine_turn_reaction(
     step = int(char_state.get("dialogue_step", 0))
     seed_val = _stable_dialogue_seed(cid, char_state, location_id, week, extra_salt=f"turn_{action_kind}_{short_animal}")
     rng = random.Random(seed_val)
+
+    if action_kind == "delphine_belly_habit" and cid == "delphine":
+        if metrics["stage"] >= 5:
+            stage5_lines = [
+                f'"I—do *not* pull your hands back yet, Leo! Your fingers were freezing from the espresso bar, and holding you right inside {garment} where my chest meets my stomach is *strictly* emergency thermal conservation—stop comparing it to an emperor penguin brood pouch!"',
+                f'"H-honestly, you impossible boy, keep your hands right there under the overlap over my lap! If {garment} happens to trap ten times more warmth than a winter blanket, that simply proves a Vauclair excels at... at ambient hospitality!"',
+                f'"Be quiet and hold still inside {garment}! Whether I press your hands right into the crease beneath my bust or under how softly my stomach drapes across my lap is *entirely* my prerogative in my private mezzanine—do *not* dare mention harp seals right now!"',
+            ]
+            return rng.choice(stage5_lines)
+        else:
+            stage34_lines = [
+                f'"I—I am *only* having you press and knead my stomach so you can verify for yourself that it is warm brioche proofing and *not* permanent weight, Leo! Why are your hands so warm—do *not* stop until I finish my hypothesis!"',
+                f'"Honestly, stop staring and keep your palms right there on my middle! You lecture endlessly about soft winter marmots, so checking how plush {garment} feels after close is practically *your* ETHO-204 lab credit!"',
+                f'"Th-that roll over my waist only squishes like that because you over-whipped the heavy cream tonight! Keep rubbing gently—purely to help it settle, obviously, you infuriatingly sweet idiot!"',
+            ]
+            return rng.choice(stage34_lines)
 
     if action_kind in ("oblivious_animal_comment", "heroine_animal_parallel"):
         animal_reactions: Dict[str, List[str]] = {

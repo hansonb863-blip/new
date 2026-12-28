@@ -21,6 +21,7 @@ from rpg.canadian_calendar import (
     get_active_canadian_holiday,
     get_daily_canadian_weather,
 )
+from rpg.continuity import init_heroine_episodic_memory, ensure_heroine_episodic_memory
 
 RHO_FAT_KCAL_PER_KG = 9400.0   # Energy density of pure human adipose fat tissue
 RHO_LEAN_KCAL_PER_KG = 1800.0  # Energy density of supporting lean/hydrated tissue
@@ -187,6 +188,13 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
         "last_bloat_faded_kg": 0.0,         # How much temporary bloat mass faded away on most recent slot/night
         "last_bloat_converted_kg": 0.0,     # How much permanent tissue synthesized as that bloat digested
         "wardrobe_allowance_kg": 0.0,
+        "broken_outfits_today": {},
+        "broken_underwear_today": {},
+        "locked_broken_outfit_today": None,
+        "replaced_outfits": {},
+        "replaced_underwear": {},
+        "destroyed_wardrobe_history": [],
+        "episodic_memory": init_heroine_episodic_memory(char_id),
         "cafe_visits": 0,
         "pastries_eaten": 0,
         "thanksgiving_feasts": 0,
@@ -206,10 +214,8 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
 
 
 def get_trainable_stretch_cap_kg(char_state: Dict[str, Any]) -> float:
-    """Maximum trainable stomach stretch (+kg) achievable via repeated full/pushed meals (bounded per heroine's build)."""
+    """Maximum trainable stomach stretch (+kg) achievable via repeated full/pushed meals (bounded anatomical training cap)."""
     spec = CHARACTERS[char_state["id"]]
-    if "trainable_stretch_cap_kg" in spec:
-        return round(float(spec["trainable_stretch_cap_kg"]), 2)
     return round(float(spec.get("max_gastric_stretch_kg", 0.55)) * 1.40, 2)
 
 
@@ -235,7 +241,7 @@ def get_heavy_weight_satiety_resistance(char_state: Dict[str, Any]) -> float:
     eff_gain = max(0.0, true_gain_kg - 3.5)
     if eff_gain <= 0.0:
         return 0.0
-    # Build-specific Hill midpoint (petite 160 cm frames feel heavy-weight resistance earlier in kg than tall/athletic frames)
+    # Smooth Hill curve centered around +23.5 kg real tissue gain (eff_gain = 20.0)
     midpoint_kg = float(spec.get("heavy_resistance_midpoint_kg", 17.5))
     num = eff_gain ** 2.65
     den = (midpoint_kg ** 2.65) + num
@@ -250,9 +256,7 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
     spec = CHARACTERS[cid]
     if "fat_gain_kg" not in char_state:
         tg = float(char_state.get("tissue_gain_kg", 0.0))
-        base_fat = float(spec["base_weight_kg"]) * (float(spec["base_bf_pct"]) / 100.0)
-        fc = float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1))
-        fat_share = 1.0 - (fc / (fc + max(6.0, base_fat)))
+        fat_share = 0.72 if cid == "ione" else 0.82
         char_state["fat_gain_kg"] = tg * fat_share
         char_state["lean_gain_kg"] = tg * (1.0 - fat_share)
     char_state["tissue_gain_kg"] = float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0))
@@ -279,6 +283,13 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
     char_state.setdefault("last_bloat_converted_kg", 0.0)
     char_state.setdefault("thanksgiving_feasts", 0)
     char_state.setdefault("thanksgiving_kcal_total", 0)
+    char_state.setdefault("broken_outfits_today", {})
+    char_state.setdefault("broken_underwear_today", {})
+    char_state.setdefault("locked_broken_outfit_today", None)
+    char_state.setdefault("replaced_outfits", {})
+    char_state.setdefault("replaced_underwear", {})
+    char_state.setdefault("destroyed_wardrobe_history", [])
+    ensure_heroine_episodic_memory(cid, char_state)
 
     # One-time migration fix: clear phantom stuck water bloat from older saves when stomach is already empty
     if not char_state.get("bloat_physiology_v2"):
@@ -338,7 +349,7 @@ def get_consumption_limits(char_state: Dict[str, Any]) -> Dict[str, Any]:
     hangover = min(0.95, max(0.0, float(char_state.get("satiety_hangover", 0.0))))
     raw_last_feast = float(char_state.get("last_feast_raw_hangover", 0.0))
 
-    if stomach_now >= (max_push_cap - 0.09) or stomach_now >= (max_push_cap * 0.94):
+    if stomach_now >= (max_push_cap - 0.12) or stomach_now >= (comfortable_cap * 1.32):
         appetite_mult = 0.0
         can_push = False
         appetite_status = "Stuffed to Push Limit — Can't Fit Another Bite (0% Appetite)"
@@ -440,7 +451,6 @@ def decay_intraday_bloat(
                 net_kcal=absorbed_surplus,
                 current_fat_kg=cur_fat_kg,
                 is_athletic=(cid == "ione"),
-                forbes_c=float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1)),
             )
             char_state["fat_gain_kg"] = max(-2.5, char_state["fat_gain_kg"] + d_fat)
             char_state["lean_gain_kg"] = max(-1.0, char_state["lean_gain_kg"] + d_lean)
@@ -467,7 +477,6 @@ def decay_intraday_bloat(
                 net_kcal=absorbed_surplus,
                 current_fat_kg=cur_fat_kg,
                 is_athletic=(cid == "ione"),
-                forbes_c=float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1)),
             )
             char_state["fat_gain_kg"] = max(-2.5, char_state["fat_gain_kg"] + d_fat)
             char_state["lean_gain_kg"] = max(-1.0, char_state["lean_gain_kg"] + d_lean)
@@ -582,11 +591,308 @@ def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float 
     return {"bloat_faded_kg": round(faded, 3), "kcal_walked_off": round(burned_off, 1)}
 
 
+def get_outfit_allowance_kg(char_state: Dict[str, Any], outfit_key: str) -> float:
+    """Returns the permanent tailoring allowance (kg) for a specific outfit (0.0 until broken & permanently replaced)."""
+    base_allow = float(char_state.get("wardrobe_allowance_kg", 0.0))
+    rep = char_state.get("replaced_outfits", {}).get(outfit_key)
+    if rep:
+        return max(base_allow, float(rep.get("allowance_kg", 0.0)))
+    return base_allow
+
+
+def get_underwear_allowance_kg(char_state: Dict[str, Any], underwear_key: str) -> float:
+    """Returns the permanent sizing allowance (kg) for a specific underwear set."""
+    base_allow = float(char_state.get("wardrobe_allowance_kg", 0.0))
+    rep = char_state.get("replaced_underwear", {}).get(underwear_key)
+    if rep:
+        return max(base_allow, float(rep.get("allowance_kg", 0.0)))
+    return base_allow
+
+
+def mark_outfit_broken_today(
+    char_state: Dict[str, Any],
+    outfit_key: str,
+    outfit_label: str,
+    headline: str,
+    detail_core: str,
+    tier_badge_core: str,
+    cause_tag: str,
+    inline_prose: str,
+    weight_kg: float = 0.0,
+) -> Dict[str, Any]:
+    """
+    Marks `outfit_key` as critically broken for the entire rest of the day!
+    It stays broken even as intraday bloat digests, and is permanently retired & replaced overnight.
+    """
+    _upgrade_legacy_char_state(char_state)
+    bmap = char_state.setdefault("broken_outfits_today", {})
+    if outfit_key not in bmap:
+        bmap[outfit_key] = {
+            "outfit_key": outfit_key,
+            "outfit_label": outfit_label,
+            "headline": headline,
+            "detail_core": detail_core,
+            "tier_badge_core": tier_badge_core,
+            "cause_tag": cause_tag,
+            "inline_prose": inline_prose,
+            "broken_at_weight_kg": round(weight_kg, 1),
+        }
+    if not char_state.get("locked_broken_outfit_today"):
+        char_state["locked_broken_outfit_today"] = outfit_key
+    return bmap[outfit_key]
+
+
+def mark_underwear_broken_today(
+    char_state: Dict[str, Any],
+    underwear_key: str,
+    underwear_label: str,
+    detail_core: str,
+    weight_kg: float = 0.0,
+) -> Dict[str, Any]:
+    """Marks `underwear_key` as snapped/rolled-broken for the rest of today, queued for permanent overnight replacement."""
+    _upgrade_legacy_char_state(char_state)
+    umap = char_state.setdefault("broken_underwear_today", {})
+    if underwear_key not in umap:
+        umap[underwear_key] = {
+            "underwear_key": underwear_key,
+            "underwear_label": underwear_label,
+            "detail_core": detail_core,
+            "broken_at_weight_kg": round(weight_kg, 1),
+        }
+    return umap[underwear_key]
+
+
+def get_outfit_fit_metrics(
+    char_state: Dict[str, Any],
+    outfit_key: str,
+    metrics: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Computes per-outfit resting & live tension, honoring broken-today persistence and upsized permanent replacements."""
+    _upgrade_legacy_char_state(char_state)
+    spec = CHARACTERS[char_state["id"]]
+    m = metrics if metrics is not None else get_character_metrics(char_state)
+    allow_kg = get_outfit_allowance_kg(char_state, outfit_key)
+    rep_info = char_state.get("replaced_outfits", {}).get(outfit_key, {})
+    times_rep = int(rep_info.get("times_replaced", 0))
+    broken_info = char_state.get("broken_outfits_today", {}).get(outfit_key)
+    is_broken = broken_info is not None
+
+    bloat_mult = float(spec.get("bloat_waist_mult", 1.0))
+    rest_tension = max(0.0, float(m["true_gain_kg"]) - allow_kg)
+    live_tension = rest_tension + ((float(m["stomach_bloat_kg"]) * 2.15) + (float(m["glycogen_water_kg"]) * 0.65)) * bloat_mult
+
+    if is_broken:
+        rest_fit = "💥 Broken for Rest of Today (Replaced Overnight)"
+        live_fit = "💥 Broken for Rest of Today (Blown Fastener / Split Seam!)"
+    else:
+        rest_fit = _classify_fit(rest_tension)
+        live_fit = _classify_fit(live_tension)
+
+    return {
+        "outfit_key": outfit_key,
+        "allowance_kg": round(allow_kg, 2),
+        "times_replaced": times_rep,
+        "is_broken_today": is_broken,
+        "broken_record": broken_info,
+        "resting_tension_kg": round(rest_tension, 2),
+        "live_tension_kg": round(live_tension, 2),
+        "resting_fit_status": rest_fit,
+        "fit_status": live_fit,
+    }
+
+
+def compute_regional_folds_and_rolls(
+    cid: str,
+    true_gain_kg: float,
+    body_fat_pct: float,
+    delta_bust_cm: float,
+    delta_waist_cm: float,
+    delta_hips_cm: float,
+    bloat_waist_cm: float,
+    live_tension_kg: float,
+) -> Dict[str, Any]:
+    """
+    Computes build-specific emergence of muffin-tops, love-handles, waist/bra-band rolls,
+    bosom-to-belly creases, and lap-overlapping belly folds at each heroine's individual
+    `gain_cm_per_kg`, `height_cm`, and `body_fat_pct` rates (never permanent at Stage 0!).
+    """
+    spec = CHARACTERS[cid]
+    compact = 166.0 / float(spec["height_cm"])
+    bf_soft = float(body_fat_pct) / 24.0
+
+    if true_gain_kg < 1.8:
+        if bloat_waist_cm >= 2.2 and live_tension_kg >= 1.8:
+            return {
+                "has_permanent_rolls": False,
+                "muffin_top_stage": 0,
+                "love_handles_stage": 0,
+                "rolls_stage": 0,
+                "folds_stage": 0,
+                "has_bosom_belly_crease": False,
+                "has_lap_belly_overlap": False,
+                "summary_badge": "🎈 Temporary Bloat Waistband Pinch (Zero Permanent Rolls/Love-Handles)",
+                "prose_clause": "",
+            }
+        return {
+            "has_permanent_rolls": False,
+            "muffin_top_stage": 0,
+            "love_handles_stage": 0,
+            "rolls_stage": 0,
+            "folds_stage": 0,
+            "has_bosom_belly_crease": False,
+            "has_lap_belly_overlap": False,
+            "summary_badge": "🌿 Smooth Baseline Silhouette (No Rolls, Folds, or Muffin-Top)",
+            "prose_clause": "",
+        }
+
+    waist_crest = (0.68 * delta_waist_cm + 0.32 * delta_hips_cm) * compact * bf_soft + (
+        0.35 * bloat_waist_cm if live_tension_kg >= 1.5 else 0.0
+    )
+    flank_score = (0.52 * delta_waist_cm + 0.48 * delta_hips_cm) * bf_soft
+    roll_score = delta_waist_cm * compact * bf_soft
+    bosom_belly_score = (0.54 * delta_bust_cm + 0.46 * delta_waist_cm) * compact * bf_soft
+    apron_lap_score = (0.64 * delta_waist_cm + 0.36 * delta_hips_cm) * compact * bf_soft
+
+    # 1. Muffin-top over snug waistbands
+    if live_tension_kg < 1.35 and waist_crest < 8.5:
+        muffin_stage = 0
+    elif waist_crest >= 14.5 and live_tension_kg >= 2.2:
+        muffin_stage = 3
+    elif waist_crest >= 7.8 and live_tension_kg >= 1.6:
+        muffin_stage = 2
+    elif waist_crest >= 3.6 and live_tension_kg >= 1.35:
+        muffin_stage = 1
+    else:
+        muffin_stage = 0
+
+    # 2. Love-handles at flanks & hip crests
+    if flank_score >= 17.5:
+        lh_stage = 3
+    elif flank_score >= 9.6:
+        lh_stage = 2
+    elif flank_score >= 4.4:
+        lh_stage = 1
+    else:
+        lh_stage = 0
+
+    # 3. Waist & bra-line back rolls
+    if roll_score >= 25.0:
+        rolls_stage = 4
+    elif roll_score >= 15.8:
+        rolls_stage = 3
+    elif roll_score >= 9.6:
+        rolls_stage = 2
+    elif roll_score >= 4.5:
+        rolls_stage = 1
+    else:
+        rolls_stage = 0
+
+    # 4. Deep belly folds, bosom-meets-belly crease, and belly-covers-lap apron overlap
+    has_bosom_belly = (bosom_belly_score >= 12.2 and true_gain_kg >= 9.5) or true_gain_kg >= 17.5
+    has_lap_overlap = true_gain_kg >= 18.0 or apron_lap_score >= 18.5
+    if true_gain_kg >= 28.0 or apron_lap_score >= 26.0:
+        folds_stage = 3
+    elif has_lap_overlap:
+        folds_stage = 2
+    elif has_bosom_belly or apron_lap_score >= 12.0:
+        folds_stage = 1
+    else:
+        folds_stage = 0
+
+    badges: List[str] = []
+    parts: List[str] = []
+
+    if muffin_stage == 1:
+        badges.append("Soft Muffin-Top")
+        parts.append("a soft, pinchable muffin-top cresting over her waistband")
+    elif muffin_stage == 2:
+        badges.append("Plush Muffin-Top")
+        parts.append("a plush, unmistakable muffin-top swelling softly over her pinched waistband")
+    elif muffin_stage == 3:
+        badges.append("Heavy Overhanging Muffin-Top")
+        parts.append("a deep, pillowy muffin-top spilling heavily over and burying her waistband")
+
+    if lh_stage == 1:
+        badges.append("Soft Love-Handles")
+        parts.append("squeezable love-handles padding her hip crests")
+    elif lh_stage == 2:
+        badges.append("Plush Love-Handles")
+        parts.append("plush, hand-filling love-handles rounding out both flanks")
+    elif lh_stage == 3:
+        badges.append("Deep Cushioned Love-Handles")
+        parts.append("thick, deeply cushioned love-handles flaring generously over her hips")
+
+    if rolls_stage == 1:
+        badges.append("Seated Tummy/Bra Roll")
+        parts.append("a soft seated tummy roll and subtle bra-band back crease whenever she leans")
+    elif rolls_stage == 2:
+        badges.append("Standing Waist & Bra Rolls")
+        parts.append("permanent pillowy waist rolls and soft bra-line cushions")
+    elif rolls_stage == 3:
+        badges.append("Double-Tiered Waist Rolls")
+        parts.append("thick, double-tiered waist and plush back rolls")
+    elif rolls_stage == 4:
+        badges.append("Multi-Tiered Stacked Rolls")
+        parts.append("deep, multi-tiered stacked waist and ribcage rolls")
+
+    if folds_stage == 1:
+        if has_bosom_belly:
+            badges.append("Bosom-to-Belly Crease")
+            parts.append("a warm crease where her full bosom begins brushing her soft upper belly")
+        else:
+            badges.append("Lower-Belly Crease")
+            parts.append("a soft under-navel lower-belly fold")
+    elif folds_stage == 2:
+        badges.append("Bosom-Belly Fold & Lap Overlap")
+        parts.append(
+            "a warm, deep fold where her heavy bosom meets her rounded upper belly and a plush lower-belly overlap draping onto her lap"
+        )
+    elif folds_stage == 3:
+        badges.append("Deep Bosom-Belly & Apron Lap Folds")
+        parts.append(
+            "a deep, velvety crease where her heavy bosom rests directly atop her belly alongside a heavy apron belly fold covering her upper lap"
+        )
+
+    has_any = bool(parts)
+    if not has_any:
+        return {
+            "has_permanent_rolls": False,
+            "muffin_top_stage": 0,
+            "love_handles_stage": 0,
+            "rolls_stage": 0,
+            "folds_stage": 0,
+            "has_bosom_belly_crease": False,
+            "has_lap_belly_overlap": False,
+            "summary_badge": "🍑 Smooth Early Curves (Rolls/Muffin-Top Still Developing for Her Build)",
+            "prose_clause": "",
+        }
+
+    if len(parts) == 1:
+        joined = parts[0]
+    elif len(parts) == 2:
+        joined = f"{parts[0]} and {parts[1]}"
+    else:
+        joined = ", ".join(parts[:-1]) + f", and {parts[-1]}"
+
+    return {
+        "has_permanent_rolls": True,
+        "muffin_top_stage": muffin_stage,
+        "love_handles_stage": lh_stage,
+        "rolls_stage": rolls_stage,
+        "folds_stage": folds_stage,
+        "has_bosom_belly_crease": has_bosom_belly,
+        "has_lap_belly_overlap": has_lap_overlap,
+        "summary_badge": " · ".join(badges),
+        "prose_clause": f"At her personal gain distribution, her softened silhouette now shows {joined}.",
+    }
+
+
 def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     """
     Computes strictly separated metrics for:
       - PERMANENT TRUE TISSUE WEIGHT & BODY FAT % (never inflated by stomach food or transient water)
       - TEMPORARY BLOAT (stomach food/drink bolus + glycogen-bound water, expanding waist ONLY)
+      - BUILD-SPECIFIC ROLLS, FOLDS, LOVE-HANDLES & MUFFIN-TOPS
       - BOUNDED TRAINABLE CONSUMPTION LIMIT, PUSHABLE CEILING, POST-FEAST HANGOVER & HEAVY-WEIGHT RESISTANCE
     """
     _upgrade_legacy_char_state(char_state)
@@ -632,7 +938,7 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     bust_cm = base_m["bust"] + (permanent_weighted_gain * rates["bust"])
     resting_waist_cm = base_m["waist"] + (permanent_weighted_gain * rates["waist"])
     hips_cm = base_m["hips"] + (permanent_weighted_gain * rates["hips"])
-    thigh_cm = base_m["thigh"] + (permanent_weighted_gain * rates["thigh"])
+    thigh_cm = base_m.get("thigh", 55.0) + (permanent_weighted_gain * rates.get("thigh", 0.68))
 
     bloat_waist_mult = float(spec.get("bloat_waist_mult", 1.0))
     bloat_waist_cm = ((stomach_bloat_kg * 3.10) + (water_bloat_kg * 1.05)) * bloat_waist_mult
@@ -712,7 +1018,7 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     base_stomach_hr = float(spec.get("hourly_stomach_digestion_rate", 0.175))
     eff_stomach_hr, eff_water_hr = get_effective_hourly_digestion_rates(char_state)
     digestion_delta_pct = (eff_stomach_hr - base_stomach_hr) * 100.0
-    slot_hrs = INTRADAY_SLOT_HOURS.get(0, 4.5)
+    slot_hrs = INTRADAY_SLOT_HOURS.get(0, 8.5)
     slot_digestion_pct = (1.0 - ((1.0 - eff_stomach_hr) ** slot_hrs)) * 100.0
     gastric_half_life_hrs = math.log(0.5) / math.log(1.0 - eff_stomach_hr)
 
@@ -777,14 +1083,27 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "waist_cm": round(live_waist_cm, 1),
         "hips_cm": round(hips_cm, 1),
         "thigh_cm": round(thigh_cm, 1),
-        "base_thigh_cm": round(base_m["thigh"], 1),
+        "base_thigh_cm": round(base_m.get("thigh", 55.0), 1),
         "delta_bust_cm": round(bust_cm - base_m["bust"], 1),
         "delta_waist_cm": round(resting_waist_cm - base_m["waist"], 1),
         "delta_hips_cm": round(hips_cm - base_m["hips"], 1),
-        "delta_thigh_cm": round(thigh_cm - base_m["thigh"], 1),
+        "delta_thigh_cm": round(thigh_cm - base_m.get("thigh", 55.0), 1),
         "unacknowledged_kg": round(resting_tension_kg, 2),
         "resting_fit_status": resting_fit_status,
         "fit_status": fit_status,
+        "anatomy_folds": compute_regional_folds_and_rolls(
+            cid=cid,
+            true_gain_kg=true_gain_kg,
+            body_fat_pct=body_fat_pct,
+            delta_bust_cm=bust_cm - base_m["bust"],
+            delta_waist_cm=resting_waist_cm - base_m["waist"],
+            delta_hips_cm=hips_cm - base_m["hips"],
+            bloat_waist_cm=bloat_waist_cm,
+            live_tension_kg=live_tension_kg,
+        ),
+        "broken_outfits_count": len(char_state.get("broken_outfits_today", {})),
+        "replaced_outfits_count": len(char_state.get("replaced_outfits", {})),
+        "destroyed_history_count": len(char_state.get("destroyed_wardrobe_history", [])),
         "stage": stage,
         "stage_label": STAGE_LABELS.get(stage, STAGE_LABELS[9]),
         "bloat_level": bloat_level,
@@ -792,7 +1111,6 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "bloat_vs_gain_state": bvg_state,
         "bloat_vs_gain_badge": bvg_badge,
     }
-
 
 MAX_DAILY_DISPLACED_DINNER_KCAL = 650.0  # Even stuffed past capacity, skipping dinner can only displace ~1 normal meal!
 
@@ -1224,7 +1542,7 @@ def apply_cafe_treat(
         if hangover_before > 0.0:
             char_state["satiety_hangover"] = round(max(0.0, hangover_before - 0.06), 3)
 
-    elif remaining_push_room_kg <= 0.09 or stomach_before_kg >= (live_max_push_kg * 0.94):
+    elif remaining_push_room_kg <= 0.12 or stomach_before_kg >= (stomach_cap_before * 1.32):
         # Case 1: Already physically stuffed right up to her pushable meal ceiling!
         limit_outcome = "at_physical_limit"
         servings_eaten = 0.0
@@ -1276,18 +1594,13 @@ def apply_cafe_treat(
     else:
         # Case 4: Hungry & ready (or Heavy-Weight Appetite shrugged off yesterday's feast hangover!)
         if capacity_mode in ("to_capacity", "over_capacity"):
+            sweet_push = max(0.0, (float(spec["sweet_tooth"]) - 0.76) * 0.22)
             if capacity_mode == "over_capacity":
-                # Pushes all the way into HER build-specific single-meal push ceiling (~93-100% of live_max_push_kg!)
-                desired_stomach_kg = min(
-                    live_max_push_kg,
-                    max(stomach_cap_before * 1.06, live_max_push_kg * local_rng.uniform(0.93, 1.00)),
-                )
+                # Pushes all the way into her single-meal push ceiling (~138% to live_max_push_kg!)
+                desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.38, 1.66) + sweet_push))
             else:
-                # Fills right to HER build-specific comfortable limit (~99-108% of stomach_cap_before)
-                desired_stomach_kg = min(
-                    live_max_push_kg * 0.92,
-                    stomach_cap_before * local_rng.uniform(0.99, 1.08),
-                )
+                # Fills to comfortable capacity and nudges slightly past (~104% to 122%), bounded by push ceiling
+                desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.04, 1.22) + sweet_push * 0.7))
 
             needed_bolus_kg = max(min(remaining_push_room_kg, eff_single_mass * 0.85), desired_stomach_kg - stomach_before_kg)
             bolus_kg = round(min(remaining_push_room_kg, max(0.08, needed_bolus_kg)), 2)
@@ -1424,7 +1737,6 @@ def apply_cafe_treat(
             net_kcal=queued_surplus,
             current_fat_kg=cur_fat_kg,
             is_athletic=(cid == "ione"),
-            forbes_c=float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1)),
         )
         est_tissue_converted_kg = round(max(0.0, df + dl), 3)
 
@@ -1770,14 +2082,10 @@ def simulate_end_of_day_metabolism(
         already_converted = float(cstate.get("converted_intraday_kcal", 0.0))
         remaining_net_kcal = full_day_net_kcal - already_converted
 
-        eff_day_forbes_c = float(spec.get("forbes_c", 6.0 if cid == "ione" else 4.1))
-        if tg_day_index is not None and cid == "ione":
-            eff_day_forbes_c *= 0.78
         d_fat, d_lean = partition_net_calories(
             net_kcal=remaining_net_kcal,
             current_fat_kg=cur_fat_kg,
             is_athletic=(cid == "ione" and tg_day_index is None),
-            forbes_c=eff_day_forbes_c,
         )
 
         cstate["fat_gain_kg"] = max(-2.5, cstate["fat_gain_kg"] + d_fat)
@@ -1808,7 +2116,7 @@ def simulate_end_of_day_metabolism(
             cstate["hangover_is_post_sleep"] = True
 
         _, eff_water_hr = get_effective_hourly_digestion_rates(cstate)
-        overnight_hrs = INTRADAY_SLOT_HOURS.get(2, 11.0)
+        overnight_hrs = INTRADAY_SLOT_HOURS.get(max(INTRADAY_SLOT_HOURS.keys()), 11.5)
         overnight_water_ret = (1.0 - eff_water_hr) ** overnight_hrs
 
         cstate["stomach_food_kg"] = 0.0
@@ -1849,13 +2157,83 @@ def simulate_end_of_day_metabolism(
         cstate["last_intake"] = round(total_intake)
 
         true_gained = new_true_w - base_w
-        if (true_gained - cstate["wardrobe_allowance_kg"]) > 9.5:
-            cstate["wardrobe_allowance_kg"] += 3.5
+        broken_today = dict(cstate.get("broken_outfits_today", {}))
+
+        # During simulated off-screen / time-skip days, check if today's worn outfit burst past its seam limit (>=10.2 kg tension)
+        if not broken_today:
+            day_cycle = ["campus", "cafe", "campus_alt", "cafe_alt", "study_library", "cafe_weekend", "rainy_day"]
+            worn_key = day_cycle[(week * 3 + day + sum(ord(ch) for ch in cid)) % len(day_cycle)]
+            if worn_key in spec["wardrobe"] and (true_gained - get_outfit_allowance_kg(cstate, worn_key)) >= 10.2:
+                broken_today[worn_key] = {
+                    "outfit_key": worn_key,
+                    "outfit_label": worn_key.replace("_", " ").title(),
+                    "headline": "Popped fastener & split seam from permanent curves",
+                }
+            if cid == "delphine":
+                ac_cycle = [
+                    "after_close_velvet_slip",
+                    "after_close_lace_bustier",
+                    "after_close_cropped_wrap",
+                    "after_close_silk_halter",
+                    "after_close_offshoulder_knit",
+                    "after_close_satin_peignoir",
+                ]
+                ac_key = ac_cycle[(week * 5 + day) % len(ac_cycle)]
+                if ac_key in spec["wardrobe"] and (true_gained - get_outfit_allowance_kg(cstate, ac_key)) >= 10.2:
+                    broken_today[ac_key] = {
+                        "outfit_key": ac_key,
+                        "outfit_label": ac_key.replace("_", " ").title(),
+                        "headline": "Split hideaway seam during private after-close ambush",
+                    }
+
+        for okey, binfo in broken_today.items():
+            prev_rep = cstate["replaced_outfits"].get(okey, {})
+            times_rep = int(prev_rep.get("times_replaced", 0)) + 1
+            new_allow = round(max(true_gained - 1.0, float(prev_rep.get("allowance_kg", 0.0)) + 5.5), 2)
+            cstate["replaced_outfits"][okey] = {
+                "times_replaced": times_rep,
+                "allowance_kg": new_allow,
+                "last_replaced_week": week,
+                "last_replaced_day": day,
+                "retired_at_weight_kg": round(new_true_w, 1),
+            }
+            olabel = binfo.get("outfit_label", okey.replace("_", " ").title())
+            cstate["destroyed_wardrobe_history"].append(
+                {
+                    "week": week,
+                    "day": day,
+                    "outfit_key": okey,
+                    "outfit_label": olabel,
+                    "times_replaced": times_rep,
+                    "weight_kg": round(new_true_w, 1),
+                    "gain_kg": round(true_gained, 2),
+                    "reason": binfo.get("headline", "Popped fastener & split seam"),
+                }
+            )
             daily_notes.append(
-                f"{spec['name']} quietly retired a 'badly shrunk' outfit for a slightly roomier size—"
-                f"while insisting campus laundry heat or manufacturer sizing charts are to blame."
+                f"💥 Permanent Outfit Replacement ({spec['name']}): Her '{olabel}' stayed broken for the day after "
+                f"popping/splitting at {new_true_w:.1f} kg (+{true_gained:.1f} kg) and was permanently retired & replaced "
+                f"overnight with upsized replacement #{times_rep} (while her unbroken outfits keep their original tighter fit!)."
             )
 
+        for ukey, uinfo in list(cstate.get("broken_underwear_today", {}).items()):
+            prev_urep = cstate["replaced_underwear"].get(ukey, {})
+            utimes = int(prev_urep.get("times_replaced", 0)) + 1
+            uallow = round(max(true_gained - 0.8, float(prev_urep.get("allowance_kg", 0.0)) + 5.5), 2)
+            cstate["replaced_underwear"][ukey] = {
+                "times_replaced": utimes,
+                "allowance_kg": uallow,
+                "last_replaced_week": week,
+                "last_replaced_day": day,
+            }
+            daily_notes.append(
+                f"🎀 Underwear Replaced ({spec['name']}): Retired her snapped '{uinfo.get('underwear_label', ukey)}' "
+                f"and permanently sized up to replacement set #{utimes}."
+            )
+
+        cstate["broken_outfits_today"] = {}
+        cstate["broken_underwear_today"] = {}
+        cstate["locked_broken_outfit_today"] = None
         cstate["last_cafe_kcal"] = 0
         cstate["last_order_names"] = []
 

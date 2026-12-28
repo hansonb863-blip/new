@@ -12,6 +12,7 @@ from rpg.data import (
     CHARACTERS,
     CAFE_MENU,
     LOCATIONS,
+    AFTER_CLOSE_SLOT_IDX,
 )
 from rpg.canadian_calendar import get_daily_canadian_weather
 from rpg.leo_persona import (
@@ -34,10 +35,22 @@ from rpg.metabolism import (
     settle_bloat_via_tea_and_walk,
 )
 from rpg.appearance import describe_female_character
+from rpg.continuity import (
+    compute_heroine_continuity_delta,
+    record_heroine_episodic_turn,
+    record_hideaway_night_digest,
+    build_morning_hideaway_gossip_callback,
+)
 
 
 GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
     "delphine": {
+        "after_close_hideaway": (
+            "Locking the mezzanine latch behind you once every other student on campus has gone home, **Delphine Vauclair** "
+            "lures you completely alone into her candlelit secret parlor to tilt her autumn wager odds—having conspicuously "
+            "changed into something fairly revealing under the breathless excuse that 'upstairs roasting-loft heat demands "
+            "lighter evening attire while we audit closing-shift pastries.'"
+        ),
         "cafe": (
             "The brass door chime announces **Delphine Vauclair**, who steps into the warm espresso-scented air as though "
             "entering a Paris salon—until her sapphire eyes lock onto Leo behind the counter and she slows down to arrange "
@@ -160,13 +173,16 @@ def _build_spotlights_for_present(
     location_id: str,
     week: int,
     day: int = 1,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
     wardrobe_overrides: Optional[Dict[str, str]] = None,
     posture_overrides: Optional[Dict[str, str]] = None,
+    underwear_overrides: Optional[Dict[str, str]] = None,
+    persist_break: bool = True,
 ) -> List[Dict[str, Any]]:
     w_ov = wardrobe_overrides or {}
     p_ov = posture_overrides or {}
+    u_ov = underwear_overrides or {}
     return [
         describe_female_character(
             char_states[cid],
@@ -177,6 +193,8 @@ def _build_spotlights_for_present(
             seed=seed,
             wardrobe_override=w_ov.get(cid, "auto"),
             posture_override=p_ov.get(cid, "auto"),
+            underwear_override=u_ov.get(cid, "auto"),
+            persist_break=persist_break,
         )
         for cid in present_ids
     ]
@@ -190,7 +208,13 @@ def select_present_girls(
     rng: random.Random,
     preferred_girl: str = "auto",
 ) -> List[str]:
-    """Selects 1 to 3 female characters naturally present at the chosen location."""
+    """
+    Selects 1 to 3 female characters naturally present at the chosen location.
+    Every night on After-Close Secret Hideaway (slot_idx == 1) or inside vauclair_alcove,
+    Delphine lures Leo completely alone one-on-one!
+    """
+    if int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove":
+        return ["delphine"]
     loc = LOCATIONS[location_id]
     pool = list(loc["frequent_girls"])
 
@@ -241,6 +265,7 @@ def build_timeskip_montage_prose(
     animal_note: Optional[Dict[str, Any]] = None,
     wardrobe_overrides: Optional[Dict[str, str]] = None,
     posture_overrides: Optional[Dict[str, str]] = None,
+    underwear_overrides: Optional[Dict[str, str]] = None,
 ) -> str:
     """Builds a multi-week / 1-month time-skip montage explicitly contrasting permanent gain vs. temporary holiday bloat."""
     days = timeskip_report["days_skipped"]
@@ -271,6 +296,7 @@ def build_timeskip_montage_prose(
     spots = _build_spotlights_for_present(
         present_ids, char_states, location_id, week, day=day, slot_idx=slot_idx, seed=seed,
         wardrobe_overrides=wardrobe_overrides, posture_overrides=posture_overrides,
+        underwear_overrides=underwear_overrides, persist_break=True,
     )
     spot_map = {s["id"]: s for s in spots}
 
@@ -333,10 +359,13 @@ def build_scene_opening(
     rng: random.Random,
     timeskip_report: Optional[Dict[str, Any]] = None,
     speech_memory: Optional[Dict[str, Any]] = None,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
     wardrobe_overrides: Optional[Dict[str, str]] = None,
     posture_overrides: Optional[Dict[str, str]] = None,
+    underwear_overrides: Optional[Dict[str, str]] = None,
+    turn_count: int = 1,
+    last_night_hideaway_digest: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Constructs a slice-of-life opening scene grounded in today's Canadian weather, holidays, postures & malfunctions."""
     for cid in present_ids:
@@ -358,7 +387,19 @@ def build_scene_opening(
         seed=seed,
         wardrobe_overrides=wardrobe_overrides,
         posture_overrides=posture_overrides,
+        underwear_overrides=underwear_overrides,
+        persist_break=True,
     )
+    for s in spotlights:
+        s["continuity_delta"] = compute_heroine_continuity_delta(
+            cid=s["id"],
+            char_state=char_states[s["id"]],
+            spot=s,
+            week=week,
+            day=day,
+            turn_count=turn_count,
+            seed=seed,
+        )
     spot_map = {s["id"]: s for s in spotlights}
 
     if timeskip_report is not None:
@@ -375,6 +416,7 @@ def build_scene_opening(
             animal_note=animal_note,
             wardrobe_overrides=wardrobe_overrides,
             posture_overrides=posture_overrides,
+            underwear_overrides=underwear_overrides,
         )
         return {
             "full_narrative": full_text,
@@ -384,6 +426,7 @@ def build_scene_opening(
             "present_ids": present_ids,
             "timeskip_report": timeskip_report,
             "daily_weather": weather,
+            "morning_gossip_directive": "",
         }
 
     paragraphs: List[str] = []
@@ -401,7 +444,19 @@ def build_scene_opening(
     )
     paragraphs.append(weather_lead)
 
-    if loc["is_cafe"]:
+    is_hideaway_scene = (int(slot_idx) == AFTER_CLOSE_SLOT_IDX) or (location_id == "vauclair_alcove")
+    if is_hideaway_scene:
+        secrets_known["secret_hideaway"] = True
+        tpl = draw_from_speech_pool("open_hideaway", LEO_SCENE_OPENING_VIGNETTES["after_close_hideaway"], rng, speech_memory)
+        paragraphs.append(
+            tpl.format(
+                loc_name=loc["name"],
+                player_name=player_name,
+                animal=animal_note["animal"],
+                foam_art=foam_art,
+            )
+        )
+    elif loc["is_cafe"]:
         tpl = draw_from_speech_pool("open_cafe", LEO_SCENE_OPENING_VIGNETTES["cafe"], rng, speech_memory)
         paragraphs.append(
             tpl.format(
@@ -452,7 +507,7 @@ def build_scene_opening(
         )
 
     is_event_spot = bool(loc.get("is_event_venue")) and location_id != "valecourt_house"
-    env_key = "event" if is_event_spot else ("cafe" if loc["is_cafe"] else "campus")
+    env_key = "after_close_hideaway" if is_hideaway_scene else ("event" if is_event_spot else ("cafe" if loc["is_cafe"] else "campus"))
 
     for cid in present_ids:
         spec = CHARACTERS[cid]
@@ -520,9 +575,47 @@ def build_scene_opening(
                 f"of active stomach bloat pushing her waist out to {m['waist_cm']:.1f} cm, her {spot['outfit']} faces "
                 f"{m['fit_status'].lower()}{malf_highlight} as she {posture['prose']} and {sol['fit_action']}."
             )
-        paragraphs.append(f"{lead_in} {body_clause}")
+        folds_prose = f" {spot['anatomy_folds']['prose_clause']}" if spot.get("anatomy_folds", {}).get("prose_clause") else ""
+        cont_clause = (
+            f" {spot['continuity_delta']['procedural_clause']}"
+            if spot.get("continuity_delta", {}).get("procedural_clause")
+            else ""
+        )
+        paragraphs.append(f"{lead_in} {body_clause}{folds_prose}{cont_clause}")
 
-    if (
+    if is_hideaway_scene and "delphine" in present_ids:
+        d_spot = spot_map["delphine"]
+        d_stage = d_spot["metrics"]["stage"]
+        is_rev = d_spot["outfit_key"].startswith("after_close_")
+        if d_stage >= 5:
+            paragraphs.append(
+                f"Settling close beside you on the deep plum velvet settee in her {d_spot['outfit']}, crimson-cheeked **Delphine** "
+                f"wastes zero time escalating her private Stage {d_stage} wager habit: murmuring that your hands must be chilled from "
+                f"closing down the bar, she pulls you right against her plush side and guides your hands inside her straining clothes—"
+                f"holding one palm deep in the hot, velvety crease **where her heavy {d_spot['metrics']['bust_cm']:.0f} cm bosom rests "
+                f"atop her rounded upper belly** and tucking the other snugly underneath **the heavy, pillowy overlap fold where her "
+                f"plush belly covers her lap**! Completely oblivious to her pounding heart, you blink earnestly and marvel that Emperor "
+                f"penguins use the exact same warm brood-pouch fold to keep chicks toasty."
+            )
+        elif d_stage in (3, 4):
+            paragraphs.append(
+                f"Sinking onto the candlelit mezzanine settee in her {d_spot['outfit']}, **Delphine** flashes a flustered, imperious "
+                f"blush and initiates her shameless new Stage {d_stage} after-close habit—catching both of your wrists and guiding your "
+                f"warm, flour-dusted palms straight onto her pillowy, rounded belly and plush waist rolls, insisting you gently knead "
+                f"and 'verify' that it's merely warm pastry fullness while you earnestly compare her soft warmth to proofing brioche!"
+            )
+        elif is_rev:
+            paragraphs.append(
+                "Seeing her dressed in something so boldly revealing up in her private candlelit mezzanine, you earnestly offer her "
+                "a warm cashmere throw blanket and nudge tonight's richest leftover pastry box closer—completely misreading her "
+                "calculated romantic ambush as 'needing extra winter-mammal calories so she doesn't catch a draft.'"
+            )
+        else:
+            paragraphs.append(
+                "Alone together in her secret fairy-lit mezzanine with zero campus witnesses in sight, you happily slide your warmest "
+                "leftover closing-shift pastry tray closer while thanking her for helping make sure nothing goes to waste."
+            )
+    elif (
         location_id in ("ashdown_library", "marlowe_hall")
         and "delphine" in present_ids
         and char_states["delphine"]["affection"] >= 55
@@ -557,6 +650,19 @@ def build_scene_opening(
                 f"draws their focus toward your counter and the quiet, judgment-free calm you radiate."
             )
 
+    gossip_proc, gossip_dir = build_morning_hideaway_gossip_callback(
+        present_ids=present_ids,
+        char_states=char_states,
+        spot_map=spot_map,
+        last_night_digest=last_night_hideaway_digest,
+        cur_week=week,
+        cur_day=day,
+        slot_idx=slot_idx,
+        rng=rng,
+    )
+    if gossip_proc:
+        paragraphs.append(gossip_proc)
+
     return {
         "full_narrative": "\n\n".join(paragraphs),
         "spotlights": spotlights,
@@ -565,6 +671,7 @@ def build_scene_opening(
         "present_ids": present_ids,
         "timeskip_report": None,
         "daily_weather": weather,
+        "morning_gossip_directive": gossip_dir,
     }
 
 
@@ -700,10 +807,13 @@ def resolve_player_choice(
     active_animal_note: Optional[Dict[str, Any]] = None,
     serve_quantity: float = 1.0,
     day: int = 1,
-    slot_idx: int = 1,
+    slot_idx: int = 0,
     seed: int = 2026,
     wardrobe_overrides: Optional[Dict[str, str]] = None,
     posture_overrides: Optional[Dict[str, str]] = None,
+    underwear_overrides: Optional[Dict[str, str]] = None,
+    turn_count: int = 1,
+    game_ref: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str, List[Dict[str, Any]], List[str]]:
     """Executes player interaction with Canadian event foods, dynamic postures, wardrobe malfunctions & consumption limits."""
     for cid in present_ids:
@@ -711,6 +821,7 @@ def resolve_player_choice(
 
     w_ov = wardrobe_overrides or {}
     p_ov = posture_overrides or {}
+    u_ov = underwear_overrides or {}
     weather = get_daily_canadian_weather(week, day, seed)
 
     def _spot(cid: str) -> Dict[str, Any]:
@@ -723,6 +834,8 @@ def resolve_player_choice(
             seed=seed,
             wardrobe_override=w_ov.get(cid, "auto"),
             posture_override=p_ov.get(cid, "auto"),
+            underwear_override=u_ov.get(cid, "auto"),
+            persist_break=True,
         )
 
     menu_lookup = {m["id"]: m for m in CAFE_MENU}
@@ -743,6 +856,8 @@ def resolve_player_choice(
     leo_cadence = draw_leo_cadence(rng, speech_memory=speech_memory)
     foam_art = animal_note.get("foam_art", "a chubby sculpted foam animal")
     fed_today: List[str] = []
+    per_girl_treat_note: Dict[str, str] = {}
+    per_girl_kcal_note: Dict[str, int] = {}
     paragraphs: List[str] = []
     hol_str = f" | Active Canadian Holiday: {weather['active_holiday']['name']}" if weather.get("active_holiday") else ""
     ledger_lines: List[str] = [
@@ -820,6 +935,8 @@ def resolve_player_choice(
             )
             if res["kcal_added"] > 100:
                 fed_today.append(cid)
+                per_girl_treat_note[cid] = f"Ate {res['item_label']} (+{res['kcal_added']:,} kcal)"
+                per_girl_kcal_note[cid] = int(res["kcal_added"])
             cstate["affection"] = min(100, cstate["affection"] + (7 if (cap_mode != "none" or is_multi) else 5))
             cstate["flustered"] = min(100, cstate["flustered"] + (8 if (cap_mode != "none" or is_multi) else 4))
 
@@ -849,7 +966,9 @@ def resolve_player_choice(
                 f"[heavy-weight hangover resistance {res['heavy_resistance_pct']}%]; ~+{res['est_tissue_kg_converted']:.2f} kg real tissue converting). "
                 f"STATE: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF) | "
                 f"Outfit ({spot['outfit_label']}): {spot['outfit']} | Posture: {spot['posture']['label']} | "
-                f"Wardrobe Malfunction ({malf['tier_badge']}): {malf['detail']}"
+                f"Underwear ({spot['underwear_label']}): {spot['underwear']} [{spot['underwear_fit']['status_badge']}] | "
+                f"Rolls & Folds: {spot['anatomy_folds']['summary_badge']} | "
+                f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']}"
             )
 
     elif choice_type in ("oblivious_animal_comment", "heroine_animal_parallel"):
@@ -994,6 +1113,81 @@ def resolve_player_choice(
                 f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Posture: {spot['posture']['label']}, Malfunction: {malf['tier_badge']}."
             )
 
+    elif choice_type == "delphine_belly_habit" and "delphine" in present_ids:
+        cstate = char_states["delphine"]
+        cstate["affection"] = min(100, cstate["affection"] + 14)
+        cstate["flustered"] = min(100, cstate["flustered"] + 18)
+
+        # Delphine stress-nibbles a rich hideaway treat while Leo indulges her belly/fold habit if she has room!
+        snack_clause = ""
+        if LOCATIONS[location_id]["is_cafe"] and chosen_item["kcal"] > 100:
+            res = apply_cafe_treat(cstate, chosen_item, extra_airheaded_portion=extra_portion, rng=rng)
+            if res["kcal_added"] > 100:
+                fed_today.append("delphine")
+                per_girl_treat_note["delphine"] = f"Stress-ate {res['item_label']} (+{res['kcal_added']:,} kcal) during hideaway belly/fold habit"
+                per_girl_kcal_note["delphine"] = int(res["kcal_added"])
+                snack_clause = (
+                    f" Trying to steady her racing pulse with one hand, she absentmindedly feeds herself **{res['item_label']}** "
+                    f"(**+{res['kcal_added']:,} kcal**, adding **+{res['bolus_kg_added']:.2f} kg** of warm fullness right beneath your palms)!"
+                )
+
+        spot = _spot("delphine")
+        m = spot["metrics"]
+        malf = spot["wardrobe_malfunction"]
+        folds_badge = spot["anatomy_folds"]["summary_badge"]
+        spoken = improvise_heroine_turn_reaction(
+            cid="delphine",
+            char_state=cstate,
+            metrics=m,
+            outfit=spot["outfit"],
+            location_id=location_id,
+            week=week,
+            action_kind="delphine_belly_habit",
+            animal_name=animal_note["animal"],
+        )
+
+        if m["stage"] >= 5:
+            leo_fold_prose = (
+                f"Taking Delphine's breathless 'freezing-hands thermal audit' excuse at 100% earnest face value, you let her tug you "
+                f"right against her luxuriantly plump **{m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF)** curves on the velvet "
+                f"settee and shove both of your warm hands deep inside her straining {spot['outfit']} ({spot['underwear_label']} straining "
+                f"underneath). With scarlet cheeks and trembling fingers over your wrists, she holds one of your palms snugly inside the "
+                f"deep, hot, velvety crease **where her heavy {m['bust_cm']:.0f} cm bosom rests squarely atop her rounded upper belly**, "
+                f"while pressing and holding your other hand underneath **the heavy, doughy-soft overlap fold where her plush belly drapes "
+                f"over and covers her lap**!"
+            )
+            paragraphs.append(leo_fold_prose)
+            paragraphs.append(
+                f"You blink with pure, spacey *ETHO-204* awe—earnestly remarking that **{animal_note['animal']}** and nesting Emperor "
+                f"penguins rely on deep, insulated body folds at almost thirty-eight degrees Celsius so nobody ever catches a winter chill, "
+                f"completely oblivious to how fiercely Delphine is blushing as her **{folds_badge}** envelop your hands!{snack_clause} *{spoken}*"
+            )
+            ledger_lines.append(
+                f"Player Action (Delphine Stage {m['stage']} Intimate Fold Habit): Delphine shoves/holds {player_name}'s hands right inside "
+                f"her {spot['outfit']} (over/around {spot['underwear']}), pressing him deep where her heavy bosom meets her rounded belly "
+                f"AND underneath the heavy overlap where her belly covers her lap! {player_name} innocently compares the toasty fold warmth "
+                f"to {animal_note['animal']} ({animal_note['fact']}). Folds: {folds_badge} | Malfunction: {malf['tier_badge']}."
+            )
+        else:
+            leo_belly_prose = (
+                f"Obligingly setting your **{animal_note['animal']}** flashcard aside, you let a crimson-faced **Delphine** catch both of "
+                f"your wrists and guide your warm, flour-dusted palms directly onto her soft, pillowy **{m['waist_cm']:.1f} cm** belly and "
+                f"cushioned waist rolls ({m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {m['body_fat_pct']:.1f}% BF) "
+                f"beneath her {spot['outfit']}!"
+            )
+            paragraphs.append(leo_belly_prose)
+            paragraphs.append(
+                f"Gently kneading and cradling the plush curve of her tummy and **{folds_badge}** with earnest baker's care, you nod "
+                f"approvingly and tell her it feels even softer and toastier than double-proofed maple brioche dough or a well-fed autumn "
+                f"{animal_note['animal'].lower()}—making Delphine bite her lip in flustered, heart-fluttering triumph while refusing to "
+                f"let go of your hands.{snack_clause} *{spoken}*"
+            )
+            ledger_lines.append(
+                f"Player Action (Delphine Stage {m['stage']} Belly-Play Habit): Delphine guides {player_name} to play with, knead, and rub "
+                f"her soft belly and waist rolls ({folds_badge}) under her {spot['outfit']} ({spot['underwear_label']} underneath), while "
+                f"{player_name} earnestly compares her plush tummy warmth to proofing brioche and {animal_note['animal']}. Malfunction: {malf['tier_badge']}."
+            )
+
     elif choice_type == "sincere_moment":
         sincere_tpl = draw_from_speech_pool("sincere_leo", LEO_SINCERE_MOMENT_SPEECH, rng, speech_memory)
         sincere_prose = sincere_tpl.format(animal=animal_note["animal"])
@@ -1057,6 +1251,37 @@ def resolve_player_choice(
     else:
         clean_action = custom_text.strip() or "smile dreamily and slide over a plate of warm house pastries"
         lowered = clean_action.lower()
+        if "delphine" in present_ids and any(
+            phrase in lowered
+            for phrase in [
+                "play with her belly", "rub her belly", "knead her belly", "belly fold", "bosom meets",
+                "under her belly", "belly overlap", "covers her lap", "inside her clothes", "shoves him in",
+            ]
+        ):
+            return resolve_player_choice(
+                choice_type="delphine_belly_habit",
+                player_name=player_name,
+                location_id=location_id,
+                week=week,
+                present_ids=present_ids,
+                char_states=char_states,
+                menu_item_id=menu_item_id,
+                extra_portion=extra_portion,
+                secrets_known=secrets_known,
+                rng=rng,
+                custom_text=custom_text,
+                speech_memory=speech_memory,
+                active_animal_note=active_animal_note,
+                serve_quantity=serve_quantity,
+                day=day,
+                slot_idx=slot_idx,
+                seed=seed,
+                wardrobe_overrides=wardrobe_overrides,
+                posture_overrides=posture_overrides,
+                underwear_overrides=underwear_overrides,
+                turn_count=turn_count,
+                game_ref=game_ref,
+            )
         matched_aid = match_animal_from_text(clean_action)
         if matched_aid:
             animal_note = draw_fresh_animal_note(rng, speech_memory=speech_memory, preferred_id=matched_aid)
@@ -1102,6 +1327,8 @@ def resolve_player_choice(
                 )
                 if feed_res["kcal_added"] > 100:
                     fed_today.append(cid)
+                    per_girl_treat_note[cid] = f"Ate {feed_res['item_label']} (+{feed_res['kcal_added']:,} kcal)"
+                    per_girl_kcal_note[cid] = int(feed_res["kcal_added"])
                 ledger_food = (
                     f"Consumption outcome='{feed_res['limit_outcome']}': {feed_res['item_label']} "
                     f"(ate ~{feed_res['servings_eaten']:.2f} of {feed_res['servings_offered']:.1f} offered, left {feed_res['servings_left_behind']:.1f} behind; "
@@ -1149,8 +1376,64 @@ def resolve_player_choice(
             ledger_lines.append(
                 f"- {spec['name']}: {ledger_food} State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg "
                 f"({m['true_gain_kg']:+.2f} kg permanent, {m['body_fat_pct']:.1f}% BF) | Posture: {spot['posture']['label']} | "
-                f"Wardrobe Malfunction ({malf['tier_badge']}): {malf['detail']}"
+                f"Underwear ({spot['underwear_label']}): {spot['underwear']} [{spot['underwear_fit']['status_badge']}] | "
+                f"Rolls & Folds: {spot['anatomy_folds']['summary_badge']} | "
+                f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']}"
             )
 
     updated_spotlights = [_spot(cid) for cid in present_ids]
+    slot_label_now = "After-Close Secret Hideaway" if int(slot_idx) == AFTER_CLOSE_SLOT_IDX else "Daytime Campus & Café Shift"
+    action_tag_map = {
+        "serve_rich_treat": "Shared Gilded Finch treats",
+        "serve_to_capacity": "Fed right up to comfortable stomach limit",
+        "serve_over_capacity": "Pushed past limit in a holiday-sized feast",
+        "oblivious_animal_comment": f"Listened to Leo's {animal_note['animal']} tangent",
+        "heroine_animal_parallel": f"Flustered by Leo's {animal_note['animal']} comparison",
+        "light_tea_and_walk": "Walked campus paths sipping herbal tea to settle bloat",
+        "delphine_belly_habit": "Indulged Delphine's private belly/fold habit in her hideaway",
+        "sincere_moment": "Charmed by Leo's quiet penguin-pebble sincerity",
+        "custom": (custom_text.strip()[:90] if custom_text.strip() else "Shared a cozy café moment"),
+    }
+    act_summary = action_tag_map.get(choice_type, choice_type)
+
+    for s in updated_spotlights:
+        cid_s = s["id"]
+        # Compute delta BEFORE overwriting snapshot so UI pill stays informative this turn, then record turn snapshot!
+        prev_delta = compute_heroine_continuity_delta(
+            cid=cid_s,
+            char_state=char_states[cid_s],
+            spot=s,
+            week=week,
+            day=day,
+            turn_count=turn_count,
+            seed=seed,
+        )
+        record_heroine_episodic_turn(
+            cid=cid_s,
+            char_state=char_states[cid_s],
+            spot=s,
+            week=week,
+            day=day,
+            slot_name=slot_label_now,
+            location_id=location_id,
+            turn_count=turn_count,
+            seed=seed,
+            action_summary=act_summary,
+            treat_summary=per_girl_treat_note.get(cid_s, ""),
+        )
+        s["continuity_delta"] = prev_delta
+
+    if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove") and "delphine" in present_ids and game_ref is not None:
+        d_spot_now = next((s for s in updated_spotlights if s["id"] == "delphine"), None)
+        if d_spot_now is not None:
+            record_hideaway_night_digest(
+                game=game_ref,
+                week=week,
+                day=day,
+                delphine_spot=d_spot_now,
+                action_type=choice_type,
+                treat_label=per_girl_treat_note.get("delphine", ""),
+                kcal_added=per_girl_kcal_note.get("delphine", 0),
+            )
+
     return "\n\n".join(paragraphs), "\n".join(ledger_lines), updated_spotlights, fed_today
