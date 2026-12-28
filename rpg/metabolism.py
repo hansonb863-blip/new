@@ -2177,6 +2177,21 @@ def simulate_end_of_day_metabolism(
                     "after_close_silk_halter",
                     "after_close_offshoulder_knit",
                     "after_close_satin_peignoir",
+                    "after_close_emerald_corset_mini",
+                    "after_close_chiffon_babydoll",
+                    "after_close_gold_chain_bandeau",
+                    "after_close_sheer_mesh_bodysuit",
+                    "after_close_crimson_kimono_lounge",
+                    "after_close_midnight_velvet_bustier_dress",
+                    "after_close_rose_silk_cowl_mini",
+                    "after_close_black_lace_corset_romper",
+                    "after_close_wine_satin_wrap_bralette",
+                    "after_close_champagne_mesh_cutout_dress",
+                    "after_close_sapphire_chiffon_slip_set",
+                    "after_close_pearl_halter_chain_mini",
+                    "after_close_burgundy_velvet_corset_shorts",
+                    "after_close_ivory_silk_camisole_slit",
+                    "after_close_obsidian_sheer_cardigan_mini",
                 ]
                 ac_key = ac_cycle[(week * 5 + day) % len(ac_cycle)]
                 if ac_key in spec["wardrobe"] and (true_gained - get_outfit_allowance_kg(cstate, ac_key)) >= 10.2:

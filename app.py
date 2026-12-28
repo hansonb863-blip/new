@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_specific_day_events_v18"
+_RPG_SCHEMA_TAG = "canadian_visual_translation_v21"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -472,16 +472,6 @@ with st.sidebar:
             else ""
         )
     )
-    spec_ev_sidebar_html = (
-        f'<br/><span style="font-size:0.80rem; color:#7A1F4A;">🎟️ <b>TODAY:</b> {today_spec_ev["short_badge"]}</span>'
-        if today_spec_ev
-        else (
-            f'<br/><span style="font-size:0.79rem; color:#3D305E;">🎟️ <b>Next Event:</b> '
-            f'{upcoming_spec_ev["short_badge"]} in <b>{upcoming_spec_ev["days_until"]}d</b> ({upcoming_spec_ev["date_str"]})</span>'
-            if upcoming_spec_ev
-            else ""
-        )
-    )
     craving_pct = int(round(weather["craving_mod"] * 100))
     st.markdown(
         f"""
@@ -491,7 +481,8 @@ with st.sidebar:
             🌡️ <b>High {weather['high_c']}°C / Low {weather['low_c']}°C</b> · Feels Like <b>{weather['feels_like_c']}°C</b><br/>
             💨 Wind {weather['wind_kmh']} km/h · <i>{weather['precip_note']}</i><br/>
             🥐 Pastry Craving: <b>{craving_pct:+d}%</b> · Walking PAL: <b>{weather['pal_mod']:+.2f}</b><br/>
-            {hol_sidebar_html}{spec_ev_sidebar_html}
+            {hol_sidebar_html}
+            {f'<br/><span style="font-size:0.80rem; color:#7A1F4A;">🎟️ <b>TODAY:</b> {today_spec_ev["short_badge"]}</span>' if today_spec_ev else (f'<br/><span style="font-size:0.79rem; color:#3D305E;">🎟️ <b>Next Event:</b> {upcoming_spec_ev["short_badge"]} in <b>{upcoming_spec_ev["days_until"]}d</b> ({upcoming_spec_ev["date_str"]})</span>' if upcoming_spec_ev else "")}
         </div>
         """,
         unsafe_allow_html=True,
@@ -691,7 +682,7 @@ with st.sidebar:
 tab_play, tab_dossiers, tab_calendar, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
-        "👩‍🎓 All 8 Female Dossiers (166 Categorized Outfits, 41 Underwear Sets & Folds)",
+        "👩‍🎓 All 8 Female Dossiers (181 Categorized Outfits, 41 Underwear Sets & Folds)",
         "🍁 Events, Private Invites, Holidays & Menu",
         f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
         "⚖️ Bloat vs. Gain & Body Fat %",
@@ -1285,7 +1276,7 @@ with tab_play:
     with col_spotlights:
         st.subheader("👗 Live Appearance: Curves, Rolls/Folds, Underwear & Persistent Breaks")
         st.caption(
-            "Displays build-specific rolls/folds/muffin-tops/love-handles, diversified outfits (15–21 per girl), multiple underwear sets (5–6 per girl), and outfits that stay broken all day until permanently replaced overnight."
+            "Displays build-specific rolls/folds/muffin-tops/love-handles, diversified outfits (20–41 per girl, including 21 Delphine Secret Hideaway looks), multiple underwear sets (5–6 per girl), persistent breaks, and 1-click Gemini image-generation translation prompts."
         )
 
         w_overrides = game.setdefault("wardrobe_overrides", {})
@@ -1446,6 +1437,12 @@ with tab_play:
                     st.rerun()
 
             st.markdown(spot["full_description"])
+            if spot.get("visual_prompt"):
+                with st.expander(
+                    f"📋 Copy & Paste into Gemini for {spot['name'].split()[0]} Image Generation (1-Click Copy · 100% Visual Translation)",
+                    expanded=True,
+                ):
+                    st.code(spot["visual_prompt"], language=None)
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Unaware / In Denial:</b> {spot["denial_quote"]}</div>',
                 unsafe_allow_html=True,
@@ -1456,7 +1453,7 @@ with tab_play:
 # TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (126 OUTFITS, 41 UNDERWEAR SETS & FOLDS)
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — 166 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal), 41 Underwear Sets & Folds")
+    st.subheader("👩‍🎓 Caldemere Female Cast — 181 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal · Secret Hideaway), 41 Underwear Sets & Folds")
     st.caption(
         "Inspect each student's permanent curves, build-specific muffin-tops/love-handles/rolls/folds, multiple underwear pairs, and permanently replaced broken outfits."
     )
@@ -1582,6 +1579,12 @@ with tab_dossiers:
                 f"**Build-Specific Rolls & Folds:** `{folds['summary_badge']}`"
             )
             st.markdown(spot["full_description"])
+            if spot.get("visual_prompt"):
+                with st.expander(
+                    f"📋 Copy & Paste into Gemini for {spec['name'].split()[0]} Image Generation (1-Click Copy · 100% Visual Translation)",
+                    expanded=False,
+                ):
+                    st.code(spot["visual_prompt"], language=None)
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Current Denial Excuse:</b> {spot["denial_quote"]}</div>',
                 unsafe_allow_html=True,
@@ -1641,8 +1644,6 @@ with tab_calendar:
     for step in range(7):
         dw = get_daily_canadian_weather(fw, fd, game["seed"])
         hol_cell = dw["active_holiday"]["short_badge"] if dw.get("active_holiday") else "—"
-        ev_day_obj = get_active_day_event(fw, fd)
-        ev_cell = ev_day_obj["short_badge"] if ev_day_obj else "—"
         forecast_rows.append(
             {
                 "Day": "📍 TODAY" if step == 0 else f"+{step}d",
@@ -1652,8 +1653,8 @@ with tab_calendar:
                 "High / Low": f"{dw['high_c']}°C / {dw['low_c']}°C",
                 "Feels Like": f"{dw['feels_like_c']}°C",
                 "Snow / Rain": dw["precip_note"],
+                "Craving / PAL": f"{int(round(dw['craving_mod']*100)):+d}% / {dw['pal_mod']:+.2f}",
                 "Canadian Holiday": hol_cell,
-                "Scheduled Event / Invite": ev_cell,
             }
         )
         fd += 1

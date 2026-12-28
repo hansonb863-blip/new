@@ -7,9 +7,9 @@ and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMA
 """
 
 from typing import Dict, Any, Tuple, List, Optional
-from rpg.data import CHARACTERS, AFTER_CLOSE_SLOT_IDX
+from rpg.data import CHARACTERS, LOCATIONS, AFTER_CLOSE_SLOT_IDX
 from rpg.events import get_outfit_category_info
-from rpg.canadian_calendar import get_daily_canadian_weather
+from rpg.canadian_calendar import get_daily_canadian_weather, get_season_for_week
 from rpg.metabolism import (
     get_character_metrics,
     get_outfit_fit_metrics,
@@ -48,6 +48,21 @@ WARDROBE_LABELS: Dict[str, str] = {
     "after_close_silk_halter": "🕯️ Secret Hideaway: Backless Plunge Sapphire-Silk Halter Mini",
     "after_close_offshoulder_knit": "🕯️ Secret Hideaway: Off-Shoulder Keyhole Champagne Bodycon Knit",
     "after_close_satin_peignoir": "🕯️ Secret Hideaway: Sheer-Trimmed Satin Robe & Cranberry Bralette Set",
+    "after_close_emerald_corset_mini": "🕯️ Secret Hideaway: Emerald Satin Corset & Lace-Slit Micro-Skirt",
+    "after_close_chiffon_babydoll": "🕯️ Secret Hideaway: Sheer Plum Silk-Chiffon Chemise & Satin Ribbon Tie",
+    "after_close_gold_chain_bandeau": "🕯️ Secret Hideaway: Draped Champagne-Silk Cutout Mini & Gold Waist Chain",
+    "after_close_sheer_mesh_bodysuit": "🕯️ Secret Hideaway: Sheer Floral-Lace Bodysuit & Unbuttoned Silk Shirt",
+    "after_close_crimson_kimono_lounge": "🕯️ Secret Hideaway: Short Crimson Silk Kimono Wrap & Plunge Satin Cami",
+    "after_close_midnight_velvet_bustier_dress": "🕯️ Secret Hideaway: Midnight-Velvet Plunge Bustier Mini & Sheer Bolero",
+    "after_close_rose_silk_cowl_mini": "🕯️ Secret Hideaway: Open-Back Rose-Gold Silk Cowl-Neck Slip Mini",
+    "after_close_black_lace_corset_romper": "🕯️ Secret Hideaway: Sheer Black Lace-Up Corset Romper & Silk Robe",
+    "after_close_wine_satin_wrap_bralette": "🕯️ Secret Hideaway: Deep-V Wine-Satin Wrap Top & High-Slit Micro-Skirt",
+    "after_close_champagne_mesh_cutout_dress": "🕯️ Secret Hideaway: Sheer-Mesh Champagne Cutout Bodycon Mini",
+    "after_close_sapphire_chiffon_slip_set": "🕯️ Secret Hideaway: Translucent Sapphire-Chiffon Plunge Slip & Satin Shorts",
+    "after_close_pearl_halter_chain_mini": "🕯️ Secret Hideaway: Pearl-Strapped Ivory Satin Plunge Halter & Lace Mini",
+    "after_close_burgundy_velvet_corset_shorts": "🕯️ Secret Hideaway: Lace-Up Burgundy Velvet Corset & Black Satin Shorts",
+    "after_close_ivory_silk_camisole_slit": "🕯️ Secret Hideaway: Plunging Ivory Silk-Lace Camisole & Ruby Slit Micro-Skirt",
+    "after_close_obsidian_sheer_cardigan_mini": "🕯️ Secret Hideaway: Sheer Black Tie-Front Cardigan & Emerald Micro-Slip",
 }
 
 UNDERWEAR_LABELS: Dict[str, str] = {
@@ -68,6 +83,10 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
         top_fastener = "delicate pearl blouse buttons"
     elif "toggle" in low:
         top_fastener = "horn duffle-coat toggles and inner knit buttons"
+    elif "blazer" in low:
+        top_fastener = "tailored blazer buttons and chest lapels"
+    elif "trench" in low:
+        top_fastener = "double-breasted trench belt and buttons"
     elif "double-breasted" in low or "waistcoat" in low:
         top_fastener = "structured double-breasted waistcoat buttons"
     elif "cardigan" in low:
@@ -84,8 +103,12 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
         top_fastener = "low-cut halter neck clasp and side bust seams"
     elif "keyhole" in low or "bodycon" in low:
         top_fastener = "deep keyhole neckline clasp and clinging bodycon chest seams"
-    elif "peignoir" in low or "bralette-and-tap-short" in low or "satin robe" in low:
-        top_fastener = "loosely knotted silk robe sash and plunging bralette clasp"
+    elif "peignoir" in low or "bralette-and-tap-short" in low or "satin robe" in low or "kimono" in low:
+        top_fastener = "loosely knotted silk wrap sash and plunging neckline clasp"
+    elif "babydoll" in low or "chemise" in low:
+        top_fastener = "sheer plunging under-bust satin ribbon tie and bodice seams"
+    elif "bodysuit" in low:
+        top_fastener = "sheer lace bodysuit plunge seams and knotted silk shirt buttons"
     elif "milkmaid" in low or "pinafore" in low or "sundress" in low:
         top_fastener = "fitted sweetheart bodice seams and front buttons"
     elif "corset" in low or "gown" in low or "bodice" in low or "sheath" in low:
@@ -97,7 +120,9 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
         bottom_fastener = "pleated skirt side-hook and zipper"
     elif "pencil skirt" in low or "bouclé skirt" in low or "midi-skirt" in low or "a-line skirt" in low or "velvet skirt" in low or "corduroy skirt" in low or "mini-skirt" in low or "skirt" in low:
         bottom_fastener = "high-waisted skirt button and back seam"
-    elif "jeans" in low or "denim" in low or "trousers" in low or "slacks" in low or "breeches" in low:
+    elif "jeans" in low or "denim" in low:
+        bottom_fastener = "denim jeans top fly button and waistband"
+    elif "trousers" in low or "slacks" in low or "breeches" in low:
         bottom_fastener = "tailored trouser clasp and fly button"
     elif "shorts" in low or "tap-short" in low:
         bottom_fastener = "snug lounge-short waistband and hip seam"
@@ -621,6 +646,21 @@ def select_character_outfit(
             "after_close_silk_halter",
             "after_close_offshoulder_knit",
             "after_close_satin_peignoir",
+            "after_close_emerald_corset_mini",
+            "after_close_chiffon_babydoll",
+            "after_close_gold_chain_bandeau",
+            "after_close_sheer_mesh_bodysuit",
+            "after_close_crimson_kimono_lounge",
+            "after_close_midnight_velvet_bustier_dress",
+            "after_close_rose_silk_cowl_mini",
+            "after_close_black_lace_corset_romper",
+            "after_close_wine_satin_wrap_bralette",
+            "after_close_champagne_mesh_cutout_dress",
+            "after_close_sapphire_chiffon_slip_set",
+            "after_close_pearl_halter_chain_mini",
+            "after_close_burgundy_velvet_corset_shorts",
+            "after_close_ivory_silk_camisole_slit",
+            "after_close_obsidian_sheer_cardigan_mini",
         ]
         night_hash = (int(week) * 13 + int(day) * 7 + int(seed)) % 8
         # 7 out of 8 nights (~87.5%: "normally wearing fairly revealing clothes")
@@ -1492,6 +1532,328 @@ def get_character_micro_action(cid: str, stage: int, bloat_level: int = 0) -> Di
     }
 
 
+
+LOCATION_VISUAL_BACKDROPS: Dict[str, str] = {
+    "gilded_finch": (
+        "inside The Gilded Finch campus café — warm amber Edison-bulb lighting, dark mahogany counter, "
+        "illuminated glass pastry display filled with croissants and tarts, plush leather booths, "
+        "espresso steam curling in the air, and fogged café windows"
+    ),
+    "vauclair_alcove": (
+        "inside The Vauclair Velvet Mezzanine (private after-close tasting parlor above the café) — "
+        "deep plum velvet banquette cushions, flickering vanilla pillar candles, warm golden fairy-light bokeh "
+        "draped along dark wood beams, crystal dessert plates, and intimate candlelit shadows"
+    ),
+    "vauclair_vip_suite": (
+        "inside a private candlelit champagne salon — gilded mirrors, plush velvet seating, crystal glassware, "
+        "soft warm chandelier glow, and rich evening shadows"
+    ),
+    "maple_harvest_market": (
+        "at an outdoor Canadian autumn harvest market — string-lit timber bakery stalls, blazing crimson and "
+        "gold maple foliage overhead, warm cider steam, and rustic wooden pastry tables"
+    ),
+    "campus_ice_rink": (
+        "beside a lantern-lit Canadian outdoor campus skating loop — snow-dusted evergreens, glowing warm "
+        "string lights, frosted wooden railings, crisp winter air, and a cozy cedar chalet glowing behind"
+    ),
+    "holiday_hearth_lounge": (
+        "inside a grand Student Union hearth lounge — roaring stone fireplace, evergreen garlands with warm "
+        "twinkle lights, deep velvet armchairs, and festive winter pastry trays"
+    ),
+    "cabane_a_sucre": (
+        "at a rustic Quebecois cedar sugar shack (cabane à sucre) — snow-banked pine woods outside, "
+        "steaming maple-sap kettles, warm lantern glow, and long pine tables laden with sugar pies"
+    ),
+    "founders_quad": (
+        "outdoors in The Founders' Quadrangle — historic Gothic stone archways, cobblestone walkways, "
+        "heritage Canadian maple trees, and soft natural daylight"
+    ),
+    "marlowe_hall": (
+        "inside historic Marlowe Academic Hall — tiered oak lecture hall benches, tall arched windows, "
+        "warm wood paneling, and soft academic daylight"
+    ),
+    "ashdown_library": (
+        "inside Ashdown Library — towering dark-oak bookshelves, green-shaded brass reading lamps, "
+        "warm study tables, and quiet golden afternoon light"
+    ),
+    "student_commons": (
+        "inside Caldemere Student Commons — bright modern timber-and-glass student lounge, cozy booths, "
+        "warm pendant lights, and lively campus backdrop"
+    ),
+    "lantern_dice": (
+        "inside Lantern & Dice hobby shop — cozy warm pendant lighting, wooden shelves lined with painted "
+        "fantasy miniature boxes, and felt-topped tabletop gaming tables"
+    ),
+}
+
+
+def build_visual_depiction_prompt(
+    spec: Dict[str, Any],
+    metrics: Dict[str, Any],
+    outfit: str,
+    outfit_key: str,
+    outfit_fit: Dict[str, Any],
+    underwear: str,
+    underwear_fit: Dict[str, Any],
+    anatomy_folds: Dict[str, Any],
+    posture: Dict[str, str],
+    malfunction: Dict[str, Any],
+    live_fit_action: str,
+    location_id: str,
+    week: int,
+    day: int,
+    slot_idx: int,
+) -> str:
+    """
+    Builds a high-precision, zero-jargon, copy-paste-ready Gemini image generation prompt
+    that translates every permanent curve, build-specific roll/fold, temporary bloat dome,
+    garment tension/break state, peeking lingerie cue, expression, pose, and lighting detail
+    with 100% visual clarity in any art style.
+    """
+    stage = metrics["stage"]
+    bvg = metrics["bloat_vs_gain_state"]
+    sev = int(malfunction.get("severity", 0))
+    is_broken = bool(outfit_fit.get("is_broken_today")) or sev >= 4
+    bloat_cm = metrics["bloat_waist_cm"]
+    fill_pct = metrics["stomach_fill_pct"]
+    low_outfit = outfit.lower()
+
+    # 1. Stage-accurate face, chin, neck, shoulders, arms, bust, hips, and thighs
+    if bvg in ("baseline_clean", "bloat_only") or stage == 0:
+        face_vis = "defined cheekbones, sleek trim jawline, slender neck, zero under-chin fullness"
+        arms_vis = "slender, toned upper arms and delicate collarbones"
+        bust_vis = f"natural baseline bust ({metrics['bust_cm']:.0f} cm) sitting cleanly within her top"
+        hips_thighs_vis = (
+            f"trim baseline hips ({metrics['hips_cm']:.0f} cm) and slender, firm thighs ({metrics['thigh_cm']:.0f} cm)"
+        )
+    elif stage == 1:
+        face_vis = "subtly softened cheeks with a gentle youthful roundness along her jawline and smooth neck"
+        arms_vis = "lightly softened upper arms and smooth, gently rounded shoulders"
+        bust_vis = f"subtly fuller, softly rounded bust ({metrics['bust_cm']:.0f} cm) filling out her neckline more snugly"
+        hips_thighs_vis = (
+            f"softly rounded hips ({metrics['hips_cm']:.0f} cm) and gently fuller thighs ({metrics['thigh_cm']:.0f} cm)"
+        )
+    elif stage == 2:
+        face_vis = "permanently rounder, rosy cheeks and a softly cushioned jawline with mild under-chin softness"
+        arms_vis = "softly cushioned upper arms and fuller, gently sloped shoulders"
+        bust_vis = f"lush, noticeably fuller bust ({metrics['bust_cm']:.0f} cm) creating soft upper cleavage"
+        hips_thighs_vis = (
+            f"lush, curvaceously rounded hips ({metrics['hips_cm']:.0f} cm) and noticeably fuller, soft thighs ({metrics['thigh_cm']:.0f} cm)"
+        )
+    elif stage == 3:
+        face_vis = "plump rosy cheeks, rounded jawline, and a distinct soft curve under her chin"
+        arms_vis = "cushioned, plush upper arms and softened, fleshy shoulders"
+        bust_vis = f"generously full, heavy plush bust ({metrics['bust_cm']:.0f} cm) pressing warmly against her bodice"
+        hips_thighs_vis = (
+            f"generous, wide hips ({metrics['hips_cm']:.0f} cm) and thick, plush thighs ({metrics['thigh_cm']:.0f} cm)"
+        )
+    elif stage == 4:
+        face_vis = "plush, chubby-curvy rounded cheeks framing a clear soft double-curve under her chin"
+        arms_vis = "full, soft chubby-curvy upper arms and deeply cushioned shoulders"
+        bust_vis = f"heavy, voluptuously full bust ({metrics['bust_cm']:.0f} cm) with deep, plush cleavage and soft fullness above the cups"
+        hips_thighs_vis = (
+            f"wide, deeply cushioned hips ({metrics['hips_cm']:.0f} cm) and thick, soft thighs ({metrics['thigh_cm']:.0f} cm)"
+        )
+    elif stage in (5, 6):
+        face_vis = "very full, rosy round cheeks framing a soft, unmistakable double-chin"
+        arms_vis = "plush, dimpled upper arms and deeply cushioned, rounded shoulders"
+        bust_vis = f"very heavy, sumptuously full bust ({metrics['bust_cm']:.0f} cm) resting warmly over her rounded upper torso"
+        hips_thighs_vis = (
+            f"broad, heavily cushioned hips ({metrics['hips_cm']:.0f} cm) and thick, lush thighs pressing warmly together ({metrics['thigh_cm']:.0f} cm)"
+        )
+    else:
+        face_vis = "very full, pillowy rosy cheeks and a prominent, soft double-chin"
+        arms_vis = "heavily cushioned, doughy-soft upper arms and broad, plushly rounded shoulders"
+        bust_vis = f"sumptuously massive, heavy bust ({metrics['bust_cm']:.0f} cm) resting deeply against her upper belly"
+        hips_thighs_vis = (
+            f"expansively wide, pillowy hips ({metrics['hips_cm']:.0f} cm) and very thick, deeply cushioned thighs ({metrics['thigh_cm']:.0f} cm)"
+        )
+
+    if any(k in low_outfit for k in ("thigh-high", "stockings")) and stage >= 2:
+        hips_thighs_vis += ", showing a realistic soft indentation of thigh flesh right above the lace/silk stocking tops"
+    elif any(k in low_outfit for k in ("tights", "leggings")) and stage >= 2:
+        hips_thighs_vis += ", contoured tightly by the stretched hosiery fabric"
+
+    # 2. Facial expression, gaze, lips & blush intensity
+    if is_broken:
+        expression_vis = (
+            "startled, flustered expression — wide luminous eyes glancing down toward the split seam or popped fastener, "
+            "eyebrows knitted in sudden embarrassment, lips parted in a tiny caught gasp, and a vivid crimson blush "
+            "spreading across her cheeks and ears"
+        )
+    elif sev == 3:
+        expression_vis = (
+            "flustered, deeply blushing expression — rich crimson flush across both cheeks, slightly widened embarrassed eyes "
+            "glancing side-eye while trying to keep her composure, lips pressed in a tight, self-conscious pout"
+        )
+    elif sev == 2:
+        expression_vis = (
+            "poised yet subtly self-conscious expression — warm rose-pink blush across her cheeks, "
+            "composed gaze trying to act completely unfazed by her tight clothing"
+        )
+    else:
+        expression_vis = (
+            "natural, expressive, character-authentic expression with warm eyes and relaxed features matching her pose"
+        )
+
+    # 3. Permanent Tissue vs. Temporary Bloat visual translation (CRITICAL fidelity block)
+    folds_clause = anatomy_folds.get("prose_clause", "").strip()
+    gain_pattern = spec.get("gain_pattern_prose", "").strip()
+    gain_pattern_cap = (gain_pattern[0].upper() + gain_pattern[1:] + ".") if gain_pattern else ""
+
+    if bvg == "baseline_clean":
+        silhouette_mode = (
+            f"BASELINE UNBLOATED PHYSIQUE ({metrics['true_weight_kg']:.1f} kg, {metrics['body_fat_pct']:.1f}% BF, "
+            f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm): "
+            f"Retains {spec['base_build']}. Completely flat, smooth midsection with zero permanent rolls and zero stomach bloat."
+        )
+        midsection_vis = "Flat, smooth baseline waist and abdomen with clean natural lines and zero overhang."
+    elif bvg == "bloat_only":
+        silhouette_mode = (
+            f"TEMPORARY POST-MEAL BLOAT ONLY — TRIM EVERYWHERE ELSE ({metrics['true_weight_kg']:.1f} kg baseline; "
+            f"resting {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm -> "
+            f"temporarily distended {metrics['waist_cm']:.1f} cm waist, +{bloat_cm:.1f} cm bloat): "
+            f"STRICT VISUAL RULE: Keep her face, neck, shoulders, arms, bust, hips, and thighs 100% trim and unchanged at baseline. "
+            f"ONLY her stomach projects forward in a smooth, firm, tautly rounded post-feast belly dome pushing outward against her waistband."
+        )
+        midsection_vis = (
+            f"Smooth, firm, tautly rounded belly dome protruding +{bloat_cm:.1f} cm forward right at the stomach, "
+            f"contrasting sharply with her still-trim flanks, hips, and limbs."
+        )
+    elif bvg == "actual_gain_unbloated":
+        silhouette_mode = (
+            f"100% PERMANENT CURVES — ZERO ACTIVE BLOAT ({metrics['stage_label']}, {metrics['true_weight_kg']:.1f} kg, "
+            f"{metrics['body_fat_pct']:.1f}% BF, resting {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm): "
+            f"STRICT VISUAL RULE: All fullness is natural, soft, gravity-draped 24/7 body fat on an unbloated stomach "
+            f"(soft plush rolls, cushioned flanks, and gentle drape — NOT a tight, high, balloon-like bloated dome). "
+            f"{gain_pattern_cap}"
+        )
+        midsection_vis = (
+            f"{folds_clause} Soft, settled, gravity-draped permanent midsection curves resting naturally without tight meal distension."
+            if folds_clause
+            else "Soft, gently cushioned permanent waistline with natural unbloated drape."
+        )
+    else:
+        bloat_intensity = (
+            "dramatically swollen, heavy feast-distended belly dome"
+            if fill_pct >= 110.0
+            else "noticeably rounded, taut protruding post-treat belly"
+            if fill_pct >= 60.0
+            else "softly rounded post-snack belly swell"
+        )
+        silhouette_mode = (
+            f"PERMANENT CURVES + ACTIVE BLOAT ({metrics['stage_label']}, {metrics['true_weight_kg']:.1f} kg permanent, "
+            f"{metrics['body_fat_pct']:.1f}% BF; resting {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm -> "
+            f"live bloated waist {metrics['waist_cm']:.1f} cm [+{bloat_cm:.1f} cm bloat]): "
+            f"STRICT VISUAL RULE: Depict BOTH all-over permanent softness (plush cheeks, cushioned arms, full bust, wide hips, thick thighs, "
+            f"and soft waist rolls) AND a {bloat_intensity} swelling firmly forward beyond her resting waistline. "
+            f"{gain_pattern_cap}"
+        )
+        midsection_vis = (
+            f"{folds_clause} Overtop those permanent folds, her stomach pushes outward in a {bloat_intensity} "
+            f"(+{bloat_cm:.1f} cm beyond resting waist), pressing heavily against the front of her waistband and bodice."
+            if folds_clause
+            else f"Permanent softened waist pushed outward into a {bloat_intensity} (+{bloat_cm:.1f} cm)."
+        )
+
+    # 4. Outfit Fabric, Fit Tension & Exact Break Visuals (zero RPG jargon)
+    clean_fit_action = (
+        live_fit_action.replace("Leo's", "the viewer's")
+        .replace("Leo", "the viewer")
+        .replace("💥", "")
+        .strip()
+    )
+    if is_broken:
+        fit_vis = (
+            f"BROKEN / POPPED / SPLIT GARMENT STATE — {malfunction.get('headline', 'Visible popped fastener or split seam')}. "
+            f"Exact visible fabric failure: {clean_fit_action}. "
+            f"Draw realistic pulled threads, diagonal fabric stress creases radiating from the break, and a clean V-shaped gap "
+            f"showing natural continuous bare skin (never draw random floating fabric artifacts or unrequested underwear lines inside a hip/waist split unless lingerie is explicitly peeking)."
+        )
+    elif sev == 3:
+        fit_vis = (
+            f"INTACT BUT STRAINING DRUM-TIGHT — fabric stretches to its absolute limit across her bust, belly, and hips with "
+            f"sharp horizontal and diagonal tension creases, deeply pinching hems/waistbands, and closures visibly pulling apart "
+            f"(still fastened, not popped): {clean_fit_action}."
+        )
+    elif sev == 2:
+        fit_vis = (
+            f"INTACT, TAUT & PULLING — closely hugging every curve with clear diagonal pull lines across the bust, waist, and hips, "
+            f"waistband digging slightly into her soft flesh: {clean_fit_action}."
+        )
+    elif sev == 1:
+        fit_vis = (
+            f"INTACT, SUBTLY SNUG — tailored close to her curves with gentle stretch fullness and light seam tension: {clean_fit_action}."
+        )
+    else:
+        fit_vis = "INTACT & COMFORTABLE — smooth, relaxed, unstrained drape with zero pulling or pinching."
+
+    # 5. Underwear / Lingerie Visibility Cues
+    peeking_cues = (
+        "plunging", "keyhole", "bustier", "sheer-paneled", "sheer lace", "sheer floral-lace",
+        "sheer plum", "sheer black", "sheer illusion", "gossamer-sheer", "translucent", "diaphanous",
+        "plunge halter", "peignoir", "bralette", "low-cut", "babydoll", "chemise", "bodysuit",
+        "corset", "romper", "cowl", "bolero", "cutout", "micro-slip", "wrap crop", "tie-front",
+        "camisole", "kimono", "deeply scooped", "wrap top",
+    )
+    if any(k in low_outfit for k in peeking_cues) or (
+        is_broken and any(k in low_outfit for k in ("bodice", "cardigan", "blouse", "shirt", "slip", "dress"))
+    ):
+        u_vis = (
+            f"TASTEFULLY PEEKING UNDERLAYER: {underwear} — delicate lace trim, straps, or plunging cup edges peek "
+            f"subtly through the low neckline, sheer panels, or parted placket (fit: {underwear_fit.get('status_badge', 'Snug')})."
+        )
+    else:
+        u_vis = (
+            f"HIDDEN OPAQUE UNDERLAYER: {underwear} — worn completely beneath opaque outer clothing, creating only "
+            f"subtle natural silhouette contours and soft strap/band impressions under snug fabric."
+        )
+
+    # 6. Pose, Hands & Camera Framing
+    pose_label_clean = posture["label"].replace("Leo's", "the viewer's").replace("Leo", "the viewer").strip()
+    pose_clean = posture["prose"].replace("Leo's", "the viewer's").replace("Leo", "the viewer").strip()
+    is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in ("vauclair_alcove", "vauclair_vip_suite")
+    framing_vis = (
+        "Vertical 3:4 portrait, three-quarter to full-body framing (head to mid-calf/knees) clearly showcasing her "
+        "full silhouette, face, midsection folds/bloat, hips, thighs, outfit fit, and hand gestures. Solo adult woman only; no other people in frame."
+    )
+
+    # 7. Rich Environment, Seasonal Weather & Cinematic Lighting
+    loc = LOCATIONS.get(location_id, LOCATIONS["gilded_finch"])
+    backdrop = LOCATION_VISUAL_BACKDROPS.get(location_id, loc.get("desc", loc["name"]))
+    season = get_season_for_week(week)
+    weather = get_daily_canadian_weather(week, day)
+    if is_hideaway:
+        lighting_vis = (
+            "warm candlelit after-close evening lighting, soft golden fairy-light bokeh in the background, "
+            "rich warm highlights tracing her hair, skin, and satin/velvet textures, shallow depth of field"
+        )
+    elif location_id in ("campus_ice_rink", "maple_harvest_market", "founders_quad", "cabane_a_sucre"):
+        lighting_vis = (
+            f"crisp natural outdoor Canadian {season['label'].lower()} lighting ({weather['condition']}, {weather['precip_note']}), "
+            f"soft ambient bounce light, natural seasonal color palette, shallow depth of field"
+        )
+    else:
+        lighting_vis = (
+            f"warm inviting golden indoor lighting with Canadian {season['label'].lower()} ({weather['condition']}, {weather['precip_note']}) "
+            f"visible through tall windows, soft rim highlights on hair and fabric textures, shallow depth of field"
+        )
+
+    lines = [
+        f"FRAMING & SUBJECT: {framing_vis} Subject: {spec['name']}, age {spec['age']} adult university woman ({spec['height_cm']:.0f} cm, {spec['build_archetype']}).",
+        f"HAIR, EYES & SKIN: {spec['hair']}; {spec['eyes']}; {spec['skin']}.",
+        f"FACE & EXPRESSION: {face_vis}. Expression: {expression_vis}.",
+        f"BODY SILHOUETTE & MODE: {silhouette_mode}",
+        f"ANATOMY & CURVE DETAILS: Upper arms & shoulders — {arms_vis}. Bust — {bust_vis}. Midsection & rolls — {midsection_vis} Hips & thighs — {hips_thighs_vis}.",
+        f"OUTFIT & MATERIALS: Wearing {outfit}.",
+        f"FABRIC FIT & BREAK PHYSICS: {fit_vis}",
+        f"UNDERLAYER VISIBILITY: {u_vis}",
+        f"POSE & GESTURE: {pose_label_clean} — she {pose_clean}.",
+        f"SETTING & LIGHTING: {backdrop}. Lighting: {lighting_vis}.",
+        "VISUAL GUARDRAILS: Solo adult woman only (no other foreground figures). Match the exact permanent-curves vs. bloat geometry above. Render clean natural fabric folds and skin continuity with zero text, watermarks, or UI overlays.",
+    ]
+    return "\n".join(lines).replace("Leo's", "the viewer's").replace("Leo", "the viewer")
+
 def describe_female_character(
     char_state: Dict[str, Any],
     location_id: str,
@@ -1598,8 +1960,12 @@ def describe_female_character(
 
     bf_str = f"{metrics['body_fat_pct']:.1f}% body fat"
     bf_delta_str = f"{metrics['delta_bf_pct']:+.1f}% BF"
+    loc_info = LOCATIONS.get(location_id, LOCATIONS["gilded_finch"])
+    season_info = get_season_for_week(week)
+    weather_info = get_daily_canadian_weather(week, day)
     header_prose = (
-        f"**{spec['name']}** ({spec['age']}, {spec['major']}) catches the light with {spec['hair']} and {spec['eyes']}."
+        f"**{spec['name']}** ({spec['age']}, {spec['major']}, {spec['height_cm']:.0f} cm) catches the light with "
+        f"{spec['hair']}, {spec['eyes']}, and {spec['skin']}."
     )
 
     hang_note = ""
@@ -1773,11 +2139,45 @@ def describe_female_character(
         week=week,
     )
     voice_profile = HEROINE_SPEECH_PROFILES[cid]
-    action_prose = f" Right now ({posture['label']}), she {posture['prose']}, and {live_fit_action}."
+    time_lighting = (
+        "candlelit after-close ambiance"
+        if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove")
+        else f"{season_info['label']} ({weather_info['condition']})"
+    )
+    expr_cue = (
+        "wide-eyed and crimson-faced in sudden flustered alarm"
+        if (outfit_fit.get("is_broken_today") or int(malfunction.get("severity", 0)) >= 4)
+        else "deeply flushed and self-consciously trying to stay composed"
+        if int(malfunction.get("severity", 0)) == 3
+        else "poised with a warm pink blush across her cheeks"
+        if int(malfunction.get("severity", 0)) == 2
+        else "relaxed and naturally expressive"
+    )
+    action_prose = (
+        f" Right now at **{loc_info['name']}** ({time_lighting} · *{posture['label']}*), "
+        f"looking {expr_cue}, she {posture['prose']}, and {live_fit_action}."
+    )
     habit_suffix = (
         f"\n\n{delphine_habit['spotlight_prose']}"
         if (delphine_habit and (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove"))
         else ""
+    )
+    visual_prompt = build_visual_depiction_prompt(
+        spec=spec,
+        metrics=metrics,
+        outfit=outfit,
+        outfit_key=outfit_key,
+        outfit_fit=outfit_fit,
+        underwear=u_desc,
+        underwear_fit=u_fit,
+        anatomy_folds=anatomy_folds,
+        posture=posture,
+        malfunction=malfunction,
+        live_fit_action=live_fit_action,
+        location_id=location_id,
+        week=week,
+        day=day,
+        slot_idx=slot_idx,
     )
 
     return {
@@ -1802,5 +2202,6 @@ def describe_female_character(
         "voice_short": voice_profile["voice_short"],
         "denial_mode": denial_mode,
         "full_description": f"{header_prose} {physique_prose} {fit_prose}{action_prose}{habit_suffix}",
+        "visual_prompt": visual_prompt,
         "denial_quote": denial_line,
     }
