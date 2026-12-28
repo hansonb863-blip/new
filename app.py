@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_events_fancy_wardrobes_v17"
+_RPG_SCHEMA_TAG = "canadian_specific_day_events_v18"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -58,7 +58,8 @@ from rpg.events import (
     PUBLIC_UNIVERSITY_EVENTS,
     get_outfit_category_info,
     group_wardrobe_by_category,
-    get_scheduled_events_for_day,
+    get_active_day_event,
+    get_next_upcoming_special_event,
 )
 from rpg.continuity import (
     resolve_scene_thinking_effort,
@@ -414,6 +415,8 @@ with st.sidebar:
     weather = game.get("daily_weather") or get_daily_canadian_weather(game["week"], game["day"], game["seed"])
     active_hol = weather.get("active_holiday")
     upcoming_hol = weather.get("upcoming_holiday")
+    today_spec_ev = get_active_day_event(game["week"], game["day"])
+    upcoming_spec_ev = get_next_upcoming_special_event(game["week"], game["day"])
 
     if st.session_state["autosave_enabled"]:
         st.markdown(
@@ -469,6 +472,16 @@ with st.sidebar:
             else ""
         )
     )
+    spec_ev_sidebar_html = (
+        f'<br/><span style="font-size:0.80rem; color:#7A1F4A;">🎟️ <b>TODAY:</b> {today_spec_ev["short_badge"]}</span>'
+        if today_spec_ev
+        else (
+            f'<br/><span style="font-size:0.79rem; color:#3D305E;">🎟️ <b>Next Event:</b> '
+            f'{upcoming_spec_ev["short_badge"]} in <b>{upcoming_spec_ev["days_until"]}d</b> ({upcoming_spec_ev["date_str"]})</span>'
+            if upcoming_spec_ev
+            else ""
+        )
+    )
     craving_pct = int(round(weather["craving_mod"] * 100))
     st.markdown(
         f"""
@@ -478,7 +491,7 @@ with st.sidebar:
             🌡️ <b>High {weather['high_c']}°C / Low {weather['low_c']}°C</b> · Feels Like <b>{weather['feels_like_c']}°C</b><br/>
             💨 Wind {weather['wind_kmh']} km/h · <i>{weather['precip_note']}</i><br/>
             🥐 Pastry Craving: <b>{craving_pct:+d}%</b> · Walking PAL: <b>{weather['pal_mod']:+.2f}</b><br/>
-            {hol_sidebar_html}
+            {hol_sidebar_html}{spec_ev_sidebar_html}
         </div>
         """,
         unsafe_allow_html=True,
@@ -1155,77 +1168,87 @@ with tab_play:
                 )
                 pref_girl = "delphine"
             else:
-                sched_next = get_scheduled_events_for_day(probe_week, probe_day)
-                sched_priv = sched_next.get("delphine_invite")
-                sched_pub = sched_next.get("public_event")
+                sched_ev_next = get_active_day_event(probe_week, probe_day)
+                next_up_ev = get_next_upcoming_special_event(probe_week, probe_day)
 
-                if sched_priv:
+                if sched_ev_next and sched_ev_next.get("kind") == "delphine_private":
                     st.info(
-                        f"💌 **Gold-Embossed Invitation Waiting for Tomorrow ({next_weather['month_day']}):** "
-                        f"**{sched_priv['name']}** — *{sched_priv['invite_excuse']}*"
+                        f"💌 **Specific-Day Private VIP Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
+                        f"**{sched_ev_next['name']}**\n\n*{sched_ev_next['invite_excuse']}*"
                     )
-                if sched_pub:
+                    rsvp_choice = st.radio(
+                        f"RSVP for **{next_weather['month_day']}**:",
+                        options=["attend", "decline"],
+                        index=0,
+                        format_func=lambda r: (
+                            f"💌 Accept Delphine's Scheduled Private Invitation — {LOCATIONS[sched_ev_next['location_id']]['name']} (1-on-1 Fancy Couture)"
+                            if r == "attend"
+                            else "☕ Politely Decline & Work Regular Daytime Campus / Café Shift Instead"
+                        ),
+                    )
+                    if rsvp_choice == "attend":
+                        chosen_event_id = sched_ev_next["id"]
+                        next_loc = sched_ev_next["location_id"]
+                        pref_girl = "delphine"
+                    else:
+                        chosen_event_id = "none"
+                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite")]
+                        next_loc = st.selectbox(
+                            f"Where will Leo be for **{next_slot_label}**?",
+                            options=loc_keys,
+                            index=loc_keys.index("gilded_finch"),
+                            format_func=lambda lid: LOCATIONS[lid]["name"],
+                        )
+                        pref_girl = "auto"
+
+                elif sched_ev_next and sched_ev_next.get("kind") == "public_university":
                     st.success(
-                        f"🏛️ **Scheduled Public University Event Tomorrow ({next_weather['month_day']}):** "
-                        f"**{sched_pub['name']}** *(Any of all 8 heroines can attend in fancy/seasonal attire!)*"
+                        f"🏛️ **Specific-Day Public University Event ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
+                        f"**{sched_ev_next['name']}** — *{sched_ev_next['summary']}* *(All 8 Heroines Eligible!)*"
                     )
-
-                mode_options = ["calendar_shift", "public_uni_event", "delphine_private_invite"]
-                default_mode_idx = 1 if sched_pub else 0
-                ev_mode = st.radio(
-                    f"Choose Activity / Event Mode for **{next_slot_label} ({next_weather['month_day']})**:",
-                    options=mode_options,
-                    index=default_mode_idx,
-                    format_func=lambda m: {
-                        "calendar_shift": "☕ Regular Daytime Campus / Café Shift (Purely Random Cast)",
-                        "public_uni_event": "🏛️ Public University Event (All 8 Girls Eligible · Fancy & Seasonal Outfits!)",
-                        "delphine_private_invite": "💌 Delphine's Private VIP Invitation (1-on-1 Exclusive Fancy Date!)",
-                    }[m],
-                    horizontal=False,
-                )
-
-                if ev_mode == "delphine_private_invite":
-                    priv_ids = [ev["id"] for ev in DELPHINE_PRIVATE_INVITES]
-                    priv_map = {ev["id"]: ev for ev in DELPHINE_PRIVATE_INVITES}
-                    def_priv_idx = priv_ids.index(sched_priv["id"]) if (sched_priv and sched_priv["id"] in priv_ids) else (probe_week % len(priv_ids))
-                    chosen_event_id = st.selectbox(
-                        "Select Delphine's Private VIP Invitation:",
-                        options=priv_ids,
-                        index=def_priv_idx,
-                        format_func=lambda eid: f"{priv_map[eid]['name']} — ({LOCATIONS[priv_map[eid]['location_id']]['name']})",
+                    pub_rsvp = st.radio(
+                        f"Schedule for **{next_weather['month_day']}**:",
+                        options=["attend", "skip"],
+                        index=0,
+                        format_func=lambda r: (
+                            f"🏛️ Attend {sched_ev_next['name']} @ {LOCATIONS[sched_ev_next['location_id']]['name']}"
+                            if r == "attend"
+                            else "☕ Skip Event & Work Quiet Campus / Café Shift Instead"
+                        ),
                     )
-                    st.caption(f"💌 *Delphine's Pretext:* {priv_map[chosen_event_id]['invite_excuse']}")
-                    next_loc = priv_map[chosen_event_id]["location_id"]
-                    pref_girl = "delphine"
-
-                elif ev_mode == "public_uni_event":
-                    pub_ids = [ev["id"] for ev in PUBLIC_UNIVERSITY_EVENTS]
-                    pub_map = {ev["id"]: ev for ev in PUBLIC_UNIVERSITY_EVENTS}
-                    def_pub_idx = pub_ids.index(sched_pub["id"]) if (sched_pub and sched_pub["id"] in pub_ids) else (probe_week % len(pub_ids))
-                    chosen_event_id = st.selectbox(
-                        "Select Public University Event (Open to ALL 8 Girls!):",
-                        options=pub_ids,
-                        index=def_pub_idx,
-                        format_func=lambda eid: f"{pub_map[eid]['name']} · [{ '✨ Fancy Couture' if pub_map[eid]['wardrobe_category'] == 'special_occasion' else '🍁 Seasonal/Holiday' }]",
-                    )
-                    st.caption(f"🏛️ *{pub_map[chosen_event_id]['summary']}*")
-                    next_loc = pub_map[chosen_event_id]["location_id"]
-                    girl_opts = ["auto"] + list(CHARACTERS.keys())
-                    pref_girl = st.selectbox(
-                        "Spot a specific girl at the event (or draw 3 purely at random across all 8 girls):",
-                        options=girl_opts,
-                        format_func=lambda gid: "🎲 Purely Random Across ALL 8 Girls (3 Attendees, No Spawn Boost)"
-                        if gid == "auto"
-                        else f"{CHARACTERS[gid]['emoji']} Guarantee {CHARACTERS[gid]['name']} + 2 Random Attendees",
-                    )
+                    if pub_rsvp == "attend":
+                        chosen_event_id = sched_ev_next["id"]
+                        next_loc = sched_ev_next["location_id"]
+                        girl_opts = ["auto"] + list(CHARACTERS.keys())
+                        pref_girl = st.selectbox(
+                            "Spot a specific girl at today's university event (or draw 3 purely at random across all 8 girls):",
+                            options=girl_opts,
+                            format_func=lambda gid: "🎲 Purely Random Across ALL 8 Girls (3 Attendees, No Spawn Boost)"
+                            if gid == "auto"
+                            else f"{CHARACTERS[gid]['emoji']} Guarantee {CHARACTERS[gid]['name']} + 2 Random Attendees",
+                        )
+                    else:
+                        chosen_event_id = "none"
+                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite")]
+                        next_loc = st.selectbox(
+                            f"Where will Leo be for **{next_slot_label}**?",
+                            options=loc_keys,
+                            index=loc_keys.index("gilded_finch"),
+                            format_func=lambda lid: LOCATIONS[lid]["name"],
+                        )
+                        pref_girl = "auto"
 
                 else:
                     chosen_event_id = "none"
                     if default_loc in ("vauclair_alcove", "vauclair_vip_suite"):
                         default_loc = "gilded_finch"
+                    if next_up_ev:
+                        st.caption(
+                            f"🎟️ *Next scheduled special event on calendar: **{next_up_ev['short_badge']}** on **{next_up_ev['date_str']}**.*"
+                        )
                     loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite")]
                     next_loc = st.selectbox(
-                        f"Where will Leo be for **{next_slot_label}**?",
+                        f"Where will Leo be for **{next_slot_label} ({next_weather['month_day']})**?",
                         options=loc_keys,
                         index=loc_keys.index(default_loc) if default_loc in loc_keys else 0,
                         format_func=lambda lid: f"{LOCATIONS[lid]['name']}"
@@ -1618,6 +1641,8 @@ with tab_calendar:
     for step in range(7):
         dw = get_daily_canadian_weather(fw, fd, game["seed"])
         hol_cell = dw["active_holiday"]["short_badge"] if dw.get("active_holiday") else "—"
+        ev_day_obj = get_active_day_event(fw, fd)
+        ev_cell = ev_day_obj["short_badge"] if ev_day_obj else "—"
         forecast_rows.append(
             {
                 "Day": "📍 TODAY" if step == 0 else f"+{step}d",
@@ -1627,8 +1652,8 @@ with tab_calendar:
                 "High / Low": f"{dw['high_c']}°C / {dw['low_c']}°C",
                 "Feels Like": f"{dw['feels_like_c']}°C",
                 "Snow / Rain": dw["precip_note"],
-                "Craving / PAL": f"{int(round(dw['craving_mod']*100)):+d}% / {dw['pal_mod']:+.2f}",
                 "Canadian Holiday": hol_cell,
+                "Scheduled Event / Invite": ev_cell,
             }
         )
         fd += 1
@@ -1637,14 +1662,14 @@ with tab_calendar:
             fw = min(SEMESTER_WEEKS, fw + 1)
     st.dataframe(pd.DataFrame(forecast_rows), use_container_width=True, hide_index=True)
 
-    st.markdown("#### 💌 Delphine's 8 Private VIP Invitations for Leo (1-on-1 Exclusive Couture Dates)")
+    st.markdown("#### 💌 Delphine's 8 Specific-Day Private VIP Invitations (Fixed Calendar Dates · 1-on-1 Couture)")
     priv_rows = []
     for pev in DELPHINE_PRIVATE_INVITES:
         pw0, pd0 = pev["weeks_days"][0]
         priv_rows.append(
             {
                 "Private Invitation": pev["name"],
-                "Calendar Date": f"{get_calendar_date(pw0, pd0).strftime('%b %d')} (W{pw0}D{pd0})",
+                "Specific Calendar Day": f"{get_calendar_date(pw0, pd0).strftime('%a, %b %d')} (Week {pw0}, Day {pd0})",
                 "Exclusive Venue": LOCATIONS.get(pev["location_id"], {}).get("name", pev["location_id"]),
                 "Delphine's Couture": WARDROBE_LABELS.get(pev["outfit_pool"][0], pev["outfit_pool"][0]),
                 "Delphine's 'Professional' Excuse": pev["invite_excuse"],
@@ -1652,14 +1677,14 @@ with tab_calendar:
         )
     st.dataframe(pd.DataFrame(priv_rows), use_container_width=True, hide_index=True)
 
-    st.markdown("#### 🏛️ All 12 Public Caldemere University Events (Any of All 8 Girls Can Attend!)")
+    st.markdown("#### 🏛️ All 12 Specific-Day Public University Events (Fixed Calendar Dates · All 8 Girls Eligible!)")
     pub_rows = []
     for uev in PUBLIC_UNIVERSITY_EVENTS:
         uw0, ud0 = uev["weeks_days"][0]
         pub_rows.append(
             {
                 "Public University Event": uev["name"],
-                "Calendar Date": f"{get_calendar_date(uw0, ud0).strftime('%b %d')} (W{uw0}D{ud0})",
+                "Specific Calendar Day": f"{get_calendar_date(uw0, ud0).strftime('%a, %b %d')} (Week {uw0}, Day {ud0})",
                 "Venue (All 8 Girls Eligible)": LOCATIONS.get(uev["location_id"], {}).get("name", uev["location_id"]),
                 "Dress Code Category": "✨ Special Occasion & Fancy" if uev["wardrobe_category"] == "special_occasion" else "🍁 Holiday & Seasonal",
                 "Event Highlights": uev["summary"],

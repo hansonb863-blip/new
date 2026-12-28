@@ -125,7 +125,7 @@ DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
         "kind": "delphine_private",
         "name": "💌🥂 Private Vauclair Penthouse Champagne & Pastry Tasting",
         "short_badge": "💌 Delphine Private Invite: Penthouse Tasting",
-        "weeks_days": [(2, 6), (2, 7)],
+        "weeks_days": [(2, 7)],
         "location_id": "vauclair_vip_suite",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_cocktail_soiree", "formal"],
@@ -154,7 +154,7 @@ DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
         "kind": "delphine_private",
         "name": "💌🎻 Private Velvet Box at the Caldemere Autumn Symphony",
         "short_badge": "💌 Delphine Private Invite: VIP Symphony Box",
-        "weeks_days": [(5, 6), (5, 7)],
+        "weeks_days": [(5, 6)],
         "location_id": "vauclair_vip_suite",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_opera_symphony", "fancy_cocktail_soiree"],
@@ -207,7 +207,7 @@ DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
         "kind": "delphine_private",
         "name": "💌🍫 Old-Quarter Master Chocolatier Private Vault Tasting",
         "short_badge": "💌 Delphine Private Invite: Chocolatier Vault",
-        "weeks_days": [(10, 6), (10, 7)],
+        "weeks_days": [(10, 6)],
         "location_id": "vauclair_vip_suite",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_cocktail_soiree", "fancy_opera_symphony"],
@@ -233,7 +233,7 @@ DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
         "kind": "delphine_private",
         "name": "💌💎 Vauclair Foundation Private Black-Tie Tasting Dinner",
         "short_badge": "💌 Delphine Private Invite: Black-Tie Tasting",
-        "weeks_days": [(13, 6), (13, 7)],
+        "weeks_days": [(13, 6)],
         "location_id": "vauclair_vip_suite",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_charity_banquet", "formal_winter"],
@@ -259,7 +259,7 @@ DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
         "kind": "delphine_private",
         "name": "💌❄️ Private Winter Sleigh Ride & Fireside Fondue Suite",
         "short_badge": "💌 Delphine Private Invite: Sleigh & Fondue Suite",
-        "weeks_days": [(19, 6), (19, 7)],
+        "weeks_days": [(19, 6)],
         "location_id": "vauclair_vip_suite",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["formal_winter", "fancy_opera_symphony"],
@@ -312,7 +312,7 @@ DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
         "kind": "delphine_private",
         "name": "💌🌸 Private Botanical Glasshouse Twilight High Tea",
         "short_badge": "💌 Delphine Private Invite: Glasshouse High Tea",
-        "weeks_days": [(29, 6), (29, 7)],
+        "weeks_days": [(29, 6)],
         "location_id": "vauclair_vip_suite",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_garden_gala", "fancy_cocktail_soiree"],
@@ -344,7 +344,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️🥂 Chancellor's Autumn Welcome Cocktail & Dessert Soirée",
         "short_badge": "🏛️ Public Uni Event: Chancellor's Cocktail Soirée",
-        "weeks_days": [(2, 4), (2, 5)],
+        "weeks_days": [(2, 5)],
         "location_id": "caldemere_grand_pavilion",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_cocktail_soiree", "formal"],
@@ -368,7 +368,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️🎻 Caldemere Performing Arts & Symphony Opening Gala",
         "short_badge": "🏛️ Public Uni Event: Symphony Opening Gala",
-        "weeks_days": [(3, 5), (3, 6)],
+        "weeks_days": [(3, 6)],
         "location_id": "caldemere_grand_pavilion",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_opera_symphony", "fancy_cocktail_soiree"],
@@ -389,7 +389,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️🍁 All-Faculty Autumn Maple & Scholarship High-Tea Showcase",
         "short_badge": "🏛️ Public Uni Event: Autumn Maple High Tea",
-        "weeks_days": [(5, 3), (5, 4)],
+        "weeks_days": [(5, 4)],
         "location_id": "maple_harvest_market",
         "wardrobe_category": "holiday_seasonal",
         "outfit_pool": ["holiday_festive", "fancy_garden_gala", "cafe_weekend"],
@@ -410,7 +410,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️🎭 All-University Founders' Autumn Masquerade Ball",
         "short_badge": "🏛️ Public Uni Event: Founders' Masquerade Ball",
-        "weeks_days": [(7, 5), (7, 6)],
+        "weeks_days": [(7, 6)],
         "location_id": "valecourt_house",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_masquerade_gown", "formal"],
@@ -432,7 +432,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️💎 Ashdown Starlight Rare-Book & Pastry Charity Banquet",
         "short_badge": "🏛️ Public Uni Event: Starlight Charity Banquet",
-        "weeks_days": [(9, 5), (9, 6)],
+        "weeks_days": [(9, 6)],
         "location_id": "caldemere_grand_pavilion",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_charity_banquet", "fancy_opera_symphony"],
@@ -453,7 +453,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️❄️ Silver-Frost End-of-Term Formal Banquet",
         "short_badge": "🏛️ Public Uni Event: Silver-Frost Formal Banquet",
-        "weeks_days": [(12, 5), (12, 6)],
+        "weeks_days": [(12, 6)],
         "location_id": "caldemere_grand_pavilion",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_charity_banquet", "formal_winter", "fancy_cocktail_soiree"],
@@ -474,7 +474,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️✨ All-Campus Winter Charity Gala & Champagne Ball",
         "short_badge": "🏛️ Public Uni Event: Winter Charity Gala",
-        "weeks_days": [(14, 5), (14, 6), (14, 7)],
+        "weeks_days": [(14, 6)],
         "location_id": "valecourt_house",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["formal_winter", "fancy_charity_banquet", "fancy_opera_symphony"],
@@ -495,7 +495,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️🥂 Winter-Term Crystal & Velvet Cocktail Soirée",
         "short_badge": "🏛️ Public Uni Event: Crystal & Velvet Soirée",
-        "weeks_days": [(18, 5), (18, 6)],
+        "weeks_days": [(18, 6)],
         "location_id": "holiday_hearth_lounge",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_cocktail_soiree", "formal_winter"],
@@ -516,7 +516,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️🎭 Mid-Winter Starlight Masquerade & Dessert Symphony",
         "short_badge": "🏛️ Public Uni Event: Mid-Winter Masquerade",
-        "weeks_days": [(20, 5), (20, 6)],
+        "weeks_days": [(20, 6)],
         "location_id": "caldemere_grand_pavilion",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_masquerade_gown", "fancy_opera_symphony"],
@@ -537,7 +537,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️⛸️ All-Campus Winterlude Ice-Sculpture & BeaverTail Festival",
         "short_badge": "🏛️ Public Uni Event: Winterlude Campus Festival",
-        "weeks_days": [(21, 5), (21, 6), (21, 7), (22, 5)],
+        "weeks_days": [(21, 6)],
         "location_id": "campus_ice_rink",
         "wardrobe_category": "holiday_seasonal",
         "outfit_pool": ["winter_carnival", "holiday_festive", "campus_winter"],
@@ -559,7 +559,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️💝 Caldemere Sweethearts & Crimson-Velvet Formal Ball",
         "short_badge": "🏛️ Public Uni Event: Sweethearts Formal Ball",
-        "weeks_days": [(25, 5), (25, 6)],
+        "weeks_days": [(25, 6)],
         "location_id": "caldemere_grand_pavilion",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_cocktail_soiree", "fancy_charity_banquet", "fancy_opera_symphony"],
@@ -580,7 +580,7 @@ PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
         "kind": "public_university",
         "name": "🏛️🌸 Chancellor's Spring Conservatory & Garden Honours Gala",
         "short_badge": "🏛️ Public Uni Event: Spring Conservatory Gala",
-        "weeks_days": [(28, 6), (32, 5), (32, 6), (32, 7)],
+        "weeks_days": [(32, 6)],
         "location_id": "caldemere_grand_pavilion",
         "wardrobe_category": "special_occasion",
         "outfit_pool": ["fancy_garden_gala", "formal"],
@@ -604,15 +604,62 @@ ALL_SPECIAL_EVENTS_BY_ID: Dict[str, Dict[str, Any]] = {
 
 
 def get_scheduled_events_for_day(week: int, day: int) -> Dict[str, Optional[Dict[str, Any]]]:
-    """
-    Returns any scheduled Public University Event and/or Delphine Private VIP Invite for `(week, day)`.
-    """
+    """Returns the scheduled Public University Event or Delphine Private VIP Invite pinned to `(week, day)`."""
     pair = (int(week), int(day))
     pub = next((ev for ev in PUBLIC_UNIVERSITY_EVENTS if pair in ev["weeks_days"]), None)
     priv = next((ev for ev in DELPHINE_PRIVATE_INVITES if pair in ev["weeks_days"]), None)
     return {
         "public_event": pub,
         "delphine_invite": priv,
+    }
+
+
+def get_active_day_event(week: int, day: int) -> Optional[Dict[str, Any]]:
+    """Returns the single specific Private Invite or Public University Event scheduled for `(week, day)`, or None."""
+    sched = get_scheduled_events_for_day(week, day)
+    return sched["delphine_invite"] or sched["public_event"]
+
+
+def resolve_event_for_day(week: int, day: int, selected_event_id: str = "auto") -> Optional[Dict[str, Any]]:
+    """
+    Enforces strict specific-day event scheduling:
+    An event ONLY activates on its exact scheduled `(week, day)` (unless declined/skipped via `selected_event_id == 'none'`).
+    """
+    if selected_event_id == "none":
+        return None
+    sched_ev = get_active_day_event(week, day)
+    if sched_ev is None:
+        return None
+    if selected_event_id in ("auto", "", None, sched_ev["id"]):
+        return sched_ev
+    return None
+
+
+def get_next_upcoming_special_event(week: int, day: int) -> Optional[Dict[str, Any]]:
+    """Finds the next upcoming specific-day Private Invite or Public University Event after `(week, day)`."""
+    from rpg.canadian_calendar import get_calendar_date
+    cur_abs = (int(week) - 1) * 7 + int(day)
+    best: Optional[Tuple[int, int, int, Dict[str, Any]]] = None
+    for ev_item in (DELPHINE_PRIVATE_INVITES + PUBLIC_UNIVERSITY_EVENTS):
+        for w_ev, d_ev in ev_item["weeks_days"]:
+            ev_abs = (int(w_ev) - 1) * 7 + int(d_ev)
+            diff = ev_abs - cur_abs
+            if diff > 0:
+                if best is None or diff < best[0]:
+                    best = (diff, w_ev, d_ev, ev_item)
+    if best is None:
+        return None
+    diff_d, bw, bd, bev = best
+    dt_str = get_calendar_date(bw, bd).strftime("%a, %b %d")
+    return {
+        "days_until": diff_d,
+        "week": bw,
+        "day": bd,
+        "date_str": f"{dt_str} (W{bw}D{bd})",
+        "event": bev,
+        "short_badge": bev["short_badge"],
+        "name": bev["name"],
+        "kind": bev["kind"],
     }
 
 

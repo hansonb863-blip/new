@@ -26,7 +26,7 @@ from rpg.data import (
     SEMESTER_MILESTONES,
 )
 from rpg.canadian_calendar import get_daily_canadian_weather
-from rpg.events import get_scheduled_events_for_day, resolve_event_by_id
+from rpg.events import get_active_day_event, resolve_event_for_day
 from rpg.leo_persona import (
     ensure_leo_speech_memory,
     draw_fresh_animal_note,
@@ -529,14 +529,8 @@ def advance_to_next_slot(
         preferred_girl = "delphine"
         chosen_event = None
     else:
-        if selected_event_id and selected_event_id not in ("auto", "none"):
-            chosen_event = resolve_event_by_id(selected_event_id)
-        elif selected_event_id == "auto":
-            sched = get_scheduled_events_for_day(game["week"], game["day"])
-            # Scheduled Public University Events activate automatically unless player picked "none";
-            # Delphine Private VIP Invites stay opt-in via selected_event_id so random daytime turns stay unbiased!
-            if sched["public_event"]:
-                chosen_event = sched["public_event"]
+        # Both Delphine Private VIP Invites & Public University Events trigger strictly on their specific scheduled day!
+        chosen_event = resolve_event_for_day(game["week"], game["day"], selected_event_id)
 
         if chosen_event:
             next_location_id = chosen_event["location_id"]
@@ -692,8 +686,7 @@ def execute_multiweek_timeskip(
         if LOCATIONS[feat_loc]["is_cafe"]:
             next_location_id = feat_loc
 
-    sched_ts = get_scheduled_events_for_day(game["week"], game["day"])
-    ts_pub_ev = sched_ts.get("public_event")
+    ts_pub_ev = get_active_day_event(game["week"], game["day"])
     if ts_pub_ev:
         next_location_id = ts_pub_ev["location_id"]
     elif next_location_id in ("vauclair_alcove", "vauclair_vip_suite") or next_location_id not in LOCATIONS:
@@ -710,7 +703,11 @@ def execute_multiweek_timeskip(
     game["last_outcome_generated_by"] = ""
     game["last_llm_error"] = None
 
-    if focus_girls:
+    if ts_pub_ev and ts_pub_ev.get("kind") == "delphine_private":
+        present_ids = ["delphine"]
+    elif ts_pub_ev and ts_pub_ev.get("kind") == "public_university":
+        present_ids = select_present_girls(next_location_id, game["week"], 0, game["characters"], rng, active_event=ts_pub_ev)
+    elif focus_girls:
         present_ids = [g for g in focus_girls if g in CHARACTERS][:3]
         if len(present_ids) < 2:
             extra = select_present_girls(next_location_id, game["week"], 0, game["characters"], rng)
