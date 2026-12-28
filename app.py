@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_visual_translation_v21"
+_RPG_SCHEMA_TAG = "canadian_anime_style_prompt_v22"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -1439,7 +1439,7 @@ with tab_play:
             st.markdown(spot["full_description"])
             if spot.get("visual_prompt"):
                 with st.expander(
-                    f"📋 Copy & Paste into Gemini for {spot['name'].split()[0]} Image Generation (1-Click Copy · 100% Visual Translation)",
+                    f"📋 Copy & Paste into Gemini for {spot['name'].split()[0]} Image Generation (1-Click Copy · Anime Light-Novel Style)",
                     expanded=True,
                 ):
                     st.code(spot["visual_prompt"], language=None)
@@ -1581,7 +1581,7 @@ with tab_dossiers:
             st.markdown(spot["full_description"])
             if spot.get("visual_prompt"):
                 with st.expander(
-                    f"📋 Copy & Paste into Gemini for {spec['name'].split()[0]} Image Generation (1-Click Copy · 100% Visual Translation)",
+                    f"📋 Copy & Paste into Gemini for {spec['name'].split()[0]} Image Generation (1-Click Copy · Anime Light-Novel Style)",
                     expanded=False,
                 ):
                     st.code(spot["visual_prompt"], language=None)

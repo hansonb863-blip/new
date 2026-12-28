@@ -1839,7 +1839,25 @@ def build_visual_depiction_prompt(
             f"visible through tall windows, soft rim highlights on hair and fabric textures, shallow depth of field"
         )
 
+    sweatdrop_cue = (
+        " Include a tiny classic anime sweat-drop on her cheek to heighten her flustered expression."
+        if (is_broken or sev >= 3)
+        else ""
+    )
+    art_style_vis = (
+        "Polished modern anime light-novel / visual-novel character illustration (3:4 vertical portrait). "
+        "Clean, fine dark-brown/charcoal anime lineart with delicate line-weight variation; luminous cel-shaded "
+        "and soft-airbrush hybrid coloring; smooth, warm skin shading with soft rose-pink blush blended across "
+        "her cheeks and nose bridge; expressive large sparkling anime eyes with multi-tone irises, crisp white "
+        "specular highlights, and fine lashes."
+        f"{sweatdrop_cue} "
+        "Grounded, appealing semi-realistic anime adult proportions with tactile painterly fabric detail "
+        "(crisp knit weaves, velvet/satin sheen, denim stitching, realistic cloth tension creases and soft skin indentation), "
+        "set against a richly detailed painterly slice-of-life anime background with warm glowing light bokeh and soft rim lighting."
+    )
+
     lines = [
+        f"ART STYLE & RENDERING: {art_style_vis}",
         f"FRAMING & SUBJECT: {framing_vis} Subject: {spec['name']}, age {spec['age']} adult university woman ({spec['height_cm']:.0f} cm, {spec['build_archetype']}).",
         f"HAIR, EYES & SKIN: {spec['hair']}; {spec['eyes']}; {spec['skin']}.",
         f"FACE & EXPRESSION: {face_vis}. Expression: {expression_vis}.",
@@ -1850,7 +1868,7 @@ def build_visual_depiction_prompt(
         f"UNDERLAYER VISIBILITY: {u_vis}",
         f"POSE & GESTURE: {pose_label_clean} — she {pose_clean}.",
         f"SETTING & LIGHTING: {backdrop}. Lighting: {lighting_vis}.",
-        "VISUAL GUARDRAILS: Solo adult woman only (no other foreground figures). Match the exact permanent-curves vs. bloat geometry above. Render clean natural fabric folds and skin continuity with zero text, watermarks, or UI overlays.",
+        "VISUAL GUARDRAILS: Solo adult woman only (no other foreground figures). Maintain the polished modern anime light-novel cel-and-soft-shading style throughout, match the exact permanent-curves vs. bloat geometry above, and render clean natural fabric folds and skin continuity with zero text, watermarks, or UI overlays.",
     ]
     return "\n".join(lines).replace("Leo's", "the viewer's").replace("Leo", "the viewer")
 
