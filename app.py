@@ -14,12 +14,13 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_continuity_smart_effort_v15"
+_RPG_SCHEMA_TAG = "canadian_events_fancy_wardrobes_v17"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
         "rpg.canadian_calendar",
         "rpg.data",
+        "rpg.events",
         "rpg.continuity",
         "rpg.heroine_speech",
         "rpg.metabolism",
@@ -52,6 +53,13 @@ from rpg.canadian_calendar import (
     get_daily_canadian_weather,
 )
 from rpg.leo_persona import ensure_leo_speech_memory
+from rpg.events import (
+    DELPHINE_PRIVATE_INVITES,
+    PUBLIC_UNIVERSITY_EVENTS,
+    get_outfit_category_info,
+    group_wardrobe_by_category,
+    get_scheduled_events_for_day,
+)
 from rpg.continuity import (
     resolve_scene_thinking_effort,
     extract_recent_anti_echo_guard,
@@ -623,9 +631,9 @@ with st.sidebar:
             step=0.05,
         )
         focus_girls_sel = st.multiselect(
-            "Girls Spending Extra Study/Shift Time with Leo (optional)",
+            "Girls Spending Extra Study/Shift Time with Leo (optional — leave blank for equal random visits)",
             options=list(CHARACTERS.keys()),
-            default=["delphine", "nessa"],
+            default=[],
             format_func=lambda cid: f"{CHARACTERS[cid]['emoji']} {CHARACTERS[cid]['name']}",
         )
 
@@ -670,8 +678,8 @@ with st.sidebar:
 tab_play, tab_dossiers, tab_calendar, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
-        "👩‍🎓 All 8 Female Dossiers (126 Outfits, 41 Underwear Sets & Folds)",
-        "🍁 Canadian Holidays, Weather & Event Menu",
+        "👩‍🎓 All 8 Female Dossiers (166 Categorized Outfits, 41 Underwear Sets & Folds)",
+        "🍁 Events, Private Invites, Holidays & Menu",
         f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
         "⚖️ Bloat vs. Gain & Body Fat %",
         "📖 Story Chronicle & Beat Sheet",
@@ -718,6 +726,19 @@ with tab_play:
         """,
         unsafe_allow_html=True,
     )
+
+    active_ev = game.get("active_event")
+    if isinstance(active_ev, dict):
+        if active_ev.get("kind") == "delphine_private":
+            st.info(
+                f"**{active_ev['name']} (1-on-1 Exclusive Private Invitation)**\n\n"
+                f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
+            )
+        else:
+            st.success(
+                f"**{active_ev['name']} (Public Caldemere University Event — All 8 Heroines Eligible!)** — "
+                f"{active_ev['summary']}"
+            )
 
     if game.get("last_llm_error"):
         st.error(f"Claude Sonnet 5.6 API Note (used built-in slice-of-life fallback): {game['last_llm_error']}")
@@ -794,6 +815,7 @@ with tab_play:
                             campaign_beats_text=format_campaign_beat_sheet_for_llm(game),
                             anti_echo_guard=extract_recent_anti_echo_guard(game["story_log"][:-1]),
                             morning_gossip_directive=scene.get("morning_gossip_directive", ""),
+                            active_event=active_ev,
                         )
                         if claude_text:
                             scene["full_narrative"] = claude_text
@@ -850,7 +872,8 @@ with tab_play:
             st.divider()
             st.markdown("#### 🧁 Gilded Finch & Canadian Holiday Event Specialties")
 
-            hol_featured_ids = set(active_hol.get("featured_foods", [])) if active_hol else set()
+            ev_featured_ids = set(active_ev.get("featured_foods", [])) if isinstance(active_ev, dict) else set()
+            hol_featured_ids = (set(active_hol.get("featured_foods", [])) if active_hol else set()) | ev_featured_ids
             season_key = weather["season_key"]
 
             def _menu_sort_key(item: dict) -> tuple:
@@ -980,6 +1003,7 @@ with tab_play:
                     underwear_overrides=game.get("underwear_overrides"),
                     turn_count=game["turn_count"],
                     game_ref=game,
+                    active_event=active_ev,
                 )
                 for fid in fed_ids:
                     if fid not in game["fed_at_cafe_today"]:
@@ -1020,6 +1044,7 @@ with tab_play:
                             campaign_beats_text=beats_txt,
                             anti_echo_guard=anti_echo,
                             morning_gossip_directive=scene.get("morning_gossip_directive", ""),
+                            active_event=active_ev,
                         )
                         if claude_outcome:
                             outcome_text = claude_outcome
@@ -1076,6 +1101,7 @@ with tab_play:
                                 campaign_beats_text=format_campaign_beat_sheet_for_llm(game),
                                 anti_echo_guard=extract_recent_anti_echo_guard(game["story_log"][:-1]),
                                 morning_gossip_directive=scene.get("morning_gossip_directive", ""),
+                                active_event=active_ev,
                             )
                             if claude_outcome:
                                 game["last_outcome_text"] = claude_outcome
@@ -1119,31 +1145,104 @@ with tab_play:
             else:
                 default_loc = "gilded_finch"
 
-            loc_keys = list(LOCATIONS.keys())
-            next_loc = st.selectbox(
-                f"Where will Leo be for **{next_slot_label}**?",
-                options=loc_keys,
-                index=loc_keys.index(default_loc) if default_loc in loc_keys else 0,
-                format_func=lambda lid: f"{LOCATIONS[lid]['name']}"
-                + (" 🕯️ [Delphine's After-Close Hideaway]" if lid == "vauclair_alcove" else (
-                    " 🎉 [Seasonal Event Venue & Treats]" if (LOCATIONS[lid].get("is_event_venue") and LOCATIONS[lid]["is_cafe"]) else (
-                        " ☕ [Leo's Café Shift]" if LOCATIONS[lid]["is_cafe"] else ""
-                    )
-                )),
-            )
-
+            chosen_event_id = "auto"
             if next_slot_idx == AFTER_CLOSE_SLOT_IDX:
-                st.caption("🕯️ *After close every night, Delphine lures Leo completely alone to her Velvet Mezzanine hideaway (wearing fairly revealing outfits ~88% of nights)!*")
+                next_loc = "vauclair_alcove"
+                chosen_event_id = "none"
+                st.info(
+                    f"🕯️ **Next Destination:** {LOCATIONS['vauclair_alcove']['name']} — "
+                    f"*Only Delphine appears in her locked secret hideaway every night after close (wearing fairly revealing outfits ~88% of nights).*"
+                )
                 pref_girl = "delphine"
             else:
-                girl_opts = ["auto"] + list(CHARACTERS.keys())
-                pref_girl = st.selectbox(
-                    "Focus daytime encounter on a particular girl (optional):",
-                    options=girl_opts,
-                    format_func=lambda gid: "🎲 Natural Campus Schedule (1–3 Girls)"
-                    if gid == "auto"
-                    else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
+                sched_next = get_scheduled_events_for_day(probe_week, probe_day)
+                sched_priv = sched_next.get("delphine_invite")
+                sched_pub = sched_next.get("public_event")
+
+                if sched_priv:
+                    st.info(
+                        f"💌 **Gold-Embossed Invitation Waiting for Tomorrow ({next_weather['month_day']}):** "
+                        f"**{sched_priv['name']}** — *{sched_priv['invite_excuse']}*"
+                    )
+                if sched_pub:
+                    st.success(
+                        f"🏛️ **Scheduled Public University Event Tomorrow ({next_weather['month_day']}):** "
+                        f"**{sched_pub['name']}** *(Any of all 8 heroines can attend in fancy/seasonal attire!)*"
+                    )
+
+                mode_options = ["calendar_shift", "public_uni_event", "delphine_private_invite"]
+                default_mode_idx = 1 if sched_pub else 0
+                ev_mode = st.radio(
+                    f"Choose Activity / Event Mode for **{next_slot_label} ({next_weather['month_day']})**:",
+                    options=mode_options,
+                    index=default_mode_idx,
+                    format_func=lambda m: {
+                        "calendar_shift": "☕ Regular Daytime Campus / Café Shift (Purely Random Cast)",
+                        "public_uni_event": "🏛️ Public University Event (All 8 Girls Eligible · Fancy & Seasonal Outfits!)",
+                        "delphine_private_invite": "💌 Delphine's Private VIP Invitation (1-on-1 Exclusive Fancy Date!)",
+                    }[m],
+                    horizontal=False,
                 )
+
+                if ev_mode == "delphine_private_invite":
+                    priv_ids = [ev["id"] for ev in DELPHINE_PRIVATE_INVITES]
+                    priv_map = {ev["id"]: ev for ev in DELPHINE_PRIVATE_INVITES}
+                    def_priv_idx = priv_ids.index(sched_priv["id"]) if (sched_priv and sched_priv["id"] in priv_ids) else (probe_week % len(priv_ids))
+                    chosen_event_id = st.selectbox(
+                        "Select Delphine's Private VIP Invitation:",
+                        options=priv_ids,
+                        index=def_priv_idx,
+                        format_func=lambda eid: f"{priv_map[eid]['name']} — ({LOCATIONS[priv_map[eid]['location_id']]['name']})",
+                    )
+                    st.caption(f"💌 *Delphine's Pretext:* {priv_map[chosen_event_id]['invite_excuse']}")
+                    next_loc = priv_map[chosen_event_id]["location_id"]
+                    pref_girl = "delphine"
+
+                elif ev_mode == "public_uni_event":
+                    pub_ids = [ev["id"] for ev in PUBLIC_UNIVERSITY_EVENTS]
+                    pub_map = {ev["id"]: ev for ev in PUBLIC_UNIVERSITY_EVENTS}
+                    def_pub_idx = pub_ids.index(sched_pub["id"]) if (sched_pub and sched_pub["id"] in pub_ids) else (probe_week % len(pub_ids))
+                    chosen_event_id = st.selectbox(
+                        "Select Public University Event (Open to ALL 8 Girls!):",
+                        options=pub_ids,
+                        index=def_pub_idx,
+                        format_func=lambda eid: f"{pub_map[eid]['name']} · [{ '✨ Fancy Couture' if pub_map[eid]['wardrobe_category'] == 'special_occasion' else '🍁 Seasonal/Holiday' }]",
+                    )
+                    st.caption(f"🏛️ *{pub_map[chosen_event_id]['summary']}*")
+                    next_loc = pub_map[chosen_event_id]["location_id"]
+                    girl_opts = ["auto"] + list(CHARACTERS.keys())
+                    pref_girl = st.selectbox(
+                        "Spot a specific girl at the event (or draw 3 purely at random across all 8 girls):",
+                        options=girl_opts,
+                        format_func=lambda gid: "🎲 Purely Random Across ALL 8 Girls (3 Attendees, No Spawn Boost)"
+                        if gid == "auto"
+                        else f"{CHARACTERS[gid]['emoji']} Guarantee {CHARACTERS[gid]['name']} + 2 Random Attendees",
+                    )
+
+                else:
+                    chosen_event_id = "none"
+                    if default_loc in ("vauclair_alcove", "vauclair_vip_suite"):
+                        default_loc = "gilded_finch"
+                    loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite")]
+                    next_loc = st.selectbox(
+                        f"Where will Leo be for **{next_slot_label}**?",
+                        options=loc_keys,
+                        index=loc_keys.index(default_loc) if default_loc in loc_keys else 0,
+                        format_func=lambda lid: f"{LOCATIONS[lid]['name']}"
+                        + (
+                            " 🎉 [Event Ballroom / Venue]"
+                            if (LOCATIONS[lid].get("is_event_venue") and LOCATIONS[lid]["is_cafe"])
+                            else (" ☕ [Leo's Café Shift]" if LOCATIONS[lid]["is_cafe"] else "")
+                        ),
+                    )
+                    girl_opts = ["auto"] + list(CHARACTERS.keys())
+                    pref_girl = st.selectbox(
+                        "Focus daytime encounter on a particular girl (optional):",
+                        options=girl_opts,
+                        format_func=lambda gid: "🎲 Purely Random Daytime Cast (1–3 Girls, No Spawn Boost)"
+                        if gid == "auto"
+                        else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
+                    )
 
             if st.button(f"➡️ Continue to {next_slot_label}", type="primary", use_container_width=True):
                 with st.spinner(
@@ -1156,6 +1255,7 @@ with tab_play:
                         next_location_id=next_loc,
                         preferred_girl=pref_girl,
                         llm_config=llm_config,
+                        selected_event_id=chosen_event_id,
                     )
                 st.rerun()
 
@@ -1223,7 +1323,7 @@ with tab_play:
                     <div>
                         <span class="bvg-pill">{m['bloat_vs_gain_badge']}</span>
                         <span class="posture-pill">🧍 {posture['label']}</span>
-                        <span class="outfit-pill">👗 {spot['outfit_label']} · {rep_pill_txt}</span>
+                        <span class="outfit-pill">👗 [{spot.get('outfit_category', {}).get('short', 'Outfit')}] {spot['outfit_label']} · {rep_pill_txt}</span>
                         <span class="underwear-pill">🎀 {spot['underwear_label']}</span>
                         <span class="folds-pill">🍑 {folds.get('summary_badge', 'Smooth Silhouette')}</span>
                         <span class="continuity-pill">🕒 {spot.get('continuity_delta', {}).get('summary_pill', 'Active Scene')}</span>
@@ -1285,8 +1385,9 @@ with tab_play:
 
                 def _fmt_w_opt(k: str, bm=b_map, rm=r_map) -> str:
                     if k == "auto":
-                        return "🔄 Auto (Weather / Hideaway)"
-                    base_lbl = WARDROBE_LABELS.get(k, k)
+                        return "🔄 Auto (Daily / Event / Holiday / Hideaway)"
+                    cat_short = get_outfit_category_info(k)["short"]
+                    base_lbl = f"[{cat_short}] {WARDROBE_LABELS.get(k, k)}"
                     if k in bm:
                         return f"💥 [BROKEN TODAY] {base_lbl}"
                     if k in rm:
@@ -1332,7 +1433,7 @@ with tab_play:
 # TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (126 OUTFITS, 41 UNDERWEAR SETS & FOLDS)
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — 126 Outfits, 41 Underwear Sets, Build-Specific Folds & Broken Wardrobe Log")
+    st.subheader("👩‍🎓 Caldemere Female Cast — 166 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal), 41 Underwear Sets & Folds")
     st.caption(
         "Inspect each student's permanent curves, build-specific muffin-tops/love-handles/rolls/folds, multiple underwear pairs, and permanently replaced broken outfits."
     )
@@ -1354,6 +1455,7 @@ with tab_dossiers:
             posture_override=p_overrides.get(cid, "auto"),
             underwear_override=u_overrides.get(cid, "auto"),
             persist_break=False,
+            active_event=game.get("active_event"),
         )
         m = spot["metrics"]
         malf = spot["wardrobe_malfunction"]
@@ -1411,15 +1513,15 @@ with tab_dossiers:
                     options=w_keys,
                     index=w_keys.index(cur_w) if cur_w in w_keys else 0,
                     format_func=lambda k, sp=spot, bm=bm_d, rm=rm_d: (
-                        f"🔄 Auto ({sp['outfit_label']})"
+                        f"🔄 Auto ([{sp.get('outfit_category', {}).get('short', 'Outfit')}] {sp['outfit_label']})"
                         if k == "auto"
                         else (
-                            f"💥 [BROKEN TODAY] {WARDROBE_LABELS.get(k, k)}"
+                            f"💥 [BROKEN TODAY] [{get_outfit_category_info(k)['short']}] {WARDROBE_LABELS.get(k, k)}"
                             if k in bm
                             else (
-                                f"🧵 [Replaced ×{rm[k]['times_replaced']}] {WARDROBE_LABELS.get(k, k)}"
+                                f"🧵 [Replaced ×{rm[k]['times_replaced']}] [{get_outfit_category_info(k)['short']}] {WARDROBE_LABELS.get(k, k)}"
                                 if k in rm
-                                else WARDROBE_LABELS.get(k, k)
+                                else f"[{get_outfit_category_info(k)['short']}] {WARDROBE_LABELS.get(k, k)}"
                             )
                         )
                     ),
@@ -1476,18 +1578,20 @@ with tab_dossiers:
                     for rm_line in ep_mem["recent_moments"]:
                         st.markdown(f"- {rm_line}")
                     st.write("")
-                st.markdown(f"**Outer Wardrobe ({n_out} Diversified Outfits):**")
-                for wk, wdesc in spec["wardrobe"].items():
-                    status_tag = (
-                        " — 💥 **BROKEN FOR TODAY (Queued for Overnight Replacement)**"
-                        if wk in bm_d
-                        else (
-                            f" — 🧵 **Permanently Replaced ×{rm_d[wk]['times_replaced']}** (Allowance +{rm_d[wk]['allowance_kg']:.1f} kg)"
-                            if wk in rm_d
-                            else " — 🏷️ *Original Tailoring*"
+                for cat_grp in group_wardrobe_by_category(spec["wardrobe"]):
+                    st.markdown(f"**{cat_grp['label']} ({len(cat_grp['items'])} Looks):**")
+                    for wk, wdesc in cat_grp["items"]:
+                        status_tag = (
+                            " — 💥 **BROKEN FOR TODAY (Queued for Overnight Replacement)**"
+                            if wk in bm_d
+                            else (
+                                f" — 🧵 **Permanently Replaced ×{rm_d[wk]['times_replaced']}** (Allowance +{rm_d[wk]['allowance_kg']:.1f} kg)"
+                                if wk in rm_d
+                                else " — 🏷️ *Original Tailoring*"
+                            )
                         )
-                    )
-                    st.markdown(f"- **{WARDROBE_LABELS.get(wk, wk)}:** {wdesc}{status_tag}")
+                        st.markdown(f"- **{WARDROBE_LABELS.get(wk, wk)}:** {wdesc}{status_tag}")
+                    st.write("")
                 st.markdown(f"\n**Underwear Drawer ({n_und} Distinct Sets):**")
                 for uk, udesc in spec.get("underwear_wardrobe", {}).items():
                     st.markdown(f"- **{UNDERWEAR_LABELS.get(uk, uk)}:** {udesc}")
@@ -1532,6 +1636,36 @@ with tab_calendar:
             fd = 1
             fw = min(SEMESTER_WEEKS, fw + 1)
     st.dataframe(pd.DataFrame(forecast_rows), use_container_width=True, hide_index=True)
+
+    st.markdown("#### 💌 Delphine's 8 Private VIP Invitations for Leo (1-on-1 Exclusive Couture Dates)")
+    priv_rows = []
+    for pev in DELPHINE_PRIVATE_INVITES:
+        pw0, pd0 = pev["weeks_days"][0]
+        priv_rows.append(
+            {
+                "Private Invitation": pev["name"],
+                "Calendar Date": f"{get_calendar_date(pw0, pd0).strftime('%b %d')} (W{pw0}D{pd0})",
+                "Exclusive Venue": LOCATIONS.get(pev["location_id"], {}).get("name", pev["location_id"]),
+                "Delphine's Couture": WARDROBE_LABELS.get(pev["outfit_pool"][0], pev["outfit_pool"][0]),
+                "Delphine's 'Professional' Excuse": pev["invite_excuse"],
+            }
+        )
+    st.dataframe(pd.DataFrame(priv_rows), use_container_width=True, hide_index=True)
+
+    st.markdown("#### 🏛️ All 12 Public Caldemere University Events (Any of All 8 Girls Can Attend!)")
+    pub_rows = []
+    for uev in PUBLIC_UNIVERSITY_EVENTS:
+        uw0, ud0 = uev["weeks_days"][0]
+        pub_rows.append(
+            {
+                "Public University Event": uev["name"],
+                "Calendar Date": f"{get_calendar_date(uw0, ud0).strftime('%b %d')} (W{uw0}D{ud0})",
+                "Venue (All 8 Girls Eligible)": LOCATIONS.get(uev["location_id"], {}).get("name", uev["location_id"]),
+                "Dress Code Category": "✨ Special Occasion & Fancy" if uev["wardrobe_category"] == "special_occasion" else "🍁 Holiday & Seasonal",
+                "Event Highlights": uev["summary"],
+            }
+        )
+    st.dataframe(pd.DataFrame(pub_rows), use_container_width=True, hide_index=True)
 
     st.markdown("#### 🎉 All 15 Canadian Statutory & Campus Holidays Across the 32-Week Year")
     menu_name_map = {m["id"]: m["name"] for m in CAFE_MENU}

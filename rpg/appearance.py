@@ -8,6 +8,7 @@ and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMA
 
 from typing import Dict, Any, Tuple, List, Optional
 from rpg.data import CHARACTERS, AFTER_CLOSE_SLOT_IDX
+from rpg.events import get_outfit_category_info
 from rpg.canadian_calendar import get_daily_canadian_weather
 from rpg.metabolism import (
     get_character_metrics,
@@ -34,8 +35,13 @@ WARDROBE_LABELS: Dict[str, str] = {
     "holiday_festive": "🎄 Canadian Holiday & Harvest Knitwear",
     "casual": "🎲 Casual Weekend / Hobby Look",
     "lounge_evening": "🌙 Cozy Dorm & After-Hours Lounge Set",
-    "formal": "🎭 Autumn/Spring Formal Evening Gown",
-    "formal_winter": "✨ Winter Velvet & Satin Gala Gown",
+    "formal": "🎭 Special Occasion: Signature Evening Gown",
+    "formal_winter": "✨ Special Occasion: Winter Velvet & Satin Gala Gown",
+    "fancy_masquerade_gown": "🎭 Fancy Couture: Corseted Masquerade Ballgown",
+    "fancy_cocktail_soiree": "🥂 Fancy Couture: Sculpted Cocktail & Champagne Soirée Dress",
+    "fancy_opera_symphony": "🎻 Fancy Couture: Velvet Symphony & VIP Opera Ensemble",
+    "fancy_charity_banquet": "💎 Fancy Couture: Black-Tie Charity Banquet Gown",
+    "fancy_garden_gala": "🌸 Fancy Couture: Spring Conservatory & Garden Gala Dress",
     "after_close_velvet_slip": "🕯️ Secret Hideaway: Plunging Ruby-Velvet Slip & Cardigan",
     "after_close_lace_bustier": "🕯️ Secret Hideaway: Sheer Chantilly-Lace Bustier & Satin Micro-Mini",
     "after_close_cropped_wrap": "🕯️ Secret Hideaway: Deep-Scoop Cropped Angora Wrap & Velvet Shorts",
@@ -580,6 +586,7 @@ def select_character_outfit(
     override: str = "auto",
     slot_idx: int = 0,
     char_state: Optional[Dict[str, Any]] = None,
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str, str]:
     """
     Selects one of each character's 15–21 diversified outfits based on Canadian daily weather,
@@ -638,8 +645,27 @@ def select_character_outfit(
     rot2 = (int(week) + int(day) + sum(ord(ch) for ch in cid)) % 2
     is_wet = any(w in precip_low for w in ("rain", "drizzle", "puddles", "mist"))
 
-    if location_id == "valecourt_house" and (week in (7, 11, 14, 32) or hol_hint in ("formal", "formal_winter")):
-        key = "formal_winter" if (high_c <= 4 or hol_hint == "formal_winter" or 13 <= week <= 25) else "formal"
+    # 1. Active Special Event (Delphine Private VIP Invite OR Public University Event)
+    if active_event and isinstance(active_event.get("outfit_pool"), list):
+        ev_pool = [ok for ok in active_event["outfit_pool"] if ok in wardrobe]
+        if ev_pool:
+            unbroken_ev = [ok for ok in ev_pool if ok not in broken_today]
+            use_pool = unbroken_ev if unbroken_ev else ev_pool
+            key = use_pool[(int(week) * 3 + int(day) + sum(ord(ch) for ch in cid)) % len(use_pool)]
+            return key, WARDROBE_LABELS.get(key, key.title()), wardrobe[key]
+
+    # 2. Special Occasion & Fancy Venues (Valecourt House, Caldemere Grand Ballroom, or Delphine VIP Suite)
+    if location_id in ("valecourt_house", "caldemere_grand_pavilion", "vauclair_vip_suite"):
+        if season_key in ("maple_thaw", "early_spring") and high_c >= 7:
+            fancy_pool = ["fancy_garden_gala", "fancy_cocktail_soiree", "formal"]
+        elif high_c <= 3 or hol_hint == "formal_winter" or 12 <= week <= 25:
+            fancy_pool = ["formal_winter", "fancy_charity_banquet", "fancy_opera_symphony", "fancy_masquerade_gown"]
+        elif week in (7, 20):
+            fancy_pool = ["fancy_masquerade_gown", "formal", "fancy_opera_symphony"]
+        else:
+            fancy_pool = ["fancy_cocktail_soiree", "fancy_opera_symphony", "fancy_charity_banquet", "formal"]
+        valid_fancy = [fk for fk in fancy_pool if fk in wardrobe and fk not in broken_today] or [fk for fk in fancy_pool if fk in wardrobe]
+        key = valid_fancy[(int(week) * 3 + int(day) + sum(ord(ch) for ch in cid)) % len(valid_fancy)]
     elif location_id in ("campus_ice_rink", "cabane_a_sucre"):
         key = "winter_carnival" if high_c <= 9 else "holiday_festive"
     elif location_id == "holiday_hearth_lounge":
@@ -712,8 +738,8 @@ def select_character_underwear(
 
     if cid == "delphine" and (outfit_key.startswith("after_close_") or int(slot_idx) == AFTER_CLOSE_SLOT_IDX):
         ukey = "wager_seductive" if (rot != 3 and "wager_seductive" in u_wardrobe) else "romantic_lace"
-    elif outfit_key in ("formal", "formal_winter"):
-        ukey = "formal_sculpt"
+    elif outfit_key in ("formal", "formal_winter") or outfit_key.startswith("fancy_"):
+        ukey = "formal_sculpt" if (rot != 3 or "romantic_lace" not in u_wardrobe) else "romantic_lace"
     elif outfit_key in ("casual", "lounge_evening"):
         ukey = "cozy_cotton"
     elif outfit_key in ("campus_winter", "winter_carnival") or weather["feels_like_c"] <= -6:
@@ -1477,6 +1503,7 @@ def describe_female_character(
     posture_override: str = "auto",
     underwear_override: str = "auto",
     persist_break: bool = False,
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """
     Generates physical, Body Fat %, diversified 15–21 outfit wardrobe, 5–6 underwear sets,
@@ -1500,6 +1527,7 @@ def describe_female_character(
         override=wardrobe_override,
         slot_idx=slot_idx,
         char_state=char_state,
+        active_event=active_event,
     )
     posture = select_character_posture(
         cid=cid,
@@ -1759,6 +1787,7 @@ def describe_female_character(
         "metrics": metrics,
         "outfit_key": outfit_key,
         "outfit_label": outfit_label,
+        "outfit_category": get_outfit_category_info(outfit_key),
         "outfit": outfit,
         "outfit_fit": outfit_fit,
         "underwear_key": u_key,

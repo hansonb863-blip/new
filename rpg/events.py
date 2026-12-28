@@ -1,0 +1,622 @@
+"""
+Special Events & Categorized 166-Outfit Wardrobe Engine (v17) for Caldemere Café Chronicles:
+  1. Explicit 3-Tier Wardrobe Categorization for EVERY Heroine (+ Delphine's 4th Secret Hideaway Tier):
+       - Daily Outfits (8 per heroine)
+       - Special Occasion & Fancy Outfits (7 per heroine — including 5 brand-new bespoke Fancy Couture looks each!)
+       - Holiday & Canadian Seasonal Outfits (5 per heroine)
+       - Private Secret Hideaway Outfits (6 for Delphine)
+  2. Delphine's Private VIP Invitation Special Events (8 exclusive 1-on-1 high-society invitations for Leo)
+  3. Public University Events Open to ALL 8 Girls (12 all-cast campus balls, concerts, auctions & seasonal festivals)
+"""
+
+from typing import Dict, Any, List, Optional, Tuple
+from rpg.data import CHARACTERS
+
+# ==============================================================================
+# 1. EXPLICIT WARDROBE CATEGORIES (DAILY / SPECIAL OCCASION / HOLIDAY & SEASONAL)
+# ==============================================================================
+WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
+    {
+        "id": "daily",
+        "label": "☕ Daily Campus & Café Outfits",
+        "short": "Daily",
+        "badge_icon": "☕",
+        "keys": [
+            "campus",
+            "campus_alt",
+            "study_library",
+            "cafe",
+            "cafe_alt",
+            "cafe_weekend",
+            "casual",
+            "lounge_evening",
+        ],
+    },
+    {
+        "id": "special_occasion",
+        "label": "✨ Special Occasion & Fancy Outfits",
+        "short": "Special Occasion",
+        "badge_icon": "✨",
+        "keys": [
+            "formal",
+            "formal_winter",
+            "fancy_masquerade_gown",
+            "fancy_cocktail_soiree",
+            "fancy_opera_symphony",
+            "fancy_charity_banquet",
+            "fancy_garden_gala",
+        ],
+    },
+    {
+        "id": "holiday_seasonal",
+        "label": "🍁 Holiday & Canadian Seasonal Outfits",
+        "short": "Holiday & Seasonal",
+        "badge_icon": "🍁",
+        "keys": [
+            "campus_winter",
+            "campus_spring",
+            "rainy_day",
+            "winter_carnival",
+            "holiday_festive",
+        ],
+    },
+    {
+        "id": "private_hideaway",
+        "label": "🕯️ Delphine's Secret Hideaway Outfits",
+        "short": "Secret Hideaway",
+        "badge_icon": "🕯️",
+        "keys": [
+            "after_close_velvet_slip",
+            "after_close_lace_bustier",
+            "after_close_cropped_wrap",
+            "after_close_silk_halter",
+            "after_close_offshoulder_knit",
+            "after_close_satin_peignoir",
+        ],
+    },
+]
+
+_KEY_TO_CATEGORY: Dict[str, Dict[str, Any]] = {}
+for _cat in WARDROBE_CATEGORIES:
+    for _k in _cat["keys"]:
+        _KEY_TO_CATEGORY[_k] = _cat
+
+
+def get_outfit_category_info(outfit_key: str) -> Dict[str, Any]:
+    """Returns category metadata ('daily', 'special_occasion', 'holiday_seasonal', or 'private_hideaway')."""
+    if outfit_key in _KEY_TO_CATEGORY:
+        return _KEY_TO_CATEGORY[outfit_key]
+    if outfit_key.startswith("after_close_"):
+        return WARDROBE_CATEGORIES[3]
+    if outfit_key.startswith("fancy_") or outfit_key.startswith("formal"):
+        return WARDROBE_CATEGORIES[1]
+    return WARDROBE_CATEGORIES[0]
+
+
+def group_wardrobe_by_category(wardrobe: Dict[str, str]) -> List[Dict[str, Any]]:
+    """Groups a heroine's wardrobe dictionary cleanly into Daily, Special Occasion/Fancy, Holiday/Seasonal (& Hideaway)."""
+    grouped: List[Dict[str, Any]] = []
+    seen = set()
+    for cat in WARDROBE_CATEGORIES:
+        items = [(k, wardrobe[k]) for k in cat["keys"] if k in wardrobe]
+        for k, _ in items:
+            seen.add(k)
+        if items:
+            grouped.append(
+                {
+                    "id": cat["id"],
+                    "label": cat["label"],
+                    "short": cat["short"],
+                    "items": items,
+                }
+            )
+    leftovers = [(k, v) for k, v in wardrobe.items() if k not in seen]
+    if leftovers and grouped:
+        grouped[0]["items"].extend(leftovers)
+    return grouped
+
+
+# ==============================================================================
+# 2. DELPHINE'S PRIVATE VIP INVITATION SPECIAL EVENTS (1-ON-1 EXCLUSIVE DATES)
+# ==============================================================================
+DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
+    {
+        "id": "invite_rooftop_champagne",
+        "kind": "delphine_private",
+        "name": "💌🥂 Private Vauclair Penthouse Champagne & Pastry Tasting",
+        "short_badge": "💌 Delphine Private Invite: Penthouse Tasting",
+        "weeks_days": [(2, 6), (2, 7)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_cocktail_soiree", "formal"],
+        "featured_foods": ["red_panda_brioche", "butter_tart_flight", "champagne_truffle_tier"],
+        "feast_scale": 1.28,
+        "invite_excuse": (
+            "A cream-and-gold embossed card slipped beneath Leo's ETHO-204 binder: 'My family's caterer needs an "
+            "unbiased barista palate on our private penthouse terrace tonight. Strictly professional menu auditing—do not be late.'"
+        ),
+        "summary": "Delphine privately invites Leo alone to the candlelit Vauclair Penthouse Salon in a sculpted cocktail dress over tiers of warm French pastries.",
+        "scene_intro": (
+            "Holding the heavy gold-embossed invitation card Delphine slipped under your *Animals Are Cute Studies* binder, "
+            "you ride the private brass elevator up to **The Vauclair Penthouse Salon**—where **Delphine Vauclair** awaits "
+            "completely alone beside a candlelit silver tier of warm pastries, insisting breathlessly that she only invited "
+            "you to 'audit pastry-glaze ratios' while dressed to absolute couture perfection."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Private Vauclair Penthouse Champagne & Pastry Tasting'): Delphine privately "
+            "invited Leo completely alone (1-on-1) under a transparent 'barista menu-consulting' excuse, wearing her fancy cocktail "
+            "couture! Play up the contrast between her breathless romantic anticipation (and straining luxury seams) vs. Leo's earnest, "
+            "100% oblivious cute-animal & baking observations."
+        ),
+    },
+    {
+        "id": "invite_autumn_symphony_box",
+        "kind": "delphine_private",
+        "name": "💌🎻 Private Velvet Box at the Caldemere Autumn Symphony",
+        "short_badge": "💌 Delphine Private Invite: VIP Symphony Box",
+        "weeks_days": [(5, 6), (5, 7)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_opera_symphony", "fancy_cocktail_soiree"],
+        "featured_foods": ["champagne_truffle_tier", "wombat_breve", "butter_tart_flight"],
+        "feast_scale": 1.25,
+        "invite_excuse": (
+            "'Elowen mysteriously came down with an art-studio headache and I refuse to let our private front-tier velvet "
+            "opera box sit half-empty. Put on a clean collar and meet me at seven—intermission truffles are already paid for.'"
+        ),
+        "summary": "Alone together behind red velvet curtains in the Vauclair family's private symphony box with intermission praline towers.",
+        "scene_intro": (
+            "Behind the crimson velvet curtains of the private Vauclair balcony box overlooking the orchestra hall, **Delphine Vauclair** "
+            "fusses over an extravagant silver tray of intermission pralines and pastries—claiming Elowen 'suddenly couldn't make it' "
+            "while angling her chair inches from yours in radiant opera couture."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Private Velvet Box at the Caldemere Autumn Symphony'): Delphine lured Leo alone "
+            "into her family's curtained VIP opera box wearing her fancy opera/symphony gown, plying him (and herself!) with intermission "
+            "truffles and pastries while Leo whispers earnest fun facts about songbirds and winter mammals."
+        ),
+    },
+    {
+        "id": "invite_masquerade_balcony",
+        "kind": "delphine_private",
+        "name": "💌🎭 Private Midnight Masquerade Balcony Encore",
+        "short_badge": "💌 Delphine Private Invite: Midnight Masquerade Balcony",
+        "weeks_days": [(7, 7)],
+        "location_id": "valecourt_house",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_masquerade_gown", "formal"],
+        "featured_foods": ["butter_tart_flight", "turkey_cranberry_brioche", "nanaimo_bar_stack"],
+        "feast_scale": 1.32,
+        "invite_excuse": (
+            "'The main ballroom crowd was intolerably loud, and someone left three untouched dessert tiers on the private upper "
+            "conservatory balcony. Help me catalogue the leftover catering before midnight.'"
+        ),
+        "summary": "Delphine slips Leo a private key to Valecourt House's lantern-lit upper balcony in her boned masquerade ballgown.",
+        "scene_intro": (
+            "Guided by the brass balcony key Delphine pressed into your palm, you step out onto Valecourt House's private lantern-lit "
+            "upper conservatory—where **Delphine Vauclair** stands alone beside an untouched silver banquet cart in her breathtaking "
+            "masquerade ballgown, her gilded mask tilted up and her cheeks glowing pink in the crisp October night."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Private Midnight Masquerade Balcony Encore'): Delphine privately invited Leo up "
+            "to Valecourt House's locked upper balcony after the masquerade in her boned masquerade gown over leftover banquet tiers!"
+        ),
+    },
+    {
+        "id": "invite_chocolatier_vault",
+        "kind": "delphine_private",
+        "name": "💌🍫 Old-Quarter Master Chocolatier Private Vault Tasting",
+        "short_badge": "💌 Delphine Private Invite: Chocolatier Vault",
+        "weeks_days": [(10, 6), (10, 7)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_cocktail_soiree", "fancy_opera_symphony"],
+        "featured_foods": ["champagne_truffle_tier", "nanaimo_bar_stack", "boxing_day_yule_eggnog"],
+        "feast_scale": 1.30,
+        "invite_excuse": (
+            "'I reserved the Old-Quarter Chocolatier's private tasting vault to inspect potential Gilded Finch winter suppliers. "
+            "Naturally I require my lead espresso technician present for pairing notes.'"
+        ),
+        "summary": "A candlelit after-hours private tasting room overflowing with warm hazelnut ganache, truffles, and velvet couture.",
+        "scene_intro": (
+            "Inside a warm, cocoa-scented private tasting salon reserved exclusively under the Vauclair name, **Delphine Vauclair** "
+            "gestures regally toward flight after flight of warm hazelnut-praline truffles and hot ganache cups—pretending this "
+            "intimate table-for-two is 'strictly a winter vendor audit.'"
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Master Chocolatier Private Vault Tasting'): 1-on-1 private chocolate & pastry "
+            "flight where Delphine's fancy cocktail/opera seams strain steadily as she samples rich ganache alongside oblivious Leo."
+        ),
+    },
+    {
+        "id": "invite_blacktie_tasting",
+        "kind": "delphine_private",
+        "name": "💌💎 Vauclair Foundation Private Black-Tie Tasting Dinner",
+        "short_badge": "💌 Delphine Private Invite: Black-Tie Tasting",
+        "weeks_days": [(13, 6), (13, 7)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_charity_banquet", "formal_winter"],
+        "featured_foods": ["boxing_day_yule_eggnog", "boxing_day_yule_eggnog", "butter_tart_flight"],
+        "feast_scale": 1.36,
+        "invite_excuse": (
+            "'The Foundation's executive chef insists on a full dress-rehearsal dessert tasting before next week's Charity Gala. "
+            "Yes, black-tie couture is mandatory even for a two-person tasting—stop asking silly questions and try the Bûche de Noël!'"
+        ),
+        "summary": "A five-course private black-tie tasting for two where Delphine's couture banquet gown faces months of permanent curves.",
+        "scene_intro": (
+            "Beneath a private crystal chandelier set for just two guests, **Delphine Vauclair** sits resplendent in full black-tie "
+            "charity-banquet couture—blushing furiously as she claims a formal dress rehearsal was 'standard hospitality protocol' "
+            "while silver domes lift off decadent dessert courses."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Vauclair Foundation Private Black-Tie Tasting Dinner'): Delphine dressed in her "
+            "fancy black-tie charity banquet gown just for a private 1-on-1 tasting dinner with Leo!"
+        ),
+    },
+    {
+        "id": "invite_winter_sleigh_chalet",
+        "kind": "delphine_private",
+        "name": "💌❄️ Private Winter Sleigh Ride & Fireside Fondue Suite",
+        "short_badge": "💌 Delphine Private Invite: Sleigh & Fondue Suite",
+        "weeks_days": [(19, 6), (19, 7)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["formal_winter", "fancy_opera_symphony"],
+        "featured_foods": ["champagne_truffle_tier", "winterlude_beavertail", "boxing_day_yule_eggnog"],
+        "feast_scale": 1.34,
+        "invite_excuse": (
+            "'The Laurentian Ridge Lodge accidentally double-booked a private horse-drawn sleigh and fireside fondue suite under "
+            "my account, and cancelling would be bad manners. Bring your thickest scarf—we leave at dusk.'"
+        ),
+        "summary": "Fur throws, sleigh bells in crisp Canadian January snow, and a private fireside chocolate-and-brioche fondue suite for two.",
+        "scene_intro": (
+            "Fresh from a lantern-lit sleigh ride through powder snow where she huddled suspiciously close beneath the faux-ermine throw, "
+            "**Delphine Vauclair** welcomes you into a private fireside chalet salon where bubbling pots of dark-chocolate and maple "
+            "fondue await beside platters of warm brioche."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Private Winter Sleigh Ride & Fireside Fondue Suite'): 1-on-1 winter romance ambush "
+            "in winter formal/opera couture with hot chocolate-maple fondue while Leo talks excitedly about Arctic foxes and snowshoe hares!"
+        ),
+    },
+    {
+        "id": "invite_valentine_penthouse",
+        "kind": "delphine_private",
+        "name": "💌💝 Private Valentine's Eve Velvet Salon & Truffle Tower",
+        "short_badge": "💌 Delphine Private Invite: Valentine's Eve Salon",
+        "weeks_days": [(23, 5)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_opera_symphony", "fancy_charity_banquet", "fancy_cocktail_soiree"],
+        "featured_foods": ["champagne_truffle_tier", "wombat_breve", "cabane_maple_taffy_pie"],
+        "feast_scale": 1.38,
+        "invite_excuse": (
+            "'Do NOT get the wrong idea about tomorrow's date on the calendar, Leo! I simply need someone calm to help dispose "
+            "of forty artisan Valentine's truffles my admirers sent before Elowen raids them all!'"
+        ),
+        "summary": "Candlelight, roses Delphine claims 'came with the room,' and a dangerous mountain of artisan Valentine's truffles for two.",
+        "scene_intro": (
+            "Surrounded by suspiciously romantic candlelit roses she swears 'the penthouse florist delivered by mistake,' **Delphine Vauclair** "
+            "sits in her most breathtaking evening couture beside a three-tier tower of ruby-ganache Valentine's truffles and warm pastries "
+            "meant strictly for the two of you."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Private Valentine's Eve Velvet Salon'): Peak tsundere romantic-comedy tension! "
+            "Delphine invited Leo alone on Valentine's Eve in glamorous couture while denying it's a Valentine's date, as Leo innocently "
+            "compares courtship gifts to gentoo penguin pebbles and sea otters holding paws."
+        ),
+    },
+    {
+        "id": "invite_orchid_glasshouse_tea",
+        "kind": "delphine_private",
+        "name": "💌🌸 Private Botanical Glasshouse Twilight High Tea",
+        "short_badge": "💌 Delphine Private Invite: Glasshouse High Tea",
+        "weeks_days": [(29, 6), (29, 7)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_garden_gala", "fancy_cocktail_soiree"],
+        "featured_foods": ["conservatory_high_tea_stand", "easter_hot_cross_cream", "butter_tart_flight"],
+        "feast_scale": 1.30,
+        "invite_excuse": (
+            "'The botanical conservatory grants private golden-hour keys to major donors, and I needed someone quiet who appreciates "
+            "pollination biology—not a date! Oh, and the clotted-cream scone stand is already waiting.'"
+        ),
+        "summary": "Warm orchid-scented twilight inside a locked Victorian glasshouse with clotted-cream scones, éclairs, and spring couture.",
+        "scene_intro": (
+            "Under the warm glass dome of the private orchid conservatory at golden hour, **Delphine Vauclair** smooths her pastel "
+            "garden-gala couture beside a linen-draped high-tea table stacked with clotted-cream scones, maple éclairs, and porcelain teacups."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Private Botanical Glasshouse Twilight High Tea'): 1-on-1 twilight conservatory "
+            "high tea in Delphine's fancy spring garden gala dress, testing every seam across clotted-cream scones and éclairs!"
+        ),
+    },
+]
+
+
+# ==============================================================================
+# 3. PUBLIC UNIVERSITY EVENTS (OPEN TO ALL 8 HEROINES IN FANCY / SEASONAL ATTIRE!)
+# ==============================================================================
+PUBLIC_UNIVERSITY_EVENTS: List[Dict[str, Any]] = [
+    {
+        "id": "uni_chancellor_welcome_soiree",
+        "kind": "public_university",
+        "name": "🏛️🥂 Chancellor's Autumn Welcome Cocktail & Dessert Soirée",
+        "short_badge": "🏛️ Public Uni Event: Chancellor's Cocktail Soirée",
+        "weeks_days": [(2, 4), (2, 5)],
+        "location_id": "caldemere_grand_pavilion",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_cocktail_soiree", "formal"],
+        "featured_foods": ["butter_tart_flight", "red_panda_brioche", "wombat_breve"],
+        "feast_scale": 1.22,
+        "summary": "All-university cocktail reception at the Grand Ballroom where students dress in fancy cocktail attire around The Gilded Finch's catering bar.",
+        "scene_intro": (
+            "String quartets echo beneath the vaulted glass of **Caldemere Grand Ballroom & Chancellor's Conservatory** for the "
+            "**Chancellor's Autumn Welcome Cocktail Soirée**! Stationed behind The Gilded Finch's silver espresso-and-pastry catering "
+            "bar with your *ETHO-204* flashcards tucked beside the napkin stack, you watch students from every faculty arrive in "
+            "dazzling cocktail attire."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Chancellor's Autumn Welcome Cocktail & Dessert Soirée' — Open to ALL campus heroines!): "
+            "Show every heroine present dressed up in her fancy cocktail/evening attire around Leo's catering bar, juggling formal "
+            "university poise with irresistible trays of warm Gilded Finch pastries!"
+        ),
+    },
+    {
+        "id": "uni_symphony_gala_night",
+        "kind": "public_university",
+        "name": "🏛️🎻 Caldemere Performing Arts & Symphony Opening Gala",
+        "short_badge": "🏛️ Public Uni Event: Symphony Opening Gala",
+        "weeks_days": [(3, 5), (3, 6)],
+        "location_id": "caldemere_grand_pavilion",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_opera_symphony", "fancy_cocktail_soiree"],
+        "featured_foods": ["champagne_truffle_tier", "wombat_breve", "nanaimo_bar_stack"],
+        "feast_scale": 1.24,
+        "summary": "Formal campus symphony premiere with a lavish intermission pastry-and-truffle promenade open to every faculty.",
+        "scene_intro": (
+            "Chandeliers glitter across the marble foyer of **Caldemere Grand Ballroom** during intermission at the **University Symphony "
+            "Opening Gala**, where your pop-up espresso and artisan truffle counter draws formally dressed students straight out of the auditorium."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Caldemere Performing Arts & Symphony Opening Gala'): Every heroine present wears her "
+            "fancy symphony/opera ensemble during the lavish intermission dessert reception!"
+        ),
+    },
+    {
+        "id": "uni_autumn_harvest_high_tea",
+        "kind": "public_university",
+        "name": "🏛️🍁 All-Faculty Autumn Maple & Scholarship High-Tea Showcase",
+        "short_badge": "🏛️ Public Uni Event: Autumn Maple High Tea",
+        "weeks_days": [(5, 3), (5, 4)],
+        "location_id": "maple_harvest_market",
+        "wardrobe_category": "holiday_seasonal",
+        "outfit_pool": ["holiday_festive", "fancy_garden_gala", "cafe_weekend"],
+        "featured_foods": ["red_panda_brioche", "butter_tart_flight", "turkey_cranberry_brioche"],
+        "feast_scale": 1.25,
+        "summary": "Open-air crimson-maple pavilion showcase featuring tiered Canadian butter tarts, scones, and festive autumn fashion.",
+        "scene_intro": (
+            "Whitelinen canopies line the **Caldemere Maple Harvest Market** for the **All-Faculty Autumn High-Tea Showcase**, "
+            "filling the crisp October air with hot spiced cider, maple butter tarts, and lively campus chatter around your serving station."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('All-Faculty Autumn Maple & Scholarship High-Tea Showcase'): Festive Canadian autumn "
+            "high-tea gathering open to every student on campus!"
+        ),
+    },
+    {
+        "id": "uni_founders_masquerade_ball",
+        "kind": "public_university",
+        "name": "🏛️🎭 All-University Founders' Autumn Masquerade Ball",
+        "short_badge": "🏛️ Public Uni Event: Founders' Masquerade Ball",
+        "weeks_days": [(7, 5), (7, 6)],
+        "location_id": "valecourt_house",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_masquerade_gown", "formal"],
+        "featured_foods": ["butter_tart_flight", "nanaimo_bar_stack", "turkey_cranberry_brioche"],
+        "feast_scale": 1.32,
+        "summary": "Every Caldemere student is invited to don filigree masks and corseted masquerade gowns right after Thanksgiving week!",
+        "scene_intro": (
+            "Candelabras and orchestral waltzes fill **Valecourt House** for the **All-University Founders' Masquerade Ball**—where "
+            "students from across all faculties arrive in ornate masks and corseted masquerade ballgowns that suddenly feel much "
+            "snugger after last week's Canadian Thanksgiving feasts!"
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('All-University Founders' Autumn Masquerade Ball'): Every heroine present wears her "
+            "bespoke corseted masquerade ballgown (`fancy_masquerade_gown`) and filigree mask—testing post-Thanksgiving zippers and waist seams!"
+        ),
+    },
+    {
+        "id": "uni_starlight_charity_auction",
+        "kind": "public_university",
+        "name": "🏛️💎 Ashdown Starlight Rare-Book & Pastry Charity Banquet",
+        "short_badge": "🏛️ Public Uni Event: Starlight Charity Banquet",
+        "weeks_days": [(9, 5), (9, 6)],
+        "location_id": "caldemere_grand_pavilion",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_charity_banquet", "fancy_opera_symphony"],
+        "featured_foods": ["nanaimo_bar_stack", "butter_tart_flight", "wombat_breve"],
+        "feast_scale": 1.28,
+        "summary": "Black-tie university charity auction where Gilded Finch dessert hampers and gourmet tasting platters headline the banquet.",
+        "scene_intro": (
+            "Fairy-lit starlight banners drape **Caldemere Grand Ballroom** for the **Ashdown Starlight Charity Banquet**, where "
+            "black-tie gowns shimmer around silent-auction tables and your overflowing Gilded Finch dessert buffet."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Ashdown Starlight Charity Banquet'): Formal black-tie university charity dinner open to "
+            "all 8 heroines in their `fancy_charity_banquet` / `fancy_opera_symphony` couture!"
+        ),
+    },
+    {
+        "id": "uni_silver_frost_formal",
+        "kind": "public_university",
+        "name": "🏛️❄️ Silver-Frost End-of-Term Formal Banquet",
+        "short_badge": "🏛️ Public Uni Event: Silver-Frost Formal Banquet",
+        "weeks_days": [(12, 5), (12, 6)],
+        "location_id": "caldemere_grand_pavilion",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_charity_banquet", "formal_winter", "fancy_cocktail_soiree"],
+        "featured_foods": ["boxing_day_yule_eggnog", "boxing_day_yule_eggnog", "butter_tart_flight"],
+        "feast_scale": 1.30,
+        "summary": "A glamorous pre-finals candlelit university banquet celebrating the first deep Canadian snowfall with winter velvet couture.",
+        "scene_intro": (
+            "Snowflakes swirl past the tall conservatory glass of **Caldemere Grand Ballroom** during the **Silver-Frost End-of-Term "
+            "Formal Banquet**, drawing satin- and velvet-gowned students straight to the warmth of your espresso and roast-banquet dessert bar."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Silver-Frost End-of-Term Formal Banquet'): All-campus winter formal banquet where every "
+            "heroine present wears luxurious winter formal or charity-banquet couture!"
+        ),
+    },
+    {
+        "id": "uni_winter_charity_ball",
+        "kind": "public_university",
+        "name": "🏛️✨ All-Campus Winter Charity Gala & Champagne Ball",
+        "short_badge": "🏛️ Public Uni Event: Winter Charity Gala",
+        "weeks_days": [(14, 5), (14, 6), (14, 7)],
+        "location_id": "valecourt_house",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["formal_winter", "fancy_charity_banquet", "fancy_opera_symphony"],
+        "featured_foods": ["boxing_day_yule_eggnog", "boxing_day_yule_eggnog", "champagne_truffle_tier"],
+        "feast_scale": 1.36,
+        "summary": "Caldemere's flagship December black-tie ball at Valecourt House—open to every student on campus!",
+        "scene_intro": (
+            "Crystal chandeliers blaze inside **Valecourt House** for the **All-Campus Winter Charity Gala**, where students from "
+            "every department gather in floor-length winter velvet and duchesse-satin gowns around your festive Bûche de Noël and eggnog-breve bar."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('All-Campus Winter Charity Gala'): Flagship December black-tie university ball open to all "
+            "8 heroines in winter velvet and black-tie banquet gowns!"
+        ),
+    },
+    {
+        "id": "uni_crystal_velvet_mixer",
+        "kind": "public_university",
+        "name": "🏛️🥂 Winter-Term Crystal & Velvet Cocktail Soirée",
+        "short_badge": "🏛️ Public Uni Event: Crystal & Velvet Soirée",
+        "weeks_days": [(18, 5), (18, 6)],
+        "location_id": "holiday_hearth_lounge",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_cocktail_soiree", "formal_winter"],
+        "featured_foods": ["boxing_day_yule_eggnog", "nanaimo_bar_stack", "winterlude_beavertail"],
+        "feast_scale": 1.25,
+        "summary": "Fireside January formal cocktail night welcoming students back from holiday feasts that mysteriously shrank everyone's dresses.",
+        "scene_intro": (
+            "A roaring stone hearth warms the **Fireside Hearth Lounge** for the **Winter-Term Crystal & Velvet Cocktail Soirée**, "
+            "where returning students tug discreetly at cocktail dresses that fit noticeably looser before Christmas and Boxing Day!"
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Winter-Term Crystal & Velvet Cocktail Soirée'): Post-holiday January cocktail event where "
+            "every heroine blames dry-cleaning or sub-zero Canadian humidity for her tight cocktail dress!"
+        ),
+    },
+    {
+        "id": "uni_midwinter_masquerade_symphony",
+        "kind": "public_university",
+        "name": "🏛️🎭 Mid-Winter Starlight Masquerade & Dessert Symphony",
+        "short_badge": "🏛️ Public Uni Event: Mid-Winter Masquerade",
+        "weeks_days": [(20, 5), (20, 6)],
+        "location_id": "caldemere_grand_pavilion",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_masquerade_gown", "fancy_opera_symphony"],
+        "featured_foods": ["champagne_truffle_tier", "boxing_day_yule_eggnog", "wombat_breve"],
+        "feast_scale": 1.30,
+        "summary": "Candlelit February masquerade concert and chocolate-fountain reception open to the entire student body.",
+        "scene_intro": (
+            "Hundreds of floating candles illuminate **Caldemere Grand Ballroom** for the **Mid-Winter Starlight Masquerade & Dessert "
+            "Symphony**, pairing live chamber strings and silk masquerade gowns with your warm Gilded Finch pastry towers."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Mid-Winter Starlight Masquerade & Dessert Symphony'): All-cast masquerade & symphony "
+            "evening featuring `fancy_masquerade_gown` and `fancy_opera_symphony` couture!"
+        ),
+    },
+    {
+        "id": "uni_winterlude_bonfire_fest",
+        "kind": "public_university",
+        "name": "🏛️⛸️ All-Campus Winterlude Ice-Sculpture & BeaverTail Festival",
+        "short_badge": "🏛️ Public Uni Event: Winterlude Campus Festival",
+        "weeks_days": [(21, 5), (21, 6), (21, 7), (22, 5)],
+        "location_id": "campus_ice_rink",
+        "wardrobe_category": "holiday_seasonal",
+        "outfit_pool": ["winter_carnival", "holiday_festive", "campus_winter"],
+        "featured_foods": ["winterlude_beavertail", "quebec_poutine_bowl", "wombat_breve"],
+        "feast_scale": 1.30,
+        "summary": "Campus-wide outdoor Canadian skating carnival with glowing ice sculptures, poutine bowls, and piping-hot cinnamon BeaverTails.",
+        "scene_intro": (
+            "Bonfires crackle beside glittering ice-owl sculptures along the **Caldemere Skating Loop & Rink Chalet** for the "
+            "**All-Campus Winterlude Festival**, sending rosy-cheeked students in cozy Canadian winter knitwear straight to your hot "
+            "BeaverTail and espresso window!"
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('All-Campus Winterlude Ice-Sculpture & BeaverTail Festival'): Cozy outdoor Canadian "
+            "seasonal carnival open to all 8 heroines in their `winter_carnival` and `holiday_festive` outfits!"
+        ),
+    },
+    {
+        "id": "uni_sweethearts_dessert_ball",
+        "kind": "public_university",
+        "name": "🏛️💝 Caldemere Sweethearts & Crimson-Velvet Formal Ball",
+        "short_badge": "🏛️ Public Uni Event: Sweethearts Formal Ball",
+        "weeks_days": [(25, 5), (25, 6)],
+        "location_id": "caldemere_grand_pavilion",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_cocktail_soiree", "fancy_charity_banquet", "fancy_opera_symphony"],
+        "featured_foods": ["champagne_truffle_tier", "cabane_maple_taffy_pie", "wombat_breve"],
+        "feast_scale": 1.32,
+        "summary": "Late-February campus formal ball celebrating friendship, secret crushes, and decadent chocolate-raspberry dessert tiers.",
+        "scene_intro": (
+            "Rose-gold ribbons and warm string lights glow overhead in **Caldemere Grand Ballroom** for the **Caldemere Sweethearts "
+            "Formal Ball**, where gorgeously dressed students linger suspiciously long around your artisan truffle and espresso bar."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Caldemere Sweethearts Formal Ball'): Romantic-comedy all-campus formal ball where every "
+            "heroine present shines in fancy couture while vying subtly for oblivious Leo's attention!"
+        ),
+    },
+    {
+        "id": "uni_spring_conservatory_gala",
+        "kind": "public_university",
+        "name": "🏛️🌸 Chancellor's Spring Conservatory & Garden Honours Gala",
+        "short_badge": "🏛️ Public Uni Event: Spring Conservatory Gala",
+        "weeks_days": [(28, 6), (32, 5), (32, 6), (32, 7)],
+        "location_id": "caldemere_grand_pavilion",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_garden_gala", "formal"],
+        "featured_foods": ["conservatory_high_tea_stand", "easter_hot_cross_cream", "butter_tart_flight"],
+        "feast_scale": 1.30,
+        "summary": "Sunlit blossom-filled conservatory gala where every heroine debuts her spring garden-gala couture!",
+        "scene_intro": (
+            "Blooming cherry branches and warm spring sunlight fill **Caldemere Grand Ballroom & Chancellor's Conservatory** for the "
+            "**Spring Conservatory & Garden Honours Gala**, bringing students from across campus out in pastel silk and taffeta gala dresses."
+        ),
+        "claude_directive": (
+            "ACTIVE PUBLIC UNIVERSITY EVENT ('Chancellor's Spring Conservatory & Garden Honours Gala'): All-8-cast spring gala where "
+            "every heroine wears her `fancy_garden_gala` or spring formal couture—testing seams after a full Canadian winter of pastries!"
+        ),
+    },
+]
+
+ALL_SPECIAL_EVENTS_BY_ID: Dict[str, Dict[str, Any]] = {
+    ev["id"]: ev for ev in (DELPHINE_PRIVATE_INVITES + PUBLIC_UNIVERSITY_EVENTS)
+}
+
+
+def get_scheduled_events_for_day(week: int, day: int) -> Dict[str, Optional[Dict[str, Any]]]:
+    """
+    Returns any scheduled Public University Event and/or Delphine Private VIP Invite for `(week, day)`.
+    """
+    pair = (int(week), int(day))
+    pub = next((ev for ev in PUBLIC_UNIVERSITY_EVENTS if pair in ev["weeks_days"]), None)
+    priv = next((ev for ev in DELPHINE_PRIVATE_INVITES if pair in ev["weeks_days"]), None)
+    return {
+        "public_event": pub,
+        "delphine_invite": priv,
+    }
+
+
+def resolve_event_by_id(event_id: Optional[str]) -> Optional[Dict[str, Any]]:
+    if not event_id:
+        return None
+    return ALL_SPECIAL_EVENTS_BY_ID.get(event_id)

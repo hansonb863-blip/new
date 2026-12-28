@@ -55,8 +55,8 @@ def resolve_scene_thinking_effort(
         return "high", "auto → high (time-skip montage)"
     if len(present_ids) >= 3:
         return "high", "auto → high (3-heroine choreography)"
-    if location_id == "valecourt_house":
-        return "high", "auto → high (Valecourt formal gala)"
+    if location_id in ("valecourt_house", "caldemere_grand_pavilion"):
+        return "high", "auto → high (university gala / ballroom choreography)"
     if active_hol and active_hol.get("is_feast_holiday") and len(present_ids) >= 2:
         return "high", "auto → high (holiday banquet scene)"
     return "medium", "auto → medium (1–2 heroine literary prose)"
@@ -541,6 +541,27 @@ def scan_and_record_campaign_beats(
                 "🧵",
                 f"{fname} Permanently Outgrew 4+ Outfits",
                 f"Has now burst and permanently replaced {len(destroyed)} outfits (latest: '{destroyed[-1]['outfit_label']}' at {destroyed[-1]['weight_kg']:.1f} kg).",
+                prio=2,
+            )
+
+    # 2b. Active Delphine Private VIP Invitation or Public University Event milestone
+    active_ev = game.get("active_event") or game.get("current_scene", {}).get("active_event")
+    if isinstance(active_ev, dict) and active_ev.get("id"):
+        if active_ev.get("kind") == "delphine_private":
+            _try_add(
+                f"priv_inv_{active_ev['id']}",
+                "💌",
+                f"Accepted Delphine's Private Invite: {active_ev['short_badge'].split(':')[-1].strip()}",
+                f"Delphine privately invited Leo alone to {active_ev['name']} in fancy couture under her latest 'consulting' pretext.",
+                prio=1,
+            )
+        elif active_ev.get("kind") == "public_university":
+            p_names = ", ".join(CHARACTERS[c]["name"].split()[0] for c in game.get("current_scene", {}).get("present_ids", []) if c in CHARACTERS)
+            _try_add(
+                f"pub_uni_{active_ev['id']}",
+                "🏛️",
+                f"Attended {active_ev['short_badge'].split(':')[-1].strip()}",
+                f"Campus-wide university event with {p_names or 'the cast'} dressed in special-occasion & seasonal event attire.",
                 prio=2,
             )
 

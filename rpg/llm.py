@@ -114,6 +114,7 @@ def _describe_stage_for_novelist(
     posture_override: str = "auto",
     underwear_override: str = "auto",
     turn_count: int = 1,
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> str:
     """
     Translates live Python stats, 126-outfit wardrobe, 41-set underwear underlayer, build-specific rolls/folds,
@@ -131,6 +132,7 @@ def _describe_stage_for_novelist(
         posture_override=posture_override,
         underwear_override=underwear_override,
         persist_break=False,
+        active_event=active_event,
     )
     m = spot["metrics"]
     sol = spot["micro_actions"]
@@ -235,7 +237,7 @@ def _describe_stage_for_novelist(
     )
     malfunction_note = (
         f"ACTIVE OUTFIT, UNDERWEAR SET, DYNAMIC POSTURE & PERSISTENT BROKEN/REPLACED STATUS:\n"
-        f"  * Outer Outfit ({spot['outfit_label']} — {malf['replacement_badge']}): {spot['outfit']}\n"
+        f"  * Outer Outfit ({spot['outfit_label']} [{spot['outfit_category']['short']}] — {malf['replacement_badge']}): {spot['outfit']}\n"
         f"  * Active Underwear Set ({spot['underwear_label']} — {spot['underwear_fit']['status_badge']}): {spot['underwear']} ({spot['underwear_fit']['prose']})\n"
         f"  * Active Posture ({posture['label']}): She {posture['prose']}.\n"
         f"  * Wardrobe Malfunction ({malf['tier_badge']} — {malf['cause_tag']}): {malf['detail']}"
@@ -350,6 +352,7 @@ def _build_slice_of_life_system_prompt(
     turn_count: int = 1,
     campaign_beats_text: str = "",
     morning_gossip_directive: str = "",
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> str:
     """Builds a warm, literary Canadian slice-of-life System Prompt with weather, holidays, postures & malfunctions."""
     loc = LOCATIONS[location_id]
@@ -387,6 +390,7 @@ def _build_slice_of_life_system_prompt(
             posture_override=p_ov.get(cid, "auto"),
             underwear_override=u_ov.get(cid, "auto"),
             turn_count=turn_count,
+            active_event=active_event,
         )
         for cid in present_ids
     )
@@ -444,6 +448,7 @@ CURRENT CANADIAN CALENDAR, LIVE WEATHER & VENUE:
 - Canadian Academic Calendar: Week {week}, Day {day} — **{weather['date_pretty']}** ({weather['season_label']})
 - Live Daily Weather: {weather['icon']} **{weather['condition']}** | High **{weather['high_c']}°C** / Low **{weather['low_c']}°C** (Feels Like **{weather['feels_like_c']}°C**, Wind {weather['wind_kmh']} km/h — {weather['precip_note']}). {weather['layer_cue']}
 {hol_line}
+{f"- ACTIVE SPECIAL EVENT TODAY: **{active_event['name']}** — {active_event['claude_directive']}" if active_event else ""}
 - Time Slot & Venue: {slot_name} — **{loc['name']}** ({loc['desc']})
 - Delphine's Secret After-Close Hideaway Active? {"YES — Delphine lured Leo completely ALONE after closing hours into her locked Velvet Mezzanine hideaway (zero other students present), wearing a fairly revealing outfit to win her wager—and initiating her Stage 3–4 belly-play habit or Stage 5+ shoving-him-inside-her-clothes (bosom-meets-belly crease / belly-covers-lap overlap) habit while Leo stays 100% airheaded and earnest!" if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove") else "No (daytime campus & café shift)"}
 {ms_line}
@@ -670,6 +675,7 @@ def generate_scene_opening_with_claude(
     campaign_beats_text: str = "",
     anti_echo_guard: str = "",
     morning_gossip_directive: str = "",
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
     """Generates a Canadian slice-of-life opening scene with daily weather, postures & wardrobe malfunctions."""
     sys_prompt = _build_slice_of_life_system_prompt(
@@ -692,6 +698,7 @@ def generate_scene_opening_with_claude(
         turn_count=turn_count,
         campaign_beats_text=campaign_beats_text,
         morning_gossip_directive=morning_gossip_directive,
+        active_event=active_event,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
         player_name=player_name,
@@ -710,6 +717,7 @@ def generate_scene_opening_with_claude(
         wardrobe_overrides=wardrobe_overrides,
         posture_overrides=posture_overrides,
         underwear_overrides=underwear_overrides,
+        active_event=active_event,
     )
     weather = get_daily_canadian_weather(week, day, seed)
     active_hol = weather.get("active_holiday")
@@ -806,6 +814,7 @@ def generate_turn_outcome_with_claude(
     campaign_beats_text: str = "",
     anti_echo_guard: str = "",
     morning_gossip_directive: str = "",
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> Tuple[Optional[str], Optional[str]]:
     """Generates the slice-of-life turn continuation with postures, wardrobe malfunctions & improvised denial."""
     sys_prompt = _build_slice_of_life_system_prompt(
@@ -828,6 +837,7 @@ def generate_turn_outcome_with_claude(
         turn_count=turn_count,
         campaign_beats_text=campaign_beats_text,
         morning_gossip_directive=morning_gossip_directive,
+        active_event=active_event,
     )
     gentle_sys = _build_slice_of_life_system_prompt(
         player_name=player_name,
@@ -846,6 +856,7 @@ def generate_turn_outcome_with_claude(
         wardrobe_overrides=wardrobe_overrides,
         posture_overrides=posture_overrides,
         underwear_overrides=underwear_overrides,
+        active_event=active_event,
     )
     girl_names = ", ".join(CHARACTERS[c]["name"] for c in present_ids)
     prior_ctx = (

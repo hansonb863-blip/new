@@ -179,6 +179,7 @@ def _build_spotlights_for_present(
     posture_overrides: Optional[Dict[str, str]] = None,
     underwear_overrides: Optional[Dict[str, str]] = None,
     persist_break: bool = True,
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> List[Dict[str, Any]]:
     w_ov = wardrobe_overrides or {}
     p_ov = posture_overrides or {}
@@ -195,6 +196,7 @@ def _build_spotlights_for_present(
             posture_override=p_ov.get(cid, "auto"),
             underwear_override=u_ov.get(cid, "auto"),
             persist_break=persist_break,
+            active_event=active_event,
         )
         for cid in present_ids
     ]
@@ -207,47 +209,60 @@ def select_present_girls(
     char_states: Dict[str, Dict[str, Any]],
     rng: random.Random,
     preferred_girl: str = "auto",
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """
-    Selects 1 to 3 female characters naturally present at the chosen location.
-    Every night on After-Close Secret Hideaway (slot_idx == 1) or inside vauclair_alcove,
-    Delphine lures Leo completely alone one-on-one!
+    Selects 1 to 3 female characters naturally present at the chosen location:
+      - After-Close Secret Hideaway (slot_idx == 1) / vauclair_alcove OR Delphine Private VIP Invite / vauclair_vip_suite:
+        ONLY Delphine is generated one-on-one.
+      - Public University Event (`active_event['kind'] == 'public_university'`):
+        ANY of all 8 heroines (`list(CHARACTERS.keys())`) can attend! Draws 3 heroines uniformly at random (zero Delphine boost).
+      - Normal Daytime Shift (slot_idx == 0):
+        Purely uniform random draw across the venue's cast with zero extra spawn boost for Delphine.
     """
-    if int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove":
+    if (
+        int(slot_idx) == AFTER_CLOSE_SLOT_IDX
+        or location_id in ("vauclair_alcove", "vauclair_vip_suite")
+        or (active_event and active_event.get("kind") == "delphine_private")
+    ):
         return ["delphine"]
-    loc = LOCATIONS[location_id]
+
+    safe_loc_id = "gilded_finch" if location_id not in LOCATIONS else location_id
+    loc = LOCATIONS[safe_loc_id]
+
+    if active_event and active_event.get("kind") == "public_university":
+        pool = list(CHARACTERS.keys())  # ANY of all 8 girls can attend public university events!
+        selected: List[str] = []
+        if preferred_girl != "auto" and preferred_girl in CHARACTERS:
+            selected.append(preferred_girl)
+        candidates = [g for g in pool if g not in selected]
+        need = max(0, 3 - len(selected))
+        if candidates and need > 0:
+            selected.extend(rng.sample(candidates, k=min(need, len(candidates))))
+        return selected
+
     pool = list(loc["frequent_girls"])
 
-    if location_id == "valecourt_house" and week in (7, 11, 14, 32):
-        base = ["delphine", "leonie", "nessa"]
-        if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in base:
-            base[-1] = preferred_girl
-        return base
-    if location_id == "lantern_dice":
+    if safe_loc_id == "lantern_dice":
         if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl != "delphine":
             return ["delphine", preferred_girl]
         return ["delphine", "nessa"] if rng.random() < 0.30 else ["delphine"]
 
-    selected: List[str] = []
+    selected = []
     if preferred_girl != "auto" and preferred_girl in CHARACTERS:
         selected.append(preferred_girl)
 
     candidates = [g for g in pool if g not in selected]
-    if loc["is_cafe"]:
-        weights = [char_states[g]["cafe_habit"] + (0.20 if g == "delphine" else 0.0) for g in candidates]
-    else:
-        weights = [1.0 for _ in candidates]
-
-    target_count = 2 if (loc["is_cafe"] or rng.random() < 0.70) else 1
-    if loc["is_cafe"] and (loc.get("is_event_venue") or rng.random() < 0.45):
+    if safe_loc_id in ("valecourt_house", "caldemere_grand_pavilion") and week in (7, 11, 14, 32):
         target_count = 3
+    else:
+        target_count = 2 if (loc["is_cafe"] or rng.random() < 0.70) else 1
+        if loc["is_cafe"] and (loc.get("is_event_venue") or rng.random() < 0.45):
+            target_count = 3
 
-    while len(selected) < target_count and candidates:
-        pick = rng.choices(candidates, weights=weights, k=1)[0]
-        idx = candidates.index(pick)
-        selected.append(pick)
-        candidates.pop(idx)
-        weights.pop(idx)
+    need = max(0, target_count - len(selected))
+    if candidates and need > 0:
+        selected.extend(rng.sample(candidates, k=min(need, len(candidates))))
 
     return selected
 
@@ -366,6 +381,7 @@ def build_scene_opening(
     underwear_overrides: Optional[Dict[str, str]] = None,
     turn_count: int = 1,
     last_night_hideaway_digest: Optional[Dict[str, Any]] = None,
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Constructs a slice-of-life opening scene grounded in today's Canadian weather, holidays, postures & malfunctions."""
     for cid in present_ids:
@@ -389,6 +405,7 @@ def build_scene_opening(
         posture_overrides=posture_overrides,
         underwear_overrides=underwear_overrides,
         persist_break=True,
+        active_event=active_event,
     )
     for s in spotlights:
         s["continuity_delta"] = compute_heroine_continuity_delta(
@@ -445,7 +462,22 @@ def build_scene_opening(
     paragraphs.append(weather_lead)
 
     is_hideaway_scene = (int(slot_idx) == AFTER_CLOSE_SLOT_IDX) or (location_id == "vauclair_alcove")
-    if is_hideaway_scene:
+    is_delphine_private_ev = bool(active_event and active_event.get("kind") == "delphine_private")
+    is_public_uni_ev = bool(active_event and active_event.get("kind") == "public_university")
+
+    if is_delphine_private_ev and active_event:
+        paragraphs.append(
+            f"💌 **Private Gold-Embossed Invitation from Delphine — {active_event['name']}:** *{active_event['invite_excuse']}*\n\n"
+            f"{active_event['scene_intro']} Meanwhile, your *ETHO-204* pocket flashcard is open to **{animal_note['animal']}** "
+            f"as you earnestly think about sculpting **{foam_art}**."
+        )
+    elif is_public_uni_ev and active_event:
+        paragraphs.append(
+            f"🏛️ **Public Caldemere University Event — {active_event['name']}:** {active_event['scene_intro']} "
+            f"Right beside the serving trays, your *Animals Are Cute Studies* flashcard is open to **{animal_note['animal']}** "
+            f"while you practice **{foam_art}**."
+        )
+    elif is_hideaway_scene:
         secrets_known["secret_hideaway"] = True
         tpl = draw_from_speech_pool("open_hideaway", LEO_SCENE_OPENING_VIGNETTES["after_close_hideaway"], rng, speech_memory)
         paragraphs.append(
@@ -672,6 +704,7 @@ def build_scene_opening(
         "timeskip_report": None,
         "daily_weather": weather,
         "morning_gossip_directive": gossip_dir,
+        "active_event": active_event,
     }
 
 
@@ -814,6 +847,7 @@ def resolve_player_choice(
     underwear_overrides: Optional[Dict[str, str]] = None,
     turn_count: int = 1,
     game_ref: Optional[Dict[str, Any]] = None,
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> Tuple[str, str, List[Dict[str, Any]], List[str]]:
     """Executes player interaction with Canadian event foods, dynamic postures, wardrobe malfunctions & consumption limits."""
     for cid in present_ids:
@@ -836,6 +870,7 @@ def resolve_player_choice(
             posture_override=p_ov.get(cid, "auto"),
             underwear_override=u_ov.get(cid, "auto"),
             persist_break=True,
+            active_event=active_event,
         )
 
     menu_lookup = {m["id"]: m for m in CAFE_MENU}
@@ -1281,6 +1316,7 @@ def resolve_player_choice(
                 underwear_overrides=underwear_overrides,
                 turn_count=turn_count,
                 game_ref=game_ref,
+                active_event=active_event,
             )
         matched_aid = match_animal_from_text(clean_action)
         if matched_aid:

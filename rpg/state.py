@@ -26,6 +26,7 @@ from rpg.data import (
     SEMESTER_MILESTONES,
 )
 from rpg.canadian_calendar import get_daily_canadian_weather
+from rpg.events import get_scheduled_events_for_day, resolve_event_by_id
 from rpg.leo_persona import (
     ensure_leo_speech_memory,
     draw_fresh_animal_note,
@@ -239,8 +240,17 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
     day = int(game.get("day", 1))
     slot_idx = min(max(0, int(game.get("slot_idx", 0))), len(SLOTS_PER_DAY) - 1)
     game["slot_idx"] = slot_idx
+    active_ev = game.get("active_event")
     loc_id = game.get("location_id", "gilded_finch")
-    if loc_id not in LOCATIONS:
+    if slot_idx == AFTER_CLOSE_SLOT_IDX:
+        loc_id = "vauclair_alcove"
+        game["location_id"] = loc_id
+        active_ev = None
+        game["active_event"] = None
+    elif active_ev and active_ev.get("kind") == "delphine_private":
+        loc_id = active_ev.get("location_id", "vauclair_vip_suite")
+        game["location_id"] = loc_id
+    elif loc_id not in LOCATIONS or loc_id in ("vauclair_alcove", "vauclair_vip_suite"):
         loc_id = "gilded_finch"
         game["location_id"] = loc_id
 
@@ -264,6 +274,7 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
                 posture_override=p_ov.get(cid, "auto"),
                 underwear_override=u_ov.get(cid, "auto"),
                 persist_break=True,
+                active_event=active_ev,
             )
             for cid in sc["present_ids"]
             if cid in game["characters"]
@@ -282,11 +293,13 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
 
 def create_new_game(
     player_name: str = "Leo",
-    seed: int = 2026,
+    seed: Optional[int] = None,
     llm_config: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """Creates a clean initial RPG game state starting Labour Day Welcome Week in Canada."""
     player_name = "Leo"
+    if seed is None:
+        seed = random.SystemRandom().randint(1000, 99999)
     rng = random.Random(seed)
     char_states = {cid: init_character_state(cid) for cid in CHARACTERS}
     secrets_known = {"bet": False, "heartbreaker": False, "lantern_dice": False, "secret_hideaway": False}
@@ -298,7 +311,7 @@ def create_new_game(
     location_id = "gilded_finch"
     daily_weather = get_daily_canadian_weather(week, day, seed)
 
-    present_ids = ["delphine", "nessa"]
+    present_ids = select_present_girls(location_id=location_id, week=week, slot_idx=slot_idx, char_states=char_states, rng=rng)
     current_scene = build_scene_opening(
         player_name=player_name,
         location_id=location_id,
@@ -367,6 +380,7 @@ def create_new_game(
         "campaign_beat_sheet": [],
         "new_campaign_beats": [],
         "last_night_hideaway_digest": None,
+        "active_event": None,
         "story_log": [
             {
                 "turn": 1,
@@ -438,6 +452,7 @@ def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, 
     ensure_campaign_beat_sheet(game)
     game.setdefault("new_campaign_beats", [])
     game.setdefault("last_night_hideaway_digest", None)
+    game.setdefault("active_event", None)
     refresh_scene_spotlights(game)
     return game
 
@@ -447,6 +462,7 @@ def advance_to_next_slot(
     next_location_id: str,
     preferred_girl: str = "auto",
     llm_config: Optional[Dict[str, Any]] = None,
+    selected_event_id: str = "auto",
 ) -> None:
     """Advances time by one slot, updates daily Canadian weather on day rollover, opens next scene & auto-saves."""
     rng = random.Random(game["seed"] + game["turn_count"] * 7919)
@@ -507,8 +523,29 @@ def advance_to_next_slot(
             decay_intraday_bloat(cstate, overnight=False, hours_elapsed=hrs_elapsed)
 
     game["daily_weather"] = get_daily_canadian_weather(game["week"], game["day"], game["seed"])
-    if game["slot_idx"] == AFTER_CLOSE_SLOT_IDX and next_location_id not in LOCATIONS:
+    chosen_event: Optional[Dict[str, Any]] = None
+    if game["slot_idx"] == AFTER_CLOSE_SLOT_IDX:
         next_location_id = "vauclair_alcove"
+        preferred_girl = "delphine"
+        chosen_event = None
+    else:
+        if selected_event_id and selected_event_id not in ("auto", "none"):
+            chosen_event = resolve_event_by_id(selected_event_id)
+        elif selected_event_id == "auto":
+            sched = get_scheduled_events_for_day(game["week"], game["day"])
+            # Scheduled Public University Events activate automatically unless player picked "none";
+            # Delphine Private VIP Invites stay opt-in via selected_event_id so random daytime turns stay unbiased!
+            if sched["public_event"]:
+                chosen_event = sched["public_event"]
+
+        if chosen_event:
+            next_location_id = chosen_event["location_id"]
+            if chosen_event["kind"] == "delphine_private":
+                preferred_girl = "delphine"
+        elif next_location_id not in LOCATIONS or next_location_id in ("vauclair_alcove", "vauclair_vip_suite"):
+            next_location_id = "gilded_finch"
+
+    game["active_event"] = chosen_event
     game["location_id"] = next_location_id
     game["turn_count"] += 1
     game["awaiting_next_slot"] = False
@@ -523,6 +560,7 @@ def advance_to_next_slot(
         char_states=game["characters"],
         rng=rng,
         preferred_girl=preferred_girl,
+        active_event=chosen_event,
     )
 
     w_ov = game.setdefault("wardrobe_overrides", {})
@@ -547,6 +585,7 @@ def advance_to_next_slot(
         underwear_overrides=u_ov,
         turn_count=game["turn_count"],
         last_night_hideaway_digest=game.get("last_night_hideaway_digest"),
+        active_event=chosen_event,
     )
 
     if game["slot_idx"] == AFTER_CLOSE_SLOT_IDX:
@@ -582,6 +621,7 @@ def advance_to_next_slot(
             campaign_beats_text=beats_txt,
             anti_echo_guard=anti_echo,
             morning_gossip_directive=scene.get("morning_gossip_directive", ""),
+            active_event=chosen_event,
         )
         if claude_text:
             scene["full_narrative"] = claude_text
@@ -601,6 +641,8 @@ def advance_to_next_slot(
 
     w_info = game["daily_weather"]
     hol_tag = f" · {w_info['active_holiday']['short_badge']}" if w_info.get("active_holiday") else ""
+    if chosen_event:
+        hol_tag += f" · {chosen_event['short_badge']}"
     game["story_log"].append(
         {
             "turn": game["turn_count"],
@@ -650,6 +692,13 @@ def execute_multiweek_timeskip(
         if LOCATIONS[feat_loc]["is_cafe"]:
             next_location_id = feat_loc
 
+    sched_ts = get_scheduled_events_for_day(game["week"], game["day"])
+    ts_pub_ev = sched_ts.get("public_event")
+    if ts_pub_ev:
+        next_location_id = ts_pub_ev["location_id"]
+    elif next_location_id in ("vauclair_alcove", "vauclair_vip_suite") or next_location_id not in LOCATIONS:
+        next_location_id = "gilded_finch"
+    game["active_event"] = ts_pub_ev
     game["location_id"] = next_location_id
     game["turn_count"] += 1
     game["fed_at_cafe_today"] = []
@@ -694,6 +743,7 @@ def execute_multiweek_timeskip(
         posture_overrides=p_ov,
         underwear_overrides=u_ov,
         turn_count=game["turn_count"],
+        active_event=ts_pub_ev,
     )
     game["last_night_hideaway_digest"] = None
     game["new_campaign_beats"] = scan_and_record_campaign_beats(game, event_hint="timeskip")
@@ -724,6 +774,7 @@ def execute_multiweek_timeskip(
             turn_count=game["turn_count"],
             campaign_beats_text=beats_txt,
             anti_echo_guard=anti_echo,
+            active_event=ts_pub_ev,
         )
         if claude_text:
             scene["full_narrative"] = claude_text
@@ -777,6 +828,7 @@ def import_save_json(raw_json: str) -> Dict[str, Any]:
     ensure_campaign_beat_sheet(loaded)
     loaded.setdefault("new_campaign_beats", [])
     loaded.setdefault("last_night_hideaway_digest", None)
+    loaded.setdefault("active_event", None)
     loaded["daily_weather"] = get_daily_canadian_weather(
         int(loaded.get("week", 1)),
         int(loaded.get("day", 1)),
