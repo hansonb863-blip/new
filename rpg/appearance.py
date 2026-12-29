@@ -155,453 +155,456 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, str]]] = {
     "delphine": [
         {
             "id": "counter_perch",
-            "label": "Perched Regally on High Espresso Stool",
+            "label": "Side-Profile High Espresso Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "perches side-angled on the polished counter stool with one manicured hand resting along the brass edge, "
-                "sweeping her champagne-blonde hair over one shoulder while keeping her chin tilted at an aristocratic angle"
+                "perches completely sideways in full side-profile on an open backless high stool with her hands resting behind her "
+                "on the seat rim, sweeping her champagne-blonde hair back over her far shoulder while glancing over her near shoulder "
+                "so her full side silhouette, midsection, and waistband stay completely unobstructed"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Leaning Across Counter Toward Leo",
+            "label": "Three-Quarter Open-Floor Couture Stance",
             "stress_zone": "bust",
             "prose": (
-                "leans both elbows lightly onto the marble pastry counter to monopolize Leo's eye line, framing her face "
-                "gracefully with one wrist as she pretends to inspect the espresso menu"
+                "stands free in open café floor space turned three-quarters to the side with her weight shifted onto her back heel "
+                "and one hand tucked lightly behind her hip, holding her chin tilted gracefully over her shoulder with nothing "
+                "blocking her bodice, stomach, or hem"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Seated in Velvet Window Booth",
+            "label": "Side-Angled Velvet Bench Sit",
             "stress_zone": "hips",
             "prose": (
-                "settles deep into a sunlit velvet corner booth with her leather planner angled neatly beside her porcelain saucer, "
-                "trying to sit tall without letting the wooden table edge press against her middle"
+                "sits turned sideways at a forty-five-degree angle on the edge of a sunlit velvet bench with no table in front of her, "
+                "resting one gloved palm beside her thigh and her other hand lightly on the cushion behind her so her full midsection "
+                "and hip silhouette remain clearly visible"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Standing Couture Runway Pose",
+            "label": "Full Side-Profile Paris Runway Pause",
             "stress_zone": "zipper",
             "prose": (
-                "stands beside the glass pastry display with one hip subtly shifted and her fingers hooked around her designer "
-                "strap, projecting effortless Paris-salon composure"
+                "stands tall in full side-profile in the open aisle away from any display case, one knee softly ahead of the other "
+                "and her designer strap hooked over her far wrist behind her hip, glancing sideways toward the viewer with crisp "
+                "Paris-salon poise"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Crossed-Ankle Café Table Pose",
+            "label": "Three-Quarter Crossed-Ankle Bistro Chair Pose",
             "stress_zone": "hips",
             "prose": (
-                "crosses her ankles delicately beneath the small bistro chair while smoothing her hair back behind one ear, "
-                "holding her shoulders back with practiced poise"
+                "sits turned three-quarters sideways on an open bistro chair with her ankles crossed cleanly to the side and her hands "
+                "resting on the wooden seat edge beside her thighs, keeping her entire torso and skirt fit completely unobstructed"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Brisk Canadian Frost & Scarf Tuck",
+            "label": "Side-Profile Frosty Promenade Stance",
             "stress_zone": "midriff",
             "prose": (
-                "wraps both gloved hands around a steaming takeaway cup against the crisp Canadian air, tucking her cashmere "
-                "scarf ends artfully down her front with rosy-cheeked dignity"
+                "pauses mid-stroll in full side-profile on the open snowy walkway, holding her takeaway cup down at her far side "
+                "with her cashmere scarf tossed cleanly back over her shoulder so her full coat silhouette and midsection remain in plain sight"
             ),
         },
     ],
     "nessa": [
         {
             "id": "booth_lounge",
-            "label": "Cozy Slouch in Sunlit Corner Booth",
+            "label": "Three-Quarter Relaxed Corner Bench Sit",
             "stress_zone": "waist",
             "prose": (
-                "slouches comfortably into her favorite wooden corner booth with her psychology reader propped against the sugar "
-                "jar, resting her chin in her palm with a slow, knowing grin"
+                "sits turned three-quarters to the side on an open wooden bench with no table blocking her lap, resting one hand "
+                "loosely on the seat behind her hip and glancing sideways with a slow, knowing grin"
             ),
         },
         {
             "id": "side_cross",
-            "label": "One Boot Tucked Under Knee on Bench",
+            "label": "Full Side-Profile Tucked-Boot Bench Pose",
             "stress_zone": "hips",
             "prose": (
-                "folds one leg cozily beneath her on the cushioned bench seat, cradling a warm ceramic mug against her ribs "
-                "while people-watching with amused amber eyes"
+                "turns completely sideways in full side-profile on the cushioned bench with one boot tucked neatly under her knee "
+                "and her ceramic mug held off to her far side, leaving her entire torso, waist, and hips completely unobstructed"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Arms Folded on Table Teasing Pose",
+            "label": "Three-Quarter Open-Floor Teasing Stance",
             "stress_zone": "bust",
             "prose": (
-                "leans forward over her open psych notebook with both forearms folded on the tabletop, raising an eyebrow in "
-                "delighted spectator mode"
+                "stands free in open café space angled forty-five degrees to the side with her psychology reader dangling down by "
+                "her far thigh and one eyebrow raised over her shoulder in delighted spectator mode"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Swiveling Lazily on Counter Stool",
+            "label": "Side-Profile Swivel Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "swivels half-turned on a wooden counter stool with one elbow hooked lazily over the backrest, dangling her "
-                "spoon over a foam-topped mug"
+                "sits turned completely sideways on an open backless counter stool with one elbow hooked back toward the rear edge "
+                "and her free hand resting on her outer thigh, showcasing her unobstructed side profile"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Leaning Shoulder Against Bookcase / Pillar",
+            "label": "Three-Quarter Casual Walk-Pause Stance",
             "stress_zone": "zipper",
             "prose": (
-                "leans one shoulder casually against the carved timber post beside the pastry case, tucking her free thumb "
-                "toward her pocket with laid-back warmth"
+                "stands completely upright and free in the open café walkway turned three-quarters to the side, one thumb hooked "
+                "into her back pocket with laid-back warmth and zero furniture near her torso"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Huddled Warmly by Frosty Rink / Quad",
+            "label": "Side-Profile Frosty Quad Stroll Pause",
             "stress_zone": "midriff",
             "prose": (
-                "rocks back on her winter boots with her shoulders hunched cozily into her knit scarf, grinning through a plume "
-                "of frosty breath as she warms her palms on her cup"
+                "stands in crisp side-profile on the open snowy quad with her warm cup held low at her far side and her knit scarf "
+                "wrapped snugly around her neck only, leaving her full winter silhouette completely clear"
             ),
         },
     ],
     "ione": [
         {
             "id": "forward_lean",
-            "label": "Both Forearms on Espresso Bar",
+            "label": "Three-Quarter Post-Workout Open Stance",
             "stress_zone": "bust",
             "prose": (
-                "rolls her shoulders back with loose, post-workout energy, resting both forearms right on the espresso bar "
-                "and drumming her sneakers happily against the brass footrest"
+                "stands free in open floor space turned three-quarters to the side with her shoulders rolled back and both hands "
+                "resting loosely behind her waist, glancing sideways with bright post-practice energy"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Overhead Post-Practice Stretch",
+            "label": "Full Side-Profile Overhead Athlete Stretch",
             "stress_zone": "midriff",
             "prose": (
-                "laces her fingers overhead in an unselfconscious athlete's stretch right beside the counter, rising onto the "
-                "balls of her feet with a bright, hearty exhale"
+                "stands in full side-profile in the open aisle lacing her fingers high overhead in an unselfconscious athlete's "
+                "stretch, lifting her ribs cleanly so her entire unobstructed side silhouette, midsection, and waistband are in clear view"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Straddling Counter Stool Backward-Relaxed",
+            "label": "Side-Profile Open Stool Perch",
             "stress_zone": "hips",
             "prose": (
-                "drops cheerfully onto a counter stool with her knees set comfortably apart for balance and her gym bag resting "
-                "against the stool rungs"
+                "sits turned completely sideways on an open backless counter stool with both hands bracing the seat edge behind her "
+                "hips and her gym bag on the floor by her sneakers, leaving her full side silhouette unobstructed"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Sprawled Contentedly After Refuel",
+            "label": "Three-Quarter Relaxed Refuel Bench Sit",
             "stress_zone": "waist",
             "prose": (
-                "leans all the way back against the padded booth cushion with one arm draped along the top rail, radiating "
-                "warm, well-fed athletic contentment"
+                "sits turned three-quarters sideways on an open cushioned bench with no table in front of her, draping one arm "
+                "back along the backrest rail in warm, well-fed athletic contentment"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Hands-on-Hips Sideline Stance",
+            "label": "Three-Quarter Hands-on-Hips Sideline Stance",
             "stress_zone": "zipper",
             "prose": (
-                "plants both hands cheerfully on her hips while scanning the bakery trays like a post-game recovery buffet, "
-                "her high burgundy-red hair catching the light"
+                "stands free in open space turned forty-five degrees to the side with her hands planted back on her outer hips "
+                "and elbows angled behind her, scanning the room sideways with her burgundy-red hair catching the light"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Rosy-Cheeked Rink / Snow Stance",
+            "label": "Full Side-Profile Rink-Side Athlete Stance",
             "stress_zone": "zipper",
             "prose": (
-                "shifts weight briskly from boot to boot in the crisp Canadian chill, clapping her mittens together with "
-                "unbothered winter-athlete enthusiasm"
+                "stands in full side-profile beside the open snowy walkway, shifting her weight lightly from boot to boot with "
+                "her mittened hands relaxed at her sides and her head turned sideways in a cheerful grin"
             ),
         },
     ],
     "maelys": [
         {
             "id": "side_cross",
-            "label": "Feline Window-Table Leg Cross",
+            "label": "Side-Profile Feline Chair Leg-Cross",
             "stress_zone": "hips",
             "prose": (
-                "sits upright at a window table with feline stillness, one leg crossed smoothly over the other as she turns "
-                "a minimalist silver ring around her finger and studies reflections in the glass"
+                "sits turned completely sideways in full side-profile on an open minimalist café chair with one leg crossed smoothly "
+                "over the other and her hands resting lightly on the chair edge behind her hip, gazing sidelong with feline stillness"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Poised Gallery-Observer Stance",
+            "label": "Three-Quarter Gallery-Observer Stance",
             "stress_zone": "zipper",
             "prose": (
-                "stands half-turned near the frosted windowpane with one arm folded lightly across her waist and her chin "
-                "resting near her knuckles, missing nothing in the room"
+                "stands completely free in open gallery-style floor space turned three-quarters to the side with both arms relaxed "
+                "at her sides and her chin angled gracefully over her near shoulder, missing nothing in the room"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Velvet Corner Chair Shadow Perch",
+            "label": "Three-Quarter Velvet Armchair Perch",
             "stress_zone": "waist",
             "prose": (
-                "settles silently into a low velvet armchair in the quietest corner, keeping her structured designer handbag "
-                "positioned neatly across her lap"
+                "sits turned forty-five degrees sideways on the front half of a low velvet armchair with her designer handbag set "
+                "on the cushion behind her hip rather than her lap, leaving her full torso and waist completely unobstructed"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Chin-on-Interlaced-Fingers Gaze",
+            "label": "Full Side-Profile Composed Standing Pause",
             "stress_zone": "bust",
             "prose": (
-                "rests both elbows narrowly on the dark marble tabletop with her chin poised atop interlaced fingers, holding "
-                "a cool, unreadable half-smile"
+                "stands tall in full side-profile in the open sunlit aisle with her fingers loosely laced behind her lower back "
+                "and her raven bob framing a cool, unreadable sidelong half-smile"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Sleek Sideways Bar-Stool Silhouette",
+            "label": "Three-Quarter Bar-Stool Silhouette",
             "stress_zone": "hips",
             "prose": (
-                "glides onto the end counter stool at a composed forty-five-degree angle, tucking her raven bob behind one ear "
-                "before lifting her demitasse spoon"
+                "perches at a composed forty-five-degree side angle on an open backless end stool, tucking her raven bob behind "
+                "her near ear with one hand while her other hand rests beside her hip on the stool"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Belted Wool Coat Under Falling Snow",
+            "label": "Full Side-Profile Belted Coat Promenade",
             "stress_zone": "midriff",
             "prose": (
-                "stands beneath the lantern light with her dark coat collar turned up against the Canadian frost, exhaling "
-                "a slow ribbon of silver vapor into the cold air"
+                "stands in crisp full side-profile beneath the open lantern-lit snowfall with her hands slipped into her coat's "
+                "side pockets behind the hip line, exhaling a slow ribbon of silver vapor while looking sideways"
             ),
         },
     ],
     "elowen": [
         {
             "id": "counter_perch",
-            "label": "Swinging Legs Cheerfully on High Stool",
+            "label": "Side-Profile Swinging-Legs Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "swings her legs cheerfully from a tall counter stool, snapping phone photos of Leo's foam animal art from "
-                "three angles while her satin hair ribbon bobs"
+                "sits turned completely sideways in full side-profile on an open tall stool swinging her legs cheerfully, gripping "
+                "the stool rim beside her hips while turning her head with a bright smile as her satin ribbon bobs"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Tiptoeing Against Glass Pastry Display",
+            "label": "Three-Quarter Tiptoe Excitement Stance",
             "stress_zone": "midriff",
             "prose": (
-                "rises eagerly onto her tiptoes right beside the warm glass pastry case, pressing her fingertips lightly to "
-                "the counter ledge as her sky-blue eyes sparkle over the fresh trays"
+                "rises eagerly onto her tiptoes in open café floor space turned three-quarters to the side with her arms angled "
+                "happily behind her back, her sky-blue eyes sparkling sideways over her shoulder"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Cozy Sketchbook Booth Nest",
+            "label": "Three-Quarter Open Bench Sketchbook Sit",
             "stress_zone": "hips",
             "prose": (
-                "tucks herself into a warm booth surrounded by colored pencils and her oversized Art History sketchbook, "
-                "happily wiggling her shoulders at the first sweet bite"
+                "sits turned forty-five degrees sideways on an open warm bench with her Art History sketchbook resting on the seat "
+                "beside her rather than in front of her, wiggling her shoulders happily with her entire silhouette clear"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Hands Clasped Behind Back Twirl",
+            "label": "Full Side-Profile Hands-Behind-Back Twirl",
             "stress_zone": "bust",
             "prose": (
-                "clasps her hands brightly behind her back and rocks from heel to toe in front of the counter, beaming up "
-                "with unabashed little-sister sunshine"
+                "stands free in open space turned in full side-profile with her hands clasped brightly behind her back, rocking "
+                "lightly from heel to toe while beaming back over her shoulder with little-sister sunshine"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Knees-Together Polite Café Perch",
+            "label": "Three-Quarter Knees-Together Bistro Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits with her knees pressed neatly together and both palms cupping her warm saucer, giggling behind her "
-                "fingers whenever whipped cream dots her nose"
+                "sits turned three-quarters to the side on an open bistro chair with her knees pressed neatly together and her "
+                "palms resting lightly on her outer thighs, giggling sideways with nothing obstructing her torso"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Pom-Pom Earmuffs & Mitten Wave",
+            "label": "Three-Quarter Snowy Mitten Wave Stance",
             "stress_zone": "zipper",
             "prose": (
-                "bounces lightly in the crunchy Canadian snow with rosy pink cheeks, holding a hot pastry bag against her "
-                "chest with both mittens so it stays toasty"
+                "bounces lightly in crisp three-quarter side angle on the open snowy path with rosy pink cheeks, holding her warm "
+                "pastry bag down at her far side while waving brightly with her other mitten"
             ),
         },
     ],
     "yselle": [
         {
             "id": "booth_lounge",
-            "label": "Ruler-Straight Ninety-Degree Study Posture",
+            "label": "Side-Profile Ruler-Straight Bench Posture",
             "stress_zone": "waist",
             "prose": (
-                "arranges her fountain pen, color-coded debate index cards, and porcelain saucer at precise ninety-degree "
-                "angles, sitting with ruler-straight posture as her waist-length silver hair pools neatly behind her chair"
+                "sits turned completely sideways in full side-profile on an open wooden bench with ruler-straight parliamentary "
+                "posture and her hands folded neatly behind her hip on the seat, her waist-length silver hair cascading down her back"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Lectern-Poised Hands Clasped Stance",
+            "label": "Three-Quarter Parliamentary Standing Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands with immaculate parliamentary posture beside her table, hands clasped symmetrically at her waist "
-                "and her chin level as though delivering a closing constitutional rebuttal"
+                "stands free in open floor space turned three-quarters to the side with immaculate upright posture, hands clasped "
+                "behind her lower back and her chin level as she glances sidelong with composed authority"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Composed Academic Leg-Cross",
+            "label": "Three-Quarter Academic Ankle-Cross Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits back half an inch in the wooden chair with one ankle crossed precisely behind the other, balancing her "
-                "annotated philosophy volume upright against her lap"
+                "sits turned forty-five degrees sideways on an open wooden chair with one ankle crossed precisely behind the other "
+                "and her philosophy volume resting on the seat beside her, keeping her entire waist and bodice unobstructed"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Steepled Fingers Analytical Lean",
+            "label": "Full Side-Profile Analytical Standing Pause",
             "stress_zone": "bust",
             "prose": (
-                "leans forward fifteen degrees over her legal pad with her fingertips steepled beneath her chin, her piercing "
-                "violet eyes studying the pastry plate like primary evidence"
+                "stands tall in full side-profile in the open aisle with one hand tucked neatly behind her back and one fingertip "
+                "resting thoughtfully near her chin, her piercing violet eyes glancing sideways"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Upright Espresso-Bar Perch",
+            "label": "Side-Profile Upright Stool Perch",
             "stress_zone": "zipper",
             "prose": (
-                "sits arrow-straight on the edge of a counter stool without touching any backrest, lifting her teacup with "
-                "measured, unhurried precision"
+                "sits arrow-straight and turned completely sideways on an open backless stool, holding her teacup lightly out to "
+                "her far side so her full side silhouette and tailored seams remain completely visible"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Austere Greatcoat Against Canadian Wind",
+            "label": "Full Side-Profile Greatcoat Stride",
             "stress_zone": "midriff",
             "prose": (
-                "walks with unhurried, disciplined poise despite the frosty Canadian gusts, pinning her silver hair inside "
-                "her wool scarf with one gloved hand while holding her leather briefcase with the other"
+                "pauses mid-stride in crisp full side-profile along the open snowy walkway, holding her leather briefcase down at "
+                "her far side with her silver hair swept back behind her shoulders"
             ),
         },
     ],
     "saskia": [
         {
             "id": "booth_lounge",
-            "label": "Curled in Lamp-Lit Star-Chart Armchair",
+            "label": "Three-Quarter Lamp-Lit Armchair Sit",
             "stress_zone": "hips",
             "prose": (
-                "curls up deep in the quietest lamp-lit armchair nook with star charts spread across the side table, nudging "
-                "her thin-framed reading glasses up her nose while her midnight-blue side braid rests over her shoulder"
+                "sits turned three-quarters to the side in an open lamp-lit armchair with her star charts set on the side table "
+                "behind her elbow, nudging her thin reading glasses up with one hand while her midnight-blue braid hangs down her back"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Hunched Over Orbital Equations",
+            "label": "Full Side-Profile Shy Stargazer Stance",
             "stress_zone": "waist",
             "prose": (
-                "leans low over her astrophysics graphing notebook with a pencil in one hand and her other sleeve-covered hand "
-                "reaching blindly toward the nearest warm pastry saucer"
+                "stands free in open floor space turned in full side-profile with her astrophysics notebook held down at her far "
+                "side rather than against her chest, peeking shyly sideways over her thin-framed glasses"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Hugging Astrophysics Binder to Chest",
+            "label": "Three-Quarter Quiet Open-Aisle Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands shyly half a step back from the counter rush, hugging her thick astrophysics binder against her front "
-                "while peeking warmly over her glasses"
+                "stands shyly in open café space turned forty-five degrees to the side with her hands loosely clasped behind her "
+                "back and her toes angled inward, glancing warmly back over her shoulder"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Tucked-Sleeves Quiet Counter Stool",
+            "label": "Side-Profile Quiet Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "perches quietly on the cornermost stool with her sweater sleeves pulled halfway over her palms and her boots "
-                "hooked timidly on the top rung"
+                "perches quietly in full side-profile on an open backless stool with her sweater sleeves pulled to her knuckles "
+                "and both hands resting on the seat edge beside her thighs, keeping her full side profile unobstructed"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Daydreaming Window-Gaze Pose",
+            "label": "Full Side-Profile Window-Gaze Sit",
             "stress_zone": "hips",
             "prose": (
-                "turns sideways in her cushioned seat to watch twilight or snow drift past the window, absentmindedly twirling "
-                "the tip of her dark-blue braid around one finger"
+                "turns completely sideways in full side-profile on an open cushioned chair to watch snow drift past the tall "
+                "window, absentmindedly twirling the tip of her dark-blue braid near her back shoulder"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Stargazer Bundled in Oversized Scarf",
+            "label": "Three-Quarter Stargazer Sky-Gaze Stance",
             "stress_zone": "zipper",
             "prose": (
-                "tilts her chin up toward the clear Canadian sky with half her lower face buried cozily in a thick knitted "
-                "scarf, cradling a hot mocha against her ribs like a portable heater"
+                "stands in three-quarter side angle on the open snowy quad tilting her chin toward the clear Canadian sky, "
+                "holding her hot mocha down at her far side so her full winter knit silhouette remains completely clear"
             ),
         },
     ],
     "leonie": [
         {
             "id": "standing_poise",
-            "label": "Brisk Tablet-in-Palm Director Stance",
+            "label": "Three-Quarter Executive Open-Floor Stance",
             "stress_zone": "bust",
             "prose": (
-                "balances her glowing event-planning tablet on one palm while scrolling venue budgets at high speed, her dark "
-                "emerald ponytail flicking briskly whenever she checks the wall clock"
+                "stands briskly in open floor space turned three-quarters to the side with her tablet held low at her far hip "
+                "and her dark-emerald ponytail swinging back as she glances sideways toward the wall clock"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Rapid-Fire Espresso Counter Check-In",
+            "label": "Side-Profile Rapid-Fire Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "slides decisively onto the nearest counter stool with her stylus tucked behind one ear, setting her spreadsheet "
-                "binder beside her saucer for a 'strictly five-minute' refuel"
+                "perches decisively in full side-profile on an open backless stool with her stylus tucked behind her near ear "
+                "and both hands braced lightly on the stool edge behind her hips for a quick refuel"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Leaning Over Budget Spreadsheets",
+            "label": "Full Side-Profile Brisk Briefing Stance",
             "stress_zone": "bust",
             "prose": (
-                "plants one palm firmly on the tabletop as she leans over three color-coded gala floorplans, taking distracted, "
-                "stress-fueled bites of warm pastry with her other hand"
+                "stands upright in crisp full side-profile in the open walkway with one hand tucked behind her lower back and "
+                "her free hand gesturing crisply out to the side, keeping her tailored blazer and waist completely unobstructed"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Crossed-Leg Executive Briefing Pose",
+            "label": "Three-Quarter Crossed-Leg Executive Chair Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits briskly upright in a structured chair with her legs crossed at the knee and her clipboard resting across "
-                "her lap like an executive shield"
+                "sits briskly upright turned forty-five degrees to the side on an open structured chair with her legs crossed at "
+                "the knee and her clipboard resting on the seat beside her hip rather than across her lap"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Rare Unwinding Exhale in Back Booth",
+            "label": "Side-Profile Unwinding Bench Exhale",
             "stress_zone": "waist",
             "prose": (
-                "sinks back against the wooden booth bench with a long, overworked exhale the moment the warm bakery aroma "
-                "hits her, letting her shoulders finally drop half an inch"
+                "sits turned completely sideways in full side-profile on an open wooden bench with no table blocking her, letting "
+                "her shoulders drop half an inch with one hand resting behind her on the bench cushion"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Power-Striding Across Snowy Campus",
+            "label": "Full Side-Profile Snowy Campus Power-Stride",
             "stress_zone": "zipper",
             "prose": (
-                "marches briskly out of the frosty Canadian wind with her clipboard tucked tightly under one arm and a hot "
-                "cup in the other, brushing snowflakes from her lapels without breaking tempo"
+                "pauses mid-stride in crisp full side-profile on the open snowy walkway with her clipboard held down at her far "
+                "side and her hot cup extended lightly away from her coat, glancing briskly sideways"
             ),
         },
     ],
 }
-
 
 def _strip_leading_article(text: str) -> str:
     low = text.lower()
@@ -1837,8 +1840,11 @@ def build_visual_depiction_prompt(
     pose_clean = posture["prose"].replace("Leo's", "the viewer's").replace("Leo", "the viewer").strip()
     is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in ("vauclair_alcove", "vauclair_vip_suite")
     framing_vis = (
-        "Vertical 3:4 portrait, three-quarter to full-body framing (head to mid-calf/knees) clearly showcasing her "
-        "full silhouette, face, midsection folds/bloat, hips, thighs, outfit fit, and hand gestures. Solo adult woman only; no other people in frame."
+        "Vertical 3:4 portrait, three-quarter to full-body framing (head to mid-calf/knees) shot strictly from a "
+        "three-quarter side angle or full side-profile (body turned 45° to 85° sideways — NEVER facing straight-on at the camera, "
+        "and NEVER standing and leaning against a counter, display case, or table). Head turned slightly toward the viewer over her "
+        "shoulder so her expression is vivid while her complete side silhouette, outward belly/bloat curve, midsection folds, hips, "
+        "thighs, and every wardrobe fit strain or malfunction remain 100% unobstructed. Solo adult woman only; no other people in frame."
     )
 
     # 7. Rich Environment, Seasonal Weather & Cinematic Lighting
@@ -1889,9 +1895,9 @@ def build_visual_depiction_prompt(
         f"OUTFIT & MATERIALS: Wearing {outfit}.",
         f"FABRIC FIT & BREAK PHYSICS: {fit_vis}",
         f"UNDERLAYER VISIBILITY: {u_vis}",
-        f"POSE & GESTURE: {pose_label_clean} — she {pose_clean}.",
+        f"POSE & GESTURE: {pose_label_clean} — she {pose_clean}. (Body strictly angled three-quarters or full side-profile in open space; never facing directly at the camera, never standing and leaning against a counter/display/table, and zero furniture, bags, books, or crossed arms blocking her stomach, waistband, or garment seams.)",
         f"SETTING & LIGHTING: {backdrop}. Lighting: {lighting_vis}.",
-        "VISUAL GUARDRAILS: Solo adult woman only (no other foreground figures). Maintain the polished modern anime light-novel cel-and-soft-shading style throughout, match the exact permanent-curves vs. bloat geometry above, and render clean natural fabric folds and skin continuity with zero text, watermarks, or UI overlays.",
+        "VISUAL GUARDRAILS: Solo adult woman only (no other foreground figures). Keep her turned three-quarters or sideways (never straight-on, never standing and leaning) with the entire profile of her swollen/bloated stomach, fuller figure, waistband, and any gapping buttons, pulled seams, or wardrobe malfunctions 100% unobstructed by counters, display cases, tables, or held props. Maintain the polished modern anime light-novel cel-and-soft-shading style throughout, match the exact permanent-curves vs. bloat geometry above, and render clean natural fabric folds and skin continuity with zero text, watermarks, or UI overlays.",
     ]
     return "\n".join(lines).replace("Leo's", "the viewer's").replace("Leo", "the viewer")
 
