@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_ione_takeover_52w_v28"
+_RPG_SCHEMA_TAG = "canadian_delphine_phases_v32"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -39,6 +39,7 @@ from rpg.data import (
     CHARACTERS,
     CAFE_MENU,
     LOCATIONS,
+    PRIVATE_LOCKED_LOCATION_IDS,
     SLOTS_PER_DAY,
     AFTER_CLOSE_SLOT_IDX,
     SEMESTER_WEEKS,
@@ -46,6 +47,7 @@ from rpg.data import (
     THANKSGIVING_WEEK,
     SEMESTER_MILESTONES,
     CUTE_ANIMAL_FACTS,
+    HEROINE_REVEALING_UNLOCK_DAYS,
 )
 from rpg.canadian_calendar import (
     CANADIAN_HOLIDAYS,
@@ -56,11 +58,14 @@ from rpg.leo_persona import ensure_leo_speech_memory
 from rpg.events import (
     DELPHINE_PRIVATE_INVITES,
     PUBLIC_UNIVERSITY_EVENTS,
+    HEROINE_PRIVATE_TAKEOVER_SPECS,
     get_outfit_category_info,
     group_wardrobe_by_category,
     get_active_day_event,
     get_next_upcoming_special_event,
     get_ione_takeover_event,
+    get_mandatory_takeover_event,
+    scan_and_queue_heroine_milestone_invites,
 )
 from rpg.continuity import (
     resolve_scene_thinking_effort,
@@ -738,9 +743,14 @@ with tab_play:
 
     active_ev = game.get("active_event")
     if isinstance(active_ev, dict):
-        if active_ev.get("kind") == "ione_takeover":
+        if active_ev.get("kind") in ("ione_takeover", "heroine_takeover"):
             st.warning(
                 f"**{active_ev['name']} (Mandatory 1-on-1 Daytime Takeover — Leo Has Zero Choice! · Delphine's After-Close Hideaway Still Runs Tonight)**\n\n"
+                f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
+            )
+        elif active_ev.get("kind") == "heroine_private_invite":
+            st.info(
+                f"**{active_ev['name']} (Milestone 1-on-1 Private Special-Event Invitation)**\n\n"
                 f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
             )
         elif active_ev.get("kind") == "delphine_private":
@@ -908,6 +918,7 @@ with tab_play:
                     f"{prefix}{m_item['name']} ({m_item['kcal']} kcal · ~{m_item.get('serving_mass_kg', 0.25):.2f} kg)"
                 )
 
+            st.markdown("##### 🌐 Main Menu (Affects Everyone Present)")
             m_col, q_col = st.columns([0.76, 0.24])
             with m_col:
                 selected_menu_id = st.selectbox(
@@ -929,69 +940,83 @@ with tab_play:
                 value=True,
             )
 
-            c1, c2 = st.columns(2)
             action_triggered = None
             custom_text = ""
+            per_girl_choices_payload = None
             serve_btn_label = (
-                f"🥐 Serve {serve_quantity}× Specialty & Foam Art"
+                f"🥐 Serve {serve_quantity}× Specialty & Custom Animal"
                 if serve_quantity > 1
-                else "🥐 Serve Specialty & Custom Foam Animal"
+                else "🥐 Serve Specialty & Custom Animal"
             )
 
-            with c1:
+            mc1, mc2 = st.columns(2)
+            with mc1:
                 if st.button(serve_btn_label, use_container_width=True, type="primary"):
                     action_triggered = "serve_rich_treat"
                 if st.button("🍽️ Fill to Comfortable Limit", use_container_width=True):
                     action_triggered = "serve_to_capacity"
-                if st.button("🍁 Push Past Limit (Canadian Holiday Feast!)", use_container_width=True):
+                if st.button("🍁 Push Past Limit", use_container_width=True):
                     action_triggered = "serve_over_capacity"
-                if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat & Hangover)", use_container_width=True):
+            with mc2:
+                if st.button("🍵 Brew Herbal Tea & Walk", use_container_width=True):
                     action_triggered = "light_tea_and_walk"
-                if st.button("💆 Massage Belly (Relieve Bloat & Hangover)", use_container_width=True):
+                if st.button("💆 Massage Belly", use_container_width=True):
                     action_triggered = "massage_belly"
 
-            with c2:
-                if st.button(f"🦦 Share '{animal['animal'].split('(')[0].strip()}' Fun Fact", use_container_width=True):
-                    action_triggered = "oblivious_animal_comment"
-                if st.button("🐾 Make Girl-Specific Cute-Animal Parallel", use_container_width=True):
-                    action_triggered = "heroine_animal_parallel"
-                if st.button("✨ Quiet, Sincere Penguin-Pebble Smile", use_container_width=True):
-                    action_triggered = "sincere_moment"
-                if "delphine" in present_ids:
-                    d_metrics_now = get_character_metrics(game["characters"]["delphine"])
-                    d_hab = get_delphine_stage_habit_note(
-                        "delphine", d_metrics_now["stage"], game["slot_idx"], game["location_id"]
+            st.divider()
+            st.markdown("##### 🎯 Custom Choices by Present Girl")
+            st.caption(
+                "Choose individualized actions, specialties, and servings for only the girls currently present, then click **Apply Custom Girl Choices**."
+            )
+            per_girl_action_labels = {
+                "no_action": "⏸️ No Action (Skip)",
+                "serve_rich_treat": "🥐 Serve Specialty & Custom Animal",
+                "serve_to_capacity": "🍽️ Fill to Comfortable Limit",
+                "serve_over_capacity": "🍁 Push Past Limit",
+                "light_tea_and_walk": "🍵 Brew Herbal Tea & Walk",
+                "massage_belly": "💆 Massage Belly",
+            }
+            draft_per_girl = {}
+            menu_key_list = list(menu_options.keys())
+            for pg_cid in present_ids:
+                pg_spec = CHARACTERS[pg_cid]
+                pg_c1, pg_c2, pg_c3 = st.columns([0.38, 0.46, 0.16])
+                with pg_c1:
+                    pg_act = st.selectbox(
+                        f"{pg_spec['emoji']} {pg_spec['name']} — Action",
+                        options=list(per_girl_action_labels.keys()),
+                        format_func=lambda k: per_girl_action_labels[k],
+                        key=f"pg_act_{game['turn_count']}_{pg_cid}",
                     )
-                    if d_hab:
-                        if st.button(d_hab["button_label"], use_container_width=True):
-                            action_triggered = "delphine_belly_habit"
+                with pg_c2:
+                    pg_food = st.selectbox(
+                        f"{pg_spec['name']} — Specialty",
+                        options=menu_key_list,
+                        format_func=lambda k: menu_options[k],
+                        key=f"pg_food_{game['turn_count']}_{pg_cid}",
+                    )
+                with pg_c3:
+                    pg_qty = st.number_input(
+                        f"{pg_spec['name'].split()[0]} Qty",
+                        min_value=1,
+                        max_value=25,
+                        value=1,
+                        step=1,
+                        key=f"pg_qty_{game['turn_count']}_{pg_cid}",
+                    )
+                draft_per_girl[pg_cid] = {
+                    "choice_type": pg_act,
+                    "menu_item_id": pg_food,
+                    "serve_quantity": float(pg_qty),
+                    "extra_portion": extra_portion,
+                }
 
-            with st.form("custom_action_form", clear_on_submit=True):
-                typed_action = st.text_input(
-                    "Or write custom RP (supports '4 butter tarts', 'poutine and BeaverTails', 'push past her limit', or 'Skip 2 weeks'):",
-                    placeholder="e.g., Slide over three maple butter tarts and a BeaverTail, or 'A couple weeks pass...'",
-                )
-                submitted = st.form_submit_button("Act / Speak / Time-Skip")
-                if submitted and typed_action.strip():
-                    parsed_skip = parse_timeskip_from_text(typed_action)
-                    if parsed_skip is not None:
-                        with st.spinner(
-                            f"Detected +{parsed_skip['days']}-day time skip! Simulating Canadian days, weather & permanent gain..."
-                        ):
-                            execute_multiweek_timeskip(
-                                game=game,
-                                days_to_skip=parsed_skip["days"],
-                                regime_key="generous_barista" if extra_portion else "normal_shifts",
-                                next_location_id=game["location_id"],
-                                focus_girls=present_ids,
-                                include_thanksgiving_feast=parsed_skip["include_thanksgiving"],
-                                thanksgiving_kcal_scale=1.0,
-                                llm_config=llm_config,
-                            )
-                        st.rerun()
-                    else:
-                        action_triggered = "custom"
-                        custom_text = typed_action.strip()
+            if st.button("🎯 Apply Custom Girl Choices", use_container_width=True):
+                if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
+                    action_triggered = "per_girl_custom"
+                    per_girl_choices_payload = draft_per_girl
+                else:
+                    st.warning("Select an action for at least one present girl above, or use the Main Menu to affect everyone.")
 
             if action_triggered:
                 rng = random.Random(game["seed"] + game["turn_count"] * 313 + random.randint(1, 999))
@@ -1020,10 +1045,12 @@ with tab_play:
                     turn_count=game["turn_count"],
                     game_ref=game,
                     active_event=active_ev,
+                    per_girl_choices=per_girl_choices_payload,
                 )
                 for fid in fed_ids:
                     if fid not in game["fed_at_cafe_today"]:
                         game["fed_at_cafe_today"].append(fid)
+                scan_and_queue_heroine_milestone_invites(game)
                 game["new_campaign_beats"] = scan_and_record_campaign_beats(game, event_hint="action")
 
                 outcome_text = procedural_outcome
@@ -1195,7 +1222,7 @@ with tab_play:
                         pref_girl = "delphine"
                     else:
                         chosen_event_id = "none"
-                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft")]
+                        loc_keys = [k for k in LOCATIONS.keys() if k not in PRIVATE_LOCKED_LOCATION_IDS]
                         next_loc = st.selectbox(
                             f"Where will Leo be for **{next_slot_label}**?",
                             options=loc_keys,
@@ -1232,7 +1259,7 @@ with tab_play:
                         )
                     else:
                         chosen_event_id = "none"
-                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft")]
+                        loc_keys = [k for k in LOCATIONS.keys() if k not in PRIVATE_LOCKED_LOCATION_IDS]
                         next_loc = st.selectbox(
                             f"Where will Leo be for **{next_slot_label}**?",
                             options=loc_keys,
@@ -1244,23 +1271,94 @@ with tab_play:
                 elif get_ione_takeover_event(probe_week, probe_day, game["seed"]) is not None:
                     ione_tk_next = get_ione_takeover_event(probe_week, probe_day, game["seed"])
                     chosen_event_id = ione_tk_next["id"]
-                    next_loc = "ione_recovery_loft"
+                    next_loc = ione_tk_next["location_id"]
                     pref_girl = "ione"
                     st.warning(
-                        f"⚡ **MANDATORY IONE DAYTIME TAKEOVER ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — Leo Gets Zero Choice!):** "
+                        f"⚡ **MANDATORY IONE PRIORITY DAYTIME TAKEOVER ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — Leo Gets Zero Choice!):** "
                         f"**{ione_tk_next['name']}**\n\n*{ione_tk_next['invite_excuse']}*\n\n"
-                        f"🔒 **Destination Locked:** {LOCATIONS['ione_recovery_loft']['name']} *(1-on-1 with Ione in one of her 20 private recovery-loft outfits — does NOT interfere with Delphine's after-close hours tonight!)*"
+                        f"🔒 **Destination Locked:** {LOCATIONS[next_loc]['name']} *(1-on-1 with Ione Mercer in one of her 20 private recovery-loft outfits — does NOT interfere with Delphine's after-close hours tonight!)*"
+                    )
+
+                elif not (probe_week == 1 and probe_day == 1) and game.get("pending_heroine_invites"):
+                    next_inv = game["pending_heroine_invites"][0]
+                    inv_cid = next_inv["heroine_id"]
+                    inv_spec = CHARACTERS[inv_cid]
+                    inv_loc = HEROINE_PRIVATE_TAKEOVER_SPECS[inv_cid]["location_id"]
+                    inv_pdays = int(game["characters"][inv_cid].get("private_days_with_leo", 0)) + 1
+                    inv_req = int(HEROINE_REVEALING_UNLOCK_DAYS.get(inv_cid, 5))
+                    rev_note = (
+                        f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **10 fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
+                        if inv_pdays >= inv_req
+                        else f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 10 revealing private outfits)"
+                    )
+                    st.info(
+                        f"💝 **Milestone 1-on-1 Private Special-Event Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
+                        f"**{next_inv['title']}**\n\n*{next_inv['invite_excuse']}*"
+                    )
+                    inv_rsvp = st.radio(
+                        f"RSVP to **{inv_spec['name']}'s** Private Special Event for **{next_weather['month_day']}**:",
+                        options=["accept", "decline"],
+                        index=0,
+                        format_func=lambda r: (
+                            f"💝 Accept {inv_spec['name'].split()[0]}'s Private Special-Event Invitation — {LOCATIONS[inv_loc]['name']} ({rev_note})"
+                            if r == "accept"
+                            else "☕ Politely Decline Invitation & Follow Regular Daytime Schedule"
+                        ),
+                    )
+                    if inv_rsvp == "accept":
+                        chosen_event_id = f"milestone_invite:{next_inv['invite_uid']}"
+                        next_loc = inv_loc
+                        pref_girl = inv_cid
+                    else:
+                        chosen_event_id = f"decline_milestone_invite:{next_inv['invite_uid']}"
+                        fb_tk = get_mandatory_takeover_event(probe_week, probe_day, game["seed"], char_states=game["characters"])
+                        if fb_tk:
+                            next_loc = fb_tk["location_id"]
+                            pref_girl = fb_tk.get("heroine_id", "ione")
+                        else:
+                            loc_keys = [k for k in LOCATIONS.keys() if k not in PRIVATE_LOCKED_LOCATION_IDS]
+                            next_loc = st.selectbox(
+                                f"Where will Leo be for **{next_slot_label}**?",
+                                options=loc_keys,
+                                index=loc_keys.index("gilded_finch"),
+                                format_func=lambda lid: LOCATIONS[lid]["name"],
+                            )
+                            pref_girl = "auto"
+
+                elif get_mandatory_takeover_event(probe_week, probe_day, game["seed"], char_states=game["characters"]) is not None:
+                    mand_tk_next = get_mandatory_takeover_event(probe_week, probe_day, game["seed"], char_states=game["characters"])
+                    tk_cid = mand_tk_next.get("heroine_id", "ione")
+                    tk_spec = CHARACTERS.get(tk_cid, CHARACTERS["ione"])
+                    tk_first = tk_spec["name"].split()[0]
+                    chosen_event_id = mand_tk_next["id"]
+                    next_loc = mand_tk_next["location_id"]
+                    pref_girl = tk_cid
+                    next_pdays = int(game["characters"][tk_cid].get("private_days_with_leo", 0)) + 1
+                    req_pdays = int(HEROINE_REVEALING_UNLOCK_DAYS.get(tk_cid, 0))
+                    attire_note = (
+                        f"wearing one of her **10 fairly revealing private outfits** (Private Day #{next_pdays} ≥ {req_pdays} min!)"
+                        if (req_pdays > 0 and next_pdays >= req_pdays)
+                        else (
+                            f"cozy private loungewear (Private Day #{next_pdays}/{req_pdays} before her 10 revealing private outfits unlock)"
+                            if req_pdays > 0
+                            else "in her private recovery-loft attire"
+                        )
+                    )
+                    st.warning(
+                        f"{tk_spec['emoji']} **MANDATORY {tk_first.upper()} DAYTIME TAKEOVER ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — Leo Gets Zero Choice!):** "
+                        f"**{mand_tk_next['name']}**\n\n*{mand_tk_next['invite_excuse']}*\n\n"
+                        f"🔒 **Destination Locked:** {LOCATIONS[next_loc]['name']} *(1-on-1 with {tk_spec['name']} {attire_note} — does NOT interfere with Delphine's after-close hours tonight!)*"
                     )
 
                 else:
                     chosen_event_id = "none"
-                    if default_loc in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft"):
+                    if default_loc in PRIVATE_LOCKED_LOCATION_IDS:
                         default_loc = "gilded_finch"
                     if next_up_ev:
                         st.caption(
                             f"🎟️ *Next scheduled special event on calendar: **{next_up_ev['short_badge']}** on **{next_up_ev['date_str']}**.*"
                         )
-                    loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft")]
+                    loc_keys = [k for k in LOCATIONS.keys() if k not in PRIVATE_LOCKED_LOCATION_IDS]
                     next_loc = st.selectbox(
                         f"Where will Leo be for **{next_slot_label} ({next_weather['month_day']})**?",
                         options=loc_keys,
@@ -1377,7 +1475,9 @@ with tab_play:
                         <b>Measurements:</b> {m['bust_cm']:.0f}B – {waist_disp} – {m['hips_cm']:.0f}H cm (Thigh {m['thigh_cm']:.0f} cm)<br/>
                         <b>Outer Outfit:</b> <i>{spot['outfit']}</i><br/>
                         <b>Active Underwear ({ufit.get('status_badge', '')}):</b> <i>{spot['underwear']}</i><br/>
-                        <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}
+                        <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}<br/>
+                        <b>1-on-1 Private Days with Leo:</b> {m.get('private_days_with_leo', 0)} days
+                        {f' · <b>10 Revealing Private Outfits:</b> ' + ('🔓 <b>Unlocked!</b>' if m.get('revealing_private_unlocked') else f'🔒 Locked ({m.get("private_days_with_leo", 0)}/{m.get("revealing_private_unlock_days", 5)} private days)') if m.get('revealing_private_unlock_days', 0) > 0 else ''}
                     </div>
                 </div>
                 """,
@@ -1391,8 +1491,21 @@ with tab_play:
                     f'<div class="habit-box">{_md_bold_to_html(d_hab["spotlight_prose"])}</div>',
                     unsafe_allow_html=True,
                 )
+            if spot.get("possessive_quirk"):
+                st.markdown(
+                    f'<div class="habit-box">{_md_bold_to_html(spot["possessive_quirk"]["spotlight_prose"])}</div>',
+                    unsafe_allow_html=True,
+                )
 
-            n_outfits = len(spec_c["wardrobe"])
+            is_priv_ctx_now = bool(
+                (active_ev and active_ev.get("kind") in ("heroine_takeover", "heroine_private_invite") and active_ev.get("heroine_id") == cid)
+                or (LOCATIONS.get(game["location_id"], {}).get("is_private_takeover") and cid in LOCATIONS.get(game["location_id"], {}).get("frequent_girls", []))
+            )
+            avail_w_keys = [
+                wk for wk in spec_c["wardrobe"].keys()
+                if not (cid in HEROINE_REVEALING_UNLOCK_DAYS and wk.startswith(f"{cid}_private_") and not (m.get("revealing_private_unlocked") and is_priv_ctx_now))
+            ]
+            n_outfits = len(avail_w_keys)
             n_undies = len(spec_c.get("underwear_wardrobe", {}))
             with st.expander(
                 f"🎛️ Switch {spot['name'].split()[0]}'s Posture (6), Outfit ({n_outfits}) or Underwear ({n_undies})",
@@ -1415,7 +1528,7 @@ with tab_play:
                         key=f"play_posture_{cid}",
                     )
 
-                w_keys = ["auto"] + list(spec_c["wardrobe"].keys())
+                w_keys = ["auto"] + avail_w_keys
                 cur_w_ov = w_overrides.get(cid, "auto")
                 b_map = cstate_c.get("broken_outfits_today", {})
                 r_map = cstate_c.get("replaced_outfits", {})
@@ -1565,13 +1678,21 @@ with tab_dossiers:
                     ),
                     key=f"dos_posture_{cid}",
                 )
-            w_keys = ["auto"] + list(spec["wardrobe"].keys())
+            is_priv_dos = bool(
+                (active_ev and active_ev.get("kind") in ("heroine_takeover", "heroine_private_invite") and active_ev.get("heroine_id") == cid)
+                or (LOCATIONS.get(game["location_id"], {}).get("is_private_takeover") and cid in LOCATIONS.get(game["location_id"], {}).get("frequent_girls", []))
+            )
+            dos_avail_w = [
+                wk for wk in spec["wardrobe"].keys()
+                if not (cid in HEROINE_REVEALING_UNLOCK_DAYS and wk.startswith(f"{cid}_private_") and not (m.get("revealing_private_unlocked") and is_priv_dos))
+            ]
+            w_keys = ["auto"] + dos_avail_w
             cur_w = w_overrides.get(cid, "auto")
             bm_d = cstate.get("broken_outfits_today", {})
             rm_d = cstate.get("replaced_outfits", {})
             with dc2:
                 sel_w = st.selectbox(
-                    f"{spec['name'].split()[0]}'s Outfit ({n_out} Looks)",
+                    f"{spec['name'].split()[0]}'s Outfit ({len(dos_avail_w)} Available / {n_out} Total)",
                     options=w_keys,
                     index=w_keys.index(cur_w) if cur_w in w_keys else 0,
                     format_func=lambda k, sp=spot, bm=bm_d, rm=rm_d: (
@@ -1614,6 +1735,20 @@ with tab_dossiers:
                 st.markdown(
                     f'<div class="habit-box">{_md_bold_to_html(spot["delphine_habit"]["spotlight_prose"])}</div>',
                     unsafe_allow_html=True,
+                )
+            if spot.get("possessive_quirk"):
+                st.markdown(
+                    f'<div class="habit-box">{_md_bold_to_html(spot["possessive_quirk"]["spotlight_prose"])}</div>',
+                    unsafe_allow_html=True,
+                )
+            if m.get("revealing_private_unlock_days", 0) > 0:
+                st.caption(
+                    f"🔒 **1-on-1 Private Days with Leo:** **{m['private_days_with_leo']}** · "
+                    + (
+                        f"🔓 **10 Fairly Revealing Private Outfits UNLOCKED** (threshold: {m['revealing_private_unlock_days']} private days)"
+                        if m.get("revealing_private_unlocked")
+                        else f"🔒 **10 Fairly Revealing Private Outfits Locked** ({m['private_days_with_leo']}/{m['revealing_private_unlock_days']} private days needed)"
+                    )
                 )
             st.markdown(
                 f"**Active Posture:** `{spot['posture']['label']}` · **Outfit (`{spot['outfit_label']}` — {malf['replacement_badge']}):** *{spot['outfit']}*\n\n"

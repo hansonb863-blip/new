@@ -11,8 +11,9 @@ Special Events & Categorized 166-Outfit Wardrobe Engine (v17) for Caldemere Caf�
 
 import functools
 import hashlib
+import random
 from typing import Dict, Any, FrozenSet, List, Optional, Tuple
-from rpg.data import CHARACTERS, DAYS_PER_WEEK, SEMESTER_WEEKS
+from rpg.data import CHARACTERS, DAYS_PER_WEEK, SEMESTER_WEEKS, HEROINE_REVEALING_UNLOCK_DAYS
 
 # ==============================================================================
 # 1. EXPLICIT WARDROBE CATEGORIES (DAILY / SPECIAL OCCASION / HOLIDAY & SEASONAL)
@@ -116,6 +117,17 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
         "badge_icon": "⚡",
         "keys": [f"ione_private_{i}" for i in range(1, 21)],
     },
+    {
+        "id": "heroine_private_takeover",
+        "label": "🔒 Revealing Private 1-on-1 Outfits (Unlocks After Girl's Min Private Days)",
+        "short": "Revealing Private",
+        "badge_icon": "🔒",
+        "keys": [
+            f"{cid}_private_{idx}"
+            for cid in ("nessa", "maelys", "elowen", "yselle", "saskia", "leonie")
+            for idx in range(1, 11)
+        ],
+    },
 ]
 
 _KEY_TO_CATEGORY: Dict[str, Dict[str, Any]] = {}
@@ -130,6 +142,8 @@ def get_outfit_category_info(outfit_key: str) -> Dict[str, Any]:
         return _KEY_TO_CATEGORY[outfit_key]
     if outfit_key.startswith("ione_private_"):
         return WARDROBE_CATEGORIES[4]
+    if "_private_" in outfit_key:
+        return WARDROBE_CATEGORIES[5]
     if outfit_key.startswith("after_close_"):
         return WARDROBE_CATEGORIES[3]
     if outfit_key.startswith("fancy_") or outfit_key.startswith("formal"):
@@ -919,6 +933,7 @@ def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[D
     return {
         "id": f"ione_takeover_w{int(week)}_d{int(day)}",
         "kind": "ione_takeover",
+        "heroine_id": "ione",
         "name": "⚡🧖‍♀️ Ione's Mandatory All-Day Recovery Loft Takeover (No Escape for Leo!)",
         "short_badge": "⚡ Ione All-Day Takeover (Locked 1-on-1!)",
         "weeks_days": [(int(week), int(day))],
@@ -935,7 +950,7 @@ def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[D
         ),
         "scene_intro": (
             "Before you can even flip the *Open* sign at The Gilded Finch, **Ione Mercer** intercepts you at the door, "
-            " cheerfully announces she already got your daytime shift covered, slings your pastry carrier over one shoulder, "
+            "cheerfully announces she already got your daytime shift covered, slings your pastry carrier over one shoulder, "
             "and marches you straight up to **Ione's Private Cedar Sauna & Kinesiology Recovery Loft**—clicking the brass "
             "deadbolt shut behind the two of you! Dressed in one of her daringly cut private recovery-loft outfits with warm "
             "cedar steam curling in the golden skylight, she grins shamelessly at having monopolized your entire day while you "
@@ -949,5 +964,454 @@ def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[D
             "and flustered denial when her revealing recovery outfit strains across her curves/bloat—while oblivious Leo treats "
             "the locked private spa suite like an awesome ETHO-204 mammal-thermoregulation field lab. (Delphine's after-close "
             "mezzanine still awaits tonight after closing hours!)"
+        ),
+    }
+
+
+# ==============================================================================
+# 5. RANDOM WEEKLY 1-ON-1 PRIVATE TAKEOVER DAYS FOR THE OTHER 6 HEROINES
+#    (Nessa, Maëlys, Elowen, Yselle, Saskia, Léonie — scheduled AFTER Ione's 178 priority days!)
+# ==============================================================================
+WEEKLY_TAKEOVER_HEROINES: Tuple[str, ...] = (
+    "nessa",
+    "maelys",
+    "elowen",
+    "yselle",
+    "saskia",
+    "leonie",
+)
+
+HEROINE_PRIVATE_TAKEOVER_SPECS: Dict[str, Dict[str, Any]] = {
+    "nessa": {
+        "emoji": "🦊",
+        "location_id": "nessa_psych_parlor",
+        "name": "🦊🛋️ Nessa's Mandatory 1-on-1 Psychology Sunroom Takeover",
+        "short_badge": "🦊 Nessa Private Takeover (1-on-1!)",
+        "featured_foods": ["butter_tart_flight", "capybara_tart", "otter_mocha", "red_panda_brioche"],
+        "excuses": [
+            "'Hands off the espresso bar, Leo—I got your café shift covered for an all-day 1-on-1 Psychology pastry-reward study in my locked sunroom lounge! Zero backing out!'",
+            "'Surprise, barista boy! My department tea parlor is reserved under my name until closing time, and you're my exclusive subject-slash-baker for the whole day!'",
+        ],
+        "summary": "Nessa gets Leo's shift covered and locks him into her cozy Psychology Tea Lounge & Sunroom 1-on-1 all day under 'behavioral baking research' pretexts.",
+        "scene_intro": (
+            "With a mischievous fox-like grin, **Nessa Quillan** waves a signed shift-swap slip in front of your nose and leads you "
+            "up to **Nessa's Cozy Psychology Tea Lounge & Sunroom**—turning the brass lock behind you! Curled onto plush terracotta "
+            "cushions in one of her cozy private lounge outfits beside a loaded pastry cart, she claims your undivided attention all day."
+        ),
+        "claude_directive": (
+            "ACTIVE MANDATORY 1-ON-1 NESSA DAYTIME TAKEOVER ('Nessa's Cozy Psychology Tea Lounge & Sunroom'): Today Nessa hijacked Leo's "
+            "entire daytime shift 1-on-1 in her locked sunroom lounge wearing a revealing private lounge outfit under playful 'psychology "
+            "research' excuses. Highlight Nessa's teasing wit turning into flustered rationalizations as her cozy loungewear strains against "
+            "her plush curves/bloat, while oblivious Leo chats happily about cute animals!"
+        ),
+    },
+    "maelys": {
+        "emoji": "🐈‍⬛",
+        "location_id": "maelys_media_penthouse",
+        "name": "🐈‍⬛🎬 Maëlys's Mandatory 1-on-1 Velvet Screening Suite Takeover",
+        "short_badge": "🐈‍⬛ Maëlys Private Takeover (1-on-1!)",
+        "featured_foods": ["nanaimo_bar_stack", "pallas_cat_puff", "capybara_tart", "wombat_breve"],
+        "excuses": [
+            "'Your manager already signed off, Leo—I booked the private velvet media screening suite all day and requisitioned you as my personal 1-on-1 pastry sommelier.'",
+            "'Come along quietly, Leo. The soundproof editorial lounge is locked for just the two of us until evening—nobody else gets to monopolize your baking today.'",
+        ],
+        "summary": "Maëlys smoothly commandeers Leo's daytime shift into her soundproofed Velvet Screening & Media Suite 1-on-1 in slinky noir loungewear.",
+        "scene_intro": (
+            "Before you can tie your apron, **Maëlys Corven** glides up with catlike composure, informs you your shift is officially "
+            "requisitioned, and escorts you into **Maëlys's Private Velvet Screening & Media Suite**—clicking the soundproof door shut! "
+            "Lounging in sleek noir silk-and-velvet private attire beside a silver pastry tray, she watches you with cool silver-gray eyes."
+        ),
+        "claude_directive": (
+            "ACTIVE MANDATORY 1-ON-1 MAËLYS DAYTIME TAKEOVER ('Maëlys's Private Velvet Screening & Media Suite'): Today Maëlys locked Leo "
+            "away 1-on-1 for the entire daytime shift in her private velvet screening suite in slinky private attire. Play up her cool, "
+            "velvet-voiced composure cracking into pink-cheeked denial as rich ganache pastries strain her lower-body pear curves and seams!"
+        ),
+    },
+    "elowen": {
+        "emoji": "🍓",
+        "location_id": "elowen_art_atelier",
+        "name": "🍓🎨 Elowen's Mandatory 1-on-1 Art-History Studio Loft Takeover",
+        "short_badge": "🍓 Elowen Private Takeover (1-on-1!)",
+        "featured_foods": ["pallas_cat_puff", "otter_mocha", "red_panda_brioche", "nanaimo_bar_stack"],
+        "excuses": [
+            "'Yay, caught you before opening! I traded favors with your café manager so you HAVE to spend all day in my locked top-floor art studio making cute foam critters just for me!'",
+            "'No café counter today, Leo! My skylight art-history loft is locked for a mandatory all-day 1-on-1 cute-animal sketching and pastry marathon!'",
+        ],
+        "summary": "Bubbly Elowen spirits Leo away from the counter into her sunlit Art-History Studio & Loft 1-on-1 all day for private foam-art and pastries.",
+        "scene_intro": (
+            "Bouncing on her heels, **Elowen Vauclair** links both hands around your arm before opening time and whisks you up to "
+            "**Elowen's Sunlit Top-Floor Art-History Studio & Loft**, latching the studio bolt with a triumphant giggle! Dressed in a "
+            "sweet private studio lounge outfit beside pastel canvases and an overflowing pastry bar, she beams at having you all to herself."
+        ),
+        "claude_directive": (
+            "ACTIVE MANDATORY 1-ON-1 ELOWEN DAYTIME TAKEOVER ('Elowen's Sunlit Top-Floor Art-History Studio & Loft'): Today bubbly Elowen "
+            "claimed Leo 1-on-1 for the entire daytime shift in her locked skylight art loft wearing a cute, revealing private studio outfit. "
+            "Highlight her bouncy affection, sweet-cream appetite, and rosy-cheeked shock as her top-curvy bust and cherub tummy strain her smock/buttons!"
+        ),
+    },
+    "yselle": {
+        "emoji": "⚖️",
+        "location_id": "yselle_debate_chambers",
+        "name": "⚖️📚 Yselle's Mandatory 1-on-1 Debate President's Parlour Takeover",
+        "short_badge": "⚖️ Yselle Private Takeover (1-on-1!)",
+        "featured_foods": ["capybara_tart", "wombat_breve", "butter_tart_flight", "pallas_cat_puff"],
+        "excuses": [
+            "'By executive order of the Debate Society Presidency, Leo, your café shift has been reassigned to my locked mahogany parlor for an all-day 1-on-1 glucose and rhetoric briefing. Motion carried—move.'",
+            "'Do not argue, Leo—the motion is non-debatable. I cleared your shift so you can cater my closed-door presidential study parlor alone until dusk.'",
+        ],
+        "summary": "Yselle briskly requisitions Leo's entire daytime shift into her key-locked Mahogany Debate President's Parlour 1-on-1.",
+        "scene_intro": (
+            "Standing tall at the café entrance, **Yselle Marceau** presents an official society requisition slip, informs you your daytime "
+            "shift is adjourned, and escorts you into **Yselle's Locked Mahogany Debate President's Parlour**—turning the heavy brass key! "
+            "Having traded her formal blazer for a surprisingly daring private silk-and-velvet parlor outfit, she tries to look purely academic."
+        ),
+        "claude_directive": (
+            "ACTIVE MANDATORY 1-ON-1 YSELLE DAYTIME TAKEOVER ('Yselle's Locked Mahogany Debate President's Parlour'): Today aristocratic "
+            "Yselle locked Leo 1-on-1 in her private mahogany parlor for the entire daytime shift in a daring private parlor outfit. "
+            "Contrast her razor-sharp formal rhetoric with her scarlet embarrassment as rich tarts strain her waistcoat/seams across her regal hips and bust!"
+        ),
+    },
+    "saskia": {
+        "emoji": "🔭",
+        "location_id": "saskia_observatory_dome",
+        "name": "🔭✨ Saskia's Mandatory 1-on-1 Rooftop Observatory Dome Takeover",
+        "short_badge": "🔭 Saskia Private Takeover (1-on-1!)",
+        "featured_foods": ["otter_mocha", "red_panda_brioche", "nanaimo_bar_stack", "butter_tart_flight"],
+        "excuses": [
+            "'Um—Leo! I saved up three weeks of work-study favors to get your café shift covered... the rooftop observatory dome is keycard-locked for just the two of us all day! Please come up!'",
+            "'N-nobody else is allowed in the observatory dome today—I booked a mandatory all-day 1-on-1 solar-charting and hot-mocha session for us!'",
+        ],
+        "summary": "Shy Saskia musters all her courage to get Leo's shift covered and lock them 1-on-1 inside her cozy Rooftop Observatory Dome all day.",
+        "scene_intro": (
+            "Blushing furiously behind her thin-framed glasses, **Saskia Bellant** tugs your sleeve before your shift and guides you up "
+            "the spiral stairs into **Saskia's Private Rooftop Observatory Dome & Star-Chart Nook**, tapping her keycard to lock the hatch! "
+            "Nestled among heated blankets in a cute off-shoulder constellation private lounge outfit, she beams shyly over a tray of pastries."
+        ),
+        "claude_directive": (
+            "ACTIVE MANDATORY 1-ON-1 SASKIA DAYTIME TAKEOVER ('Saskia's Private Rooftop Observatory Dome & Star-Chart Nook'): Today shy "
+            "astrophysicist Saskia locked Leo 1-on-1 in her cozy rooftop observatory dome all day wearing a cute constellation lounge outfit. "
+            "Play up her sweet nerdy rapport with Leo and her stammering blush as pastries quickly round out her petite bookworm tummy and snug loungewear!"
+        ),
+    },
+    "leonie": {
+        "emoji": "📋",
+        "location_id": "leonie_events_suite",
+        "name": "📋🌿 Léonie's Mandatory 1-on-1 Executive Tasting Suite Takeover",
+        "short_badge": "📋 Léonie Private Takeover (1-on-1!)",
+        "featured_foods": ["wombat_breve", "butter_tart_flight", "quebec_poutine_bowl", "capybara_tart"],
+        "excuses": [
+            "'Clipboards down, Leo—I pulled Events Coordinator authority, got your café shift covered, and booked the top-floor executive tasting suite for a mandatory all-day 1-on-1 catering audit!'",
+            "'Zero scheduling conflicts allowed! My executive tasting lounge is locked until evening and you're serving me fresh test batches 1-on-1 all day!'",
+        ],
+        "summary": "Overworked Léonie pulls coordinator rank to lock Leo 1-on-1 inside her top-floor Executive Events Suite & Tasting Lounge all day.",
+        "scene_intro": (
+            "Tapping her tablet briskly, **Léonie Serrat** intercepts you outside The Gilded Finch, announces your shift has been reassigned "
+            "to executive quality control, and marches you into **Léonie's Locked Executive Events Suite & Tasting Lounge**—flipping the deadbolt! "
+            "Relaxing out of her campus blazer in a surprisingly bold private satin-and-knit lounge look, she exhales happily beside a loaded bakery cart."
+        ),
+        "claude_directive": (
+            "ACTIVE MANDATORY 1-ON-1 LÉONIE DAYTIME TAKEOVER ('Léonie's Locked Executive Events Suite & Tasting Lounge'): Today brisk coordinator "
+            "Léonie locked Leo 1-on-1 in her private top-floor tasting suite all day in a revealing off-duty lounge outfit under 'quality audit' "
+            "excuses. Highlight her bossy efficiency melting into flustered stress-grazing as pastries test her waistband and bust seams!"
+        ),
+    },
+}
+
+
+@functools.lru_cache(maxsize=64)
+def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, int], str]:
+    """
+    Schedules 1–2 random 1-on-1 private daytime takeover days per week across the 6 heroines
+    (`nessa`, `maelys`, `elowen`, `yselle`, `saskia`, `leonie`) strictly AFTER:
+      1. Week 1 Day 1 and the 24 fixed special-event days, AND
+      2. Ione's 178 priority private takeover days (`get_ione_takeover_days(seed)`),
+    while leaving ~1–2 open days per week as normal multi-girl café/campus shifts whenever open days allow.
+    """
+    ione_days = get_ione_takeover_days(int(seed))
+    seed_hash = int(
+        hashlib.sha256(f"weekly_heroine_takeover_52w_v30|{int(seed)}".encode("utf-8")).hexdigest()[:16],
+        16,
+    )
+    rng = random.Random(seed_hash)
+
+    schedule: Dict[Tuple[int, int], str] = {}
+    bag: List[str] = []
+
+    for w in range(1, SEMESTER_WEEKS + 1):
+        open_days = [
+            d
+            for d in range(1, DAYS_PER_WEEK + 1)
+            if not (w == 1 and d == 1)
+            and get_active_day_event(w, d) is None
+            and (w, d) not in ione_days
+        ]
+        n_open = len(open_days)
+        if n_open == 0:
+            continue
+        elif n_open == 1:
+            k = 1 if rng.random() < 0.50 else 0
+        elif n_open == 2:
+            k = 1
+        elif n_open == 3:
+            k = 2 if rng.random() < 0.72 else 1
+        else:
+            k = 2 if rng.random() < 0.85 else 1
+
+        if k <= 0:
+            continue
+
+        chosen_days = sorted(rng.sample(open_days, k=k))
+        used_this_week = set()
+        for d_pick in chosen_days:
+            if not bag or all(g in used_this_week for g in bag):
+                refill = list(WEEKLY_TAKEOVER_HEROINES)
+                rng.shuffle(refill)
+                bag.extend(refill)
+            pick_idx = next((i for i, g in enumerate(bag) if g not in used_this_week), 0)
+            cid = bag.pop(pick_idx)
+            used_this_week.add(cid)
+            schedule[(w, d_pick)] = cid
+
+    return schedule
+
+
+def _resolve_heroine_private_outfit_pool(cid: str, char_state: Optional[Dict[str, Any]] = None, is_special_invite: bool = False) -> List[str]:
+    """
+    Enforces each heroine's explicit minimum private-day threshold (`HEROINE_REVEALING_UNLOCK_DAYS`, 5..10 days):
+    - Once `private_days_with_leo >= min_days`: returns her 10 fairly revealing private outfits (`{cid}_private_1..10`).
+    - Before reaching `min_days`: returns cozy/date non-revealing attire.
+    """
+    priv_days = int(char_state.get("private_days_with_leo", 0)) if isinstance(char_state, dict) else 0
+    min_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 5))
+    if priv_days >= min_days:
+        return [f"{cid}_private_{i}" for i in range(1, 11)]
+    if is_special_invite:
+        return ["fancy_cocktail_soiree", "lounge_evening", "cafe_weekend", "daily_6"]
+    return ["lounge_evening", "cafe_weekend", "casual", "daily_1", "daily_2", "daily_6"]
+
+
+def get_heroine_weekly_takeover_event(
+    week: int,
+    day: int,
+    seed: int = 2026,
+    char_state: Optional[Dict[str, Any]] = None,
+) -> Optional[Dict[str, Any]]:
+    """Returns the mandatory 1-on-1 `heroine_takeover` event dict if `(week, day)` belongs to one of the 6 heroines."""
+    w, d = int(week), int(day)
+    if is_ione_takeover_day(w, d, seed):
+        return None
+    cid = get_weekly_heroine_takeover_schedule(int(seed)).get((w, d))
+    if not cid or cid not in HEROINE_PRIVATE_TAKEOVER_SPECS:
+        return None
+    spec = HEROINE_PRIVATE_TAKEOVER_SPECS[cid]
+    excuses = spec["excuses"]
+    excuse = excuses[(w * 7 + d * 3 + int(seed)) % len(excuses)]
+    priv_days = int(char_state.get("private_days_with_leo", 0)) if isinstance(char_state, dict) else 0
+    min_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 5))
+    unlocked = priv_days >= min_days
+    outfit_pool = _resolve_heroine_private_outfit_pool(cid, char_state, is_special_invite=False)
+    wardrobe_note = (
+        f"Having now spent {priv_days}+ private 1-on-1 days with Leo (meeting her {min_days}-day threshold!), she boldly wears one of her 10 fairly revealing private outfits!"
+        if unlocked
+        else f"At {priv_days}/{min_days} private days before her revealing private wardrobe unlocks, she wears cozy off-duty loungewear."
+    )
+    return {
+        "id": f"{cid}_takeover_w{w}_d{d}",
+        "kind": "heroine_takeover",
+        "heroine_id": cid,
+        "name": spec["name"],
+        "short_badge": spec["short_badge"],
+        "weeks_days": [(w, d)],
+        "location_id": spec["location_id"],
+        "wardrobe_category": "heroine_private_takeover" if unlocked else "daily",
+        "outfit_pool": outfit_pool,
+        "featured_foods": list(spec["featured_foods"]),
+        "feast_scale": 1.25,
+        "invite_excuse": excuse,
+        "summary": spec["summary"],
+        "scene_intro": spec["scene_intro"],
+        "claude_directive": f"{spec['claude_directive']} {wardrobe_note}",
+    }
+
+
+def get_mandatory_takeover_event(
+    week: int,
+    day: int,
+    seed: int = 2026,
+    char_states: Optional[Dict[str, Dict[str, Any]]] = None,
+) -> Optional[Dict[str, Any]]:
+    """
+    Unified mandatory daytime 1-on-1 takeover resolver:
+      1. Priority #1: Ione's 178 random private recovery-loft days (`ione_takeover`).
+      2. Priority #2: Weekly random 1-on-1 private takeover day for Nessa, Maëlys, Elowen, Yselle, Saskia, or Léonie (`heroine_takeover`).
+    """
+    ione_ev = get_ione_takeover_event(week, day, seed)
+    if ione_ev is not None:
+        return ione_ev
+    cid = get_weekly_heroine_takeover_schedule(int(seed)).get((int(week), int(day)))
+    cstate = char_states.get(cid) if (cid and isinstance(char_states, dict)) else None
+    return get_heroine_weekly_takeover_event(week, day, seed, char_state=cstate)
+
+
+# ==============================================================================
+# 6. DYNAMIC MILESTONE-TRIGGERED 1-ON-1 PRIVATE SPECIAL EVENT INVITATIONS
+#    (Triggered whenever Nessa, Maëlys, Elowen, Yselle, Saskia, or Léonie crosses
+#     her private-day unlock/anniversary thresholds OR permanent weight milestones!)
+# ==============================================================================
+HEROINE_MILESTONE_INVITE_THEMES: Dict[str, Dict[str, str]] = {
+    "nessa": {
+        "venue_title": "Candlelit Psychology Sunroom Private Tasting Date",
+        "invite_card": "A warm cinnamon-scented card tucked into Leo's apron pocket: 'Hypothesis confirmed, barista boy—I want you all to myself today for a private multi-course sunroom tasting. Come upstairs alone.'",
+        "event_intro": "Waiting behind the locked French doors of **Nessa's Cozy Psychology Tea Lounge & Sunroom** with warm amber fairy lights and a multi-tier pastry spread for two, **Nessa Quillan** greets you with a unusually flustered, possessive smile.",
+    },
+    "maelys": {
+        "venue_title": "Private Noir-Velvet Screening & Truffle Soirée for Two",
+        "invite_card": "A sleek matte-black envelope sealed in silver wax on Leo's binder: 'Private 1-on-1 screening & ganache service in my locked media suite today. No other guests permitted—do not keep me waiting.'",
+        "event_intro": "Inside the candlelit hush of **Maëlys's Private Velvet Screening & Media Suite**, **Maëlys Corven** clicks the door lock behind you and gestures to a plush chaise for two beside towers of dark-ganache pastries.",
+    },
+    "elowen": {
+        "venue_title": "Private Skylight Art-Loft Sweetheart Tea & Foam-Art Date",
+        "invite_card": "A pastel-pink hand-doodled card covered in tiny otters: 'Secret 1-on-1 VIP studio party in my top-floor art loft today!! Just you, me, and a mountain of cream puffs—nobody else allowed!'",
+        "event_intro": "Up in **Elowen's Sunlit Top-Floor Art-History Studio & Loft**, **Elowen Vauclair** latches the door with a glowing blush—having decorated her velvet posing settee with fairy lights and trays of sweet cream pastries just for the two of you.",
+    },
+    "yselle": {
+        "venue_title": "Closed-Door Presidential Parlour Private Banquet for Two",
+        "invite_card": "An ivory heavy-stock summons stamped with the Debate Presidency seal: 'You are hereby invited—exclusively and 1-on-1—to a private presidential pastry banquet in my locked mahogany parlor today.'",
+        "event_intro": "Behind the locked oak doors of **Yselle's Locked Mahogany Debate President's Parlour**, **Yselle Marceau** tries and fails to hide her scarlet blush beside a candlelit silver tea-and-mascarpone banquet set strictly for two.",
+    },
+    "saskia": {
+        "venue_title": "Private Starlight Observatory Dome Cocoa & Pastry Date",
+        "invite_card": "A constellation-stamped note slipped shyly under Leo's mug: 'I reserved the rooftop observatory dome for a private 1-on-1 stargazing pastry date just for us... please come alone!'",
+        "event_intro": "Beneath the warm fairy-lit copper curve of **Saskia's Private Rooftop Observatory Dome & Star-Chart Nook**, **Saskia Bellant** locks the hatch with trembling, happy fingers and leads you to a cozy blanket nest piled with warm brioches.",
+    },
+    "leonie": {
+        "venue_title": "Executive Top-Floor Conservatory Private VIP Tasting Date",
+        "invite_card": "A gold-bordered VIP pass clipped to Leo's schedule: 'Cleared my entire calendar AND yours for a private 1-on-1 conservatory tasting banquet in my locked executive suite. Attendance is mandatory (please)!'",
+        "event_intro": "Inside **Léonie's Locked Executive Events Suite & Tasting Lounge**, **Léonie Serrat** sets her tablet face-down for once, locks the suite door, and welcomes you to a private candlelit conservatory spread for two.",
+    },
+}
+
+
+def scan_and_queue_heroine_milestone_invites(game: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """
+    Checks Nessa, Maëlys, Elowen, Yselle, Saskia, and Léonie for newly crossed private-day
+    milestones (unlocking her 10 revealing private outfits at `min_days`, plus `+4` and `+8` private days)
+    AND permanent weight-gain milestones (`+4.5 kg`, `+12.5 kg`, `+25.0 kg`, `+41.0 kg`), queueing
+    a dynamic 1-on-1 Private Special Event Invitation in `game['pending_heroine_invites']`.
+    """
+    pending = game.setdefault("pending_heroine_invites", [])
+    newly_queued: List[Dict[str, Any]] = []
+    char_states = game.get("characters", {})
+
+    weight_milestones = [
+        ("weight_s2", 4.5, "Plush Curves Milestone (+4.5+ kg)"),
+        ("weight_s4", 12.5, "Lush Chubby Curves Milestone (+12.5+ kg)"),
+        ("weight_s6", 25.0, "Deeply Plump Curves Milestone (+25+ kg)"),
+        ("weight_s8", 41.0, "Lavishly Heavy Curves Milestone (+41+ kg)"),
+    ]
+
+    for cid in WEEKLY_TAKEOVER_HEROINES:
+        cstate = char_states.get(cid)
+        if not isinstance(cstate, dict):
+            continue
+        triggered = cstate.setdefault("triggered_private_milestones", [])
+        priv_days = int(cstate.get("private_days_with_leo", 0))
+        true_gain = max(0.0, float(cstate.get("fat_gain_kg", 0.0)) + float(cstate.get("lean_gain_kg", 0.0)))
+        min_rev_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 5))
+        h_name = CHARACTERS[cid]["name"]
+        h_emoji = CHARACTERS[cid]["emoji"]
+        theme = HEROINE_MILESTONE_INVITE_THEMES[cid]
+
+        priv_milestones = [
+            (
+                f"priv_unlock_{min_rev_days}",
+                min_rev_days,
+                f"🔓 {min_rev_days} Private Days — 10 Revealing Private Outfits Debut!",
+            ),
+            (
+                f"priv_anniv_{min_rev_days + 4}",
+                min_rev_days + 4,
+                f"💝 {min_rev_days + 4} Private Days — Deep Possessive Exclusivity Date!",
+            ),
+            (
+                f"priv_anniv_{min_rev_days + 8}",
+                min_rev_days + 8,
+                f"🔥 {min_rev_days + 8} Private Days — Total 1-on-1 Monopoly Banquet!",
+            ),
+        ]
+
+        for m_key, req_d, m_label in priv_milestones:
+            if priv_days >= req_d and m_key not in triggered:
+                triggered.append(m_key)
+                inv_obj = {
+                    "invite_uid": f"{cid}_{m_key}_w{game.get('week', 1)}d{game.get('day', 1)}",
+                    "heroine_id": cid,
+                    "milestone_key": m_key,
+                    "milestone_label": m_label,
+                    "title": f"{h_emoji}💝 {h_name}'s Private Special Event Invite: {theme['venue_title']} ({m_label})",
+                    "short_badge": f"{h_emoji}💝 {h_name.split()[0]} Private Invite ({m_label.split('—')[0].strip()})",
+                    "invite_excuse": theme["invite_card"],
+                }
+                pending.append(inv_obj)
+                newly_queued.append(inv_obj)
+
+        for w_key, req_kg, w_label in weight_milestones:
+            if true_gain >= req_kg and w_key not in triggered:
+                triggered.append(w_key)
+                inv_obj = {
+                    "invite_uid": f"{cid}_{w_key}_w{game.get('week', 1)}d{game.get('day', 1)}",
+                    "heroine_id": cid,
+                    "milestone_key": w_key,
+                    "milestone_label": w_label,
+                    "title": f"{h_emoji}💝 {h_name}'s Private Special Event Invite: {theme['venue_title']} ({w_label})",
+                    "short_badge": f"{h_emoji}💝 {h_name.split()[0]} Private Invite ({w_label})",
+                    "invite_excuse": theme["invite_card"],
+                }
+                pending.append(inv_obj)
+                newly_queued.append(inv_obj)
+
+    return newly_queued
+
+
+def build_heroine_milestone_invite_event(
+    invite_entry: Dict[str, Any],
+    week: int,
+    day: int,
+    char_state: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Materializes an accepted milestone `heroine_private_invite` into a full 1-on-1 `active_event` dict."""
+    cid = invite_entry["heroine_id"]
+    spec = HEROINE_PRIVATE_TAKEOVER_SPECS[cid]
+    theme = HEROINE_MILESTONE_INVITE_THEMES[cid]
+    h_name = CHARACTERS[cid]["name"]
+    priv_days = int(char_state.get("private_days_with_leo", 0)) if isinstance(char_state, dict) else 0
+    min_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 5))
+    unlocked = priv_days >= min_days
+    outfit_pool = _resolve_heroine_private_outfit_pool(cid, char_state, is_special_invite=True)
+    outfit_clause = (
+        f"Having reached {priv_days} private days with Leo (threshold: {min_days}), she explicitly dressed in one of her 10 fairly revealing private outfits just for him!"
+        if unlocked
+        else f"At {priv_days}/{min_days} private days before unlocking her 10 revealing private outfits, she dressed in a flattering cocktail/date look."
+    )
+    return {
+        "id": invite_entry["invite_uid"],
+        "kind": "heroine_private_invite",
+        "heroine_id": cid,
+        "milestone_label": invite_entry["milestone_label"],
+        "name": invite_entry["title"],
+        "short_badge": invite_entry["short_badge"],
+        "weeks_days": [(int(week), int(day))],
+        "location_id": spec["location_id"],
+        "wardrobe_category": "heroine_private_takeover" if unlocked else "special_occasion",
+        "outfit_pool": outfit_pool,
+        "featured_foods": list(spec["featured_foods"]),
+        "feast_scale": 1.34,
+        "invite_excuse": invite_entry["invite_excuse"],
+        "summary": f"{h_name} personally invited Leo 1-on-1 to her {theme['venue_title']} ({invite_entry['milestone_label']}).",
+        "scene_intro": f"{theme['event_intro']} *(Milestone Special Event: **{invite_entry['milestone_label']}**!)*",
+        "claude_directive": (
+            f"ACTIVE 1-ON-1 PRIVATE SPECIAL EVENT INVITATION FROM {h_name.upper()} ('{theme['venue_title']}' — {invite_entry['milestone_label']}): "
+            f"{h_name} personally invited Leo completely alone (1-on-1) after reaching this milestone! {outfit_clause} "
+            f"Play up her escalating romantic possessiveness, blushing pride/denial as rich banquet treats test her seams, and Leo's sweet 100% obliviousness!"
         ),
     }

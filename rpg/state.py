@@ -18,6 +18,7 @@ import streamlit as st
 from rpg.data import (
     CHARACTERS,
     LOCATIONS,
+    PRIVATE_LOCKED_LOCATION_IDS,
     SLOTS_PER_DAY,
     INTRADAY_SLOT_HOURS,
     AFTER_CLOSE_SLOT_IDX,
@@ -26,7 +27,14 @@ from rpg.data import (
     SEMESTER_MILESTONES,
 )
 from rpg.canadian_calendar import get_daily_canadian_weather
-from rpg.events import get_active_day_event, resolve_event_for_day, get_ione_takeover_event
+from rpg.events import (
+    get_active_day_event,
+    resolve_event_for_day,
+    get_ione_takeover_event,
+    get_mandatory_takeover_event,
+    scan_and_queue_heroine_milestone_invites,
+    build_heroine_milestone_invite_event,
+)
 from rpg.leo_persona import (
     ensure_leo_speech_memory,
     draw_fresh_animal_note,
@@ -250,12 +258,13 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
     elif active_ev and active_ev.get("kind") == "delphine_private":
         loc_id = active_ev.get("location_id", "vauclair_vip_suite")
         game["location_id"] = loc_id
-    elif active_ev and active_ev.get("kind") == "ione_takeover":
-        loc_id = "ione_recovery_loft"
+    elif active_ev and active_ev.get("kind") in ("ione_takeover", "heroine_takeover", "heroine_private_invite"):
+        tk_cid = active_ev.get("heroine_id", "ione")
+        loc_id = active_ev.get("location_id", "ione_recovery_loft")
         game["location_id"] = loc_id
         if game.get("current_scene"):
-            game["current_scene"]["present_ids"] = ["ione"]
-    elif loc_id not in LOCATIONS or loc_id in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft"):
+            game["current_scene"]["present_ids"] = [tk_cid]
+    elif loc_id not in LOCATIONS or loc_id in PRIVATE_LOCKED_LOCATION_IDS:
         loc_id = "gilded_finch"
         game["location_id"] = loc_id
 
@@ -386,6 +395,7 @@ def create_new_game(
         "new_campaign_beats": [],
         "last_night_hideaway_digest": None,
         "active_event": None,
+        "pending_heroine_invites": [],
         "story_log": [
             {
                 "turn": 1,
@@ -458,6 +468,7 @@ def ensure_game_state(llm_config: Optional[Dict[str, Any]] = None) -> Dict[str, 
     game.setdefault("new_campaign_beats", [])
     game.setdefault("last_night_hideaway_digest", None)
     game.setdefault("active_event", None)
+    game.setdefault("pending_heroine_invites", [])
     refresh_scene_spotlights(game)
     return game
 
@@ -525,7 +536,13 @@ def advance_to_next_slot(
             game["week"] = min(SEMESTER_WEEKS, game["week"] + 1)
     else:
         for cstate in game["characters"].values():
-            decay_intraday_bloat(cstate, overnight=False, hours_elapsed=hrs_elapsed)
+            decay_intraday_bloat(
+                cstate,
+                overnight=False,
+                hours_elapsed=hrs_elapsed,
+                week=game["week"],
+                day=game["day"],
+            )
 
     game["daily_weather"] = get_daily_canadian_weather(game["week"], game["day"], game["seed"])
     chosen_event: Optional[Dict[str, Any]] = None
@@ -534,21 +551,74 @@ def advance_to_next_slot(
         preferred_girl = "delphine"
         chosen_event = None
     else:
+        scan_and_queue_heroine_milestone_invites(game)
+        pending_invs = game.setdefault("pending_heroine_invites", [])
+
         # 1. Scheduled Delphine Private VIP Invites & Public University Events on their fixed calendar dates
         chosen_event = resolve_event_for_day(game["week"], game["day"], selected_event_id)
-        # 2. Otherwise, check if today is one of Ione's random mandatory daytime takeover days (Leo gets ZERO choice!)
+
+        # 2. Ione's 178 priority private takeover days ALWAYS retain priority!
         if chosen_event is None:
-            ione_tk = get_ione_takeover_event(game["week"], game["day"], game["seed"])
-            if ione_tk is not None:
-                chosen_event = ione_tk
+            ione_prio = get_ione_takeover_event(game["week"], game["day"], game["seed"])
+            if ione_prio is not None:
+                chosen_event = ione_prio
+
+        # 3. Dynamic Milestone-Triggered 1-on-1 Private Special Event Invitations from the 6 heroines
+        if chosen_event is None and pending_invs:
+            if isinstance(selected_event_id, str) and selected_event_id.startswith("decline_milestone_invite:"):
+                dec_uid = selected_event_id.split(":", 1)[1]
+                game["pending_heroine_invites"] = [iv for iv in pending_invs if iv.get("invite_uid") != dec_uid]
+            elif isinstance(selected_event_id, str) and selected_event_id.startswith("milestone_invite:"):
+                acc_uid = selected_event_id.split(":", 1)[1]
+                matched_iv = next((iv for iv in pending_invs if iv.get("invite_uid") == acc_uid), pending_invs[0])
+                game["pending_heroine_invites"] = [iv for iv in pending_invs if iv.get("invite_uid") != matched_iv.get("invite_uid")]
+                iv_cid = matched_iv["heroine_id"]
+                # Increment her private-day count right as she hosts Leo 1-on-1!
+                game["characters"][iv_cid]["private_days_with_leo"] = int(game["characters"][iv_cid].get("private_days_with_leo", 0)) + 1
+                chosen_event = build_heroine_milestone_invite_event(
+                    matched_iv, game["week"], game["day"], char_state=game["characters"][iv_cid]
+                )
+            elif selected_event_id in ("auto", "", None):
+                matched_iv = pending_invs.pop(0)
+                iv_cid = matched_iv["heroine_id"]
+                game["characters"][iv_cid]["private_days_with_leo"] = int(game["characters"][iv_cid].get("private_days_with_leo", 0)) + 1
+                chosen_event = build_heroine_milestone_invite_event(
+                    matched_iv, game["week"], game["day"], char_state=game["characters"][iv_cid]
+                )
+
+        # 4. Otherwise, check weekly random mandatory 1-on-1 heroine takeovers
+        if chosen_event is None:
+            mand_tk = get_mandatory_takeover_event(
+                game["week"], game["day"], game["seed"], char_states=game["characters"]
+            )
+            if mand_tk is not None:
+                tk_cid = mand_tk.get("heroine_id", "ione")
+                if tk_cid in game["characters"]:
+                    game["characters"][tk_cid]["private_days_with_leo"] = (
+                        int(game["characters"][tk_cid].get("private_days_with_leo", 0)) + 1
+                    )
+                # Re-fetch after incrementing so if today reaches her unlock threshold, her 10 revealing outfits activate today!
+                chosen_event = get_mandatory_takeover_event(
+                    game["week"], game["day"], game["seed"], char_states=game["characters"]
+                ) or mand_tk
+        elif chosen_event.get("kind") == "ione_takeover":
+            game["characters"]["ione"]["private_days_with_leo"] = (
+                int(game["characters"]["ione"].get("private_days_with_leo", 0)) + 1
+            )
+        elif chosen_event.get("kind") == "delphine_private":
+            game["characters"]["delphine"]["private_days_with_leo"] = (
+                int(game["characters"]["delphine"].get("private_days_with_leo", 0)) + 1
+            )
+
+        scan_and_queue_heroine_milestone_invites(game)
 
         if chosen_event:
             next_location_id = chosen_event["location_id"]
             if chosen_event["kind"] == "delphine_private":
                 preferred_girl = "delphine"
-            elif chosen_event["kind"] == "ione_takeover":
-                preferred_girl = "ione"
-        elif next_location_id not in LOCATIONS or next_location_id in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft"):
+            elif chosen_event["kind"] in ("ione_takeover", "heroine_takeover", "heroine_private_invite"):
+                preferred_girl = chosen_event.get("heroine_id", "ione")
+        elif next_location_id not in LOCATIONS or next_location_id in PRIVATE_LOCKED_LOCATION_IDS:
             next_location_id = "gilded_finch"
 
     game["active_event"] = chosen_event
@@ -675,10 +745,11 @@ def execute_multiweek_timeskip(
     rng = random.Random(game["seed"] + game["turn_count"] * 4253 + days_to_skip)
     mem = ensure_leo_speech_memory(game)
 
+    orig_w, orig_d = int(game["week"]), int(game["day"])
     report = simulate_timeskip(
         all_char_states=game["characters"],
-        start_week=game["week"],
-        start_day=game["day"],
+        start_week=orig_w,
+        start_day=orig_d,
         days_to_skip=days_to_skip,
         regime_key=regime_key,
         rng=rng,
@@ -686,6 +757,22 @@ def execute_multiweek_timeskip(
         include_thanksgiving_feast=include_thanksgiving_feast,
         thanksgiving_kcal_scale=thanksgiving_kcal_scale,
     )
+
+    # Tally 1-on-1 private takeover days elapsed during the skipped span so private-day unlocks & quirks stay accurate!
+    sw, sd = orig_w, orig_d
+    for _ in range(max(0, int(days_to_skip) - 1)):
+        sd += 1
+        if sd > DAYS_PER_WEEK:
+            sd = 1
+            sw = min(SEMESTER_WEEKS, sw + 1)
+        fx_ev = get_active_day_event(sw, sd)
+        if fx_ev and fx_ev.get("kind") == "delphine_private":
+            game["characters"]["delphine"]["private_days_with_leo"] = int(game["characters"]["delphine"].get("private_days_with_leo", 0)) + 1
+        elif fx_ev is None:
+            tk_ev = get_mandatory_takeover_event(sw, sd, game["seed"], char_states=game["characters"])
+            if tk_ev and tk_ev.get("heroine_id") in game["characters"]:
+                tcid = tk_ev["heroine_id"]
+                game["characters"][tcid]["private_days_with_leo"] = int(game["characters"][tcid].get("private_days_with_leo", 0)) + 1
 
     game["week"] = report["new_week"]
     game["day"] = report["new_day"]
@@ -700,11 +787,22 @@ def execute_multiweek_timeskip(
 
     ts_pub_ev = get_active_day_event(game["week"], game["day"])
     if ts_pub_ev is None:
-        ts_pub_ev = get_ione_takeover_event(game["week"], game["day"], game["seed"])
+        ts_pub_ev = get_mandatory_takeover_event(game["week"], game["day"], game["seed"], char_states=game["characters"])
     if ts_pub_ev:
+        if ts_pub_ev.get("kind") == "delphine_private":
+            game["characters"]["delphine"]["private_days_with_leo"] = int(game["characters"]["delphine"].get("private_days_with_leo", 0)) + 1
+        elif ts_pub_ev.get("kind") in ("ione_takeover", "heroine_takeover", "heroine_private_invite"):
+            tcid = ts_pub_ev.get("heroine_id", "ione")
+            if tcid in game["characters"]:
+                game["characters"][tcid]["private_days_with_leo"] = int(game["characters"][tcid].get("private_days_with_leo", 0)) + 1
+            if ts_pub_ev.get("kind") == "heroine_takeover":
+                ts_pub_ev = get_mandatory_takeover_event(game["week"], game["day"], game["seed"], char_states=game["characters"]) or ts_pub_ev
         next_location_id = ts_pub_ev["location_id"]
-    elif next_location_id in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft") or next_location_id not in LOCATIONS:
+    elif next_location_id in PRIVATE_LOCKED_LOCATION_IDS or next_location_id not in LOCATIONS:
         next_location_id = "gilded_finch"
+
+    scan_and_queue_heroine_milestone_invites(game)
+
     game["active_event"] = ts_pub_ev
     game["location_id"] = next_location_id
     game["turn_count"] += 1
@@ -719,8 +817,8 @@ def execute_multiweek_timeskip(
 
     if ts_pub_ev and ts_pub_ev.get("kind") == "delphine_private":
         present_ids = ["delphine"]
-    elif ts_pub_ev and ts_pub_ev.get("kind") == "ione_takeover":
-        present_ids = ["ione"]
+    elif ts_pub_ev and ts_pub_ev.get("kind") in ("ione_takeover", "heroine_takeover", "heroine_private_invite"):
+        present_ids = [ts_pub_ev.get("heroine_id", "ione")]
     elif ts_pub_ev and ts_pub_ev.get("kind") == "public_university":
         present_ids = select_present_girls(next_location_id, game["week"], 0, game["characters"], rng, active_event=ts_pub_ev)
     elif focus_girls:
@@ -843,6 +941,7 @@ def import_save_json(raw_json: str) -> Dict[str, Any]:
     loaded.setdefault("new_campaign_beats", [])
     loaded.setdefault("last_night_hideaway_digest", None)
     loaded.setdefault("active_event", None)
+    loaded.setdefault("pending_heroine_invites", [])
     loaded["daily_weather"] = get_daily_canadian_weather(
         int(loaded.get("week", 1)),
         int(loaded.get("day", 1)),

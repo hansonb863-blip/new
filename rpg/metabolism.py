@@ -16,6 +16,7 @@ from rpg.data import (
     SEMESTER_WEEKS,
     THANKSGIVING_WEEK,
     INTRADAY_SLOT_HOURS,
+    HEROINE_REVEALING_UNLOCK_DAYS,
 )
 from rpg.canadian_calendar import (
     get_active_canadian_holiday,
@@ -123,6 +124,8 @@ def get_weight_stage(true_gain_kg: float) -> int:
         return 9
 
 
+DELPHINE_LATE_S4_HABIT_START_KG = 16.0  # Late end of Stage 4 (+16.0 kg -> Stage 5+ rapid 3-phase progression)
+
 STAGE_LABELS = {
     0: "Trim Baseline Figure (No Permanent Gain)",
     1: "Subtle Permanent Softness (+1.8–4.5 kg Real Tissue)",
@@ -195,6 +198,9 @@ def init_character_state(char_id: str) -> Dict[str, Any]:
         "replaced_underwear": {},
         "destroyed_wardrobe_history": [],
         "episodic_memory": init_heroine_episodic_memory(char_id),
+        "private_days_with_leo": 0,
+        "triggered_private_milestones": [],
+        "late_s4_habit_start_abs_day": None,
         "cafe_visits": 0,
         "pastries_eaten": 0,
         "thanksgiving_feasts": 0,
@@ -289,6 +295,9 @@ def _upgrade_legacy_char_state(char_state: Dict[str, Any]) -> None:
     char_state.setdefault("replaced_outfits", {})
     char_state.setdefault("replaced_underwear", {})
     char_state.setdefault("destroyed_wardrobe_history", [])
+    char_state.setdefault("private_days_with_leo", 0)
+    char_state.setdefault("triggered_private_milestones", [])
+    char_state.setdefault("late_s4_habit_start_abs_day", None)
     ensure_heroine_episodic_memory(cid, char_state)
 
     # One-time migration fix: clear phantom stuck water bloat from older saves when stomach is already empty
@@ -427,6 +436,8 @@ def decay_intraday_bloat(
     char_state: Dict[str, Any],
     overnight: bool = False,
     hours_elapsed: float = 4.5,
+    week: Optional[int] = None,
+    day: Optional[int] = None,
 ) -> Dict[str, float]:
     """
     Models individualized hourly intraday digestion across `hours_elapsed` (or overnight),
@@ -486,6 +497,14 @@ def decay_intraday_bloat(
             )
             char_state["converted_intraday_kcal"] = float(char_state.get("converted_intraday_kcal", 0.0)) + absorbed_surplus
             converted_tissue_kg = d_fat + d_lean
+            if (
+                cid == "delphine"
+                and char_state["tissue_gain_kg"] >= DELPHINE_LATE_S4_HABIT_START_KG
+                and char_state.get("late_s4_habit_start_abs_day") is None
+                and week is not None
+                and day is not None
+            ):
+                char_state["late_s4_habit_start_abs_day"] = max(1, (int(week) - 1) * DAYS_PER_WEEK + int(day))
         elif float(char_state.get("unabsorbed_surplus_kcal", 0.0)) <= 4.0:
             char_state["unabsorbed_surplus_kcal"] = 0.0
 
@@ -1112,6 +1131,13 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "digestion_label": spec.get("digestion_label", "Balanced Digestion"),
         "last_bloat_faded_kg": round(float(char_state.get("last_bloat_faded_kg", 0.0)), 2),
         "last_bloat_converted_kg": round(float(char_state.get("last_bloat_converted_kg", 0.0)), 3),
+        "private_days_with_leo": int(char_state.get("private_days_with_leo", 0)),
+        "revealing_private_unlock_days": int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 0)),
+        "revealing_private_unlocked": bool(
+            cid not in HEROINE_REVEALING_UNLOCK_DAYS
+            or int(char_state.get("private_days_with_leo", 0)) >= int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 0))
+        ),
+        "late_s4_habit_start_abs_day": char_state.get("late_s4_habit_start_abs_day"),
         "total_weight_kg": round(scale_total_w, 2),
         "total_weight_lbs": round(scale_total_w * KG_TO_LBS, 1),
         "gained_kg": round(gained_scale_kg, 2),
@@ -2144,6 +2170,12 @@ def simulate_end_of_day_metabolism(
         cstate["fat_gain_kg"] = max(-2.5, cstate["fat_gain_kg"] + d_fat)
         cstate["lean_gain_kg"] = max(-1.0, cstate["lean_gain_kg"] + d_lean)
         cstate["tissue_gain_kg"] = cstate["fat_gain_kg"] + cstate["lean_gain_kg"]
+        if (
+            cid == "delphine"
+            and cstate["tissue_gain_kg"] >= DELPHINE_LATE_S4_HABIT_START_KG
+            and cstate.get("late_s4_habit_start_abs_day") is None
+        ):
+            cstate["late_s4_habit_start_abs_day"] = max(1, (int(week) - 1) * DAYS_PER_WEEK + int(day))
 
         # Compute end-of-day -> next-morning Post-Feast Satiety Hangover carryover (damped by new heavy-weight resistance!)
         new_heavy_res = get_heavy_weight_satiety_resistance(cstate)

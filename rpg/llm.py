@@ -242,9 +242,27 @@ def _describe_stage_for_novelist(
         f"  * Active Posture ({posture['label']}): She {posture['prose']}.\n"
         f"  * Wardrobe Malfunction ({malf['tier_badge']} — {malf['cause_tag']}): {malf['detail']}"
     )
+    priv_days_line = (
+        f"\n- PRIVATE 1-ON-1 DAYS WITH {player_name.upper()}: {m.get('private_days_with_leo', 0)} days"
+        + (
+            f" (10-Piece Fairly Revealing Private Wardrobe: {'UNLOCKED & WORN ON PRIVATE DAYS' if m.get('revealing_private_unlocked') else f'LOCKED until {m.get(\"revealing_private_unlock_days\", 5)} private days'})"
+            if m.get("revealing_private_unlock_days", 0) > 0
+            else ""
+        )
+    )
     habit_note = (
-        f"\n- DELPHINE'S STAGE-SPECIFIC WAGER HABIT WITH {player_name.upper()}: {spot['delphine_habit']['spotlight_prose']}"
+        f"\n- DELPHINE'S RAPIDLY ESCALATING LATE-STAGE-4 / STAGE-5+ HABIT WITH {player_name.upper()} "
+        f"({spot['delphine_habit']['badge']}): {spot['delphine_habit']['spotlight_prose']} "
+        f"(STRICT PHASE FIDELITY: Match her exact current phase—Phase 1 [Weeks 0–1]: hands & forearms only; "
+        f"Phase 2 [Weeks 2–3]: holding his head into her belly/lap/bosom, including daytime corner sneaks; "
+        f"Phase 3 [Week 4+]: shoving/capturing him inside her clothes against her fat legs/belly/bosom & bosom-belly or belly-lap overlaps!)"
         if spot.get("delphine_habit")
+        else ""
+    )
+    possessive_note = (
+        f"\n- ESCALATING OUT-OF-THE-ORDINARY POSSESSIVE QUIRK TOWARD {player_name.upper()}: {spot['possessive_quirk']['spotlight_prose']} "
+        f"(Actively dramatize this jealous/romantic behavioral quirk in her body language, dialogue, and rivalry toward any other girls present!)"
+        if spot.get("possessive_quirk")
         else ""
     )
 
@@ -279,7 +297,7 @@ def _describe_stage_for_novelist(
         f"- {rolls_folds_note}\n"
         f"- {bloat_note}\n"
         f"- {appetite_limit_note}\n"
-        f"- {malfunction_note}{habit_note}\n"
+        f"- {malfunction_note}{priv_days_line}{habit_note}{possessive_note}\n"
         f"{continuity_note}\n"
         f"- Eating Habit: When eating, she {sol['eating_habit']}.\n"
         f"{voice_directive}\n"
@@ -450,7 +468,7 @@ CURRENT CANADIAN CALENDAR, LIVE WEATHER & VENUE:
 {hol_line}
 {f"- ACTIVE SPECIAL EVENT TODAY: **{active_event['name']}** — {active_event['claude_directive']}" if active_event else ""}
 - Time Slot & Venue: {slot_name} — **{loc['name']}** ({loc['desc']})
-- Delphine's Secret After-Close Hideaway Active? {"YES — Delphine lured Leo completely ALONE after closing hours into her locked Velvet Mezzanine hideaway (zero other students present), wearing a fairly revealing outfit to win her wager—and initiating her Stage 3–4 belly-play habit or Stage 5+ shoving-him-inside-her-clothes (bosom-meets-belly crease / belly-covers-lap overlap) habit while Leo stays 100% airheaded and earnest!" if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove") else "No (daytime campus & café shift)"}
+- Delphine's Secret After-Close Hideaway Active? {"YES — Delphine lured Leo completely ALONE after closing hours into her locked Velvet Mezzanine hideaway (zero other students present), wearing a fairly revealing outfit to win her wager—and acting out her exact active habit phase from her character block below (early Stage 3–4 belly-play, OR starting at Late Stage 4 [+16+ kg] into Stage 5+: Phase 1 [Weeks 0–1] hands & forearms -> Phase 2 [Weeks 2–3] holding his head into her belly/lap/bosom -> Phase 3 [Week 4+] shoving/capturing him inside her clothes against her fat legs/belly/bosom and bosom-belly or belly-lap overlaps) while Leo stays 100% airheaded and earnest!" if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove") else "No (daytime campus & café shift — note that if Delphine is present and in Phase 2 or Phase 3, she also sneaks bold secluded booth/corner moments with Leo during daytime shifts!)"}
 {ms_line}
 
 CHARACTERS IN THIS SCENE:

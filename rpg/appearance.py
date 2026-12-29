@@ -7,7 +7,13 @@ and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMA
 """
 
 from typing import Dict, Any, Tuple, List, Optional
-from rpg.data import CHARACTERS, LOCATIONS, AFTER_CLOSE_SLOT_IDX
+from rpg.data import (
+    CHARACTERS,
+    LOCATIONS,
+    AFTER_CLOSE_SLOT_IDX,
+    PRIVATE_LOCKED_LOCATION_IDS,
+    HEROINE_REVEALING_UNLOCK_DAYS,
+)
 from rpg.events import get_outfit_category_info
 from rpg.canadian_calendar import get_daily_canadian_weather, get_season_for_week
 from rpg.metabolism import (
@@ -101,6 +107,66 @@ WARDROBE_LABELS: Dict[str, str] = {
     "ione_private_18": "⚡ Ione Private Loft #18: Sheer Mesh Bolero, Emerald Plunge Bra & V-Seam Leggings",
     "ione_private_19": "⚡ Ione Private Loft #19: Bare-Back Cream Halter Micro-Crop & Velvet-Piped Shorts",
     "ione_private_20": "⚡ Ione Private Loft #20: Loosely Knotted Pine Terry Spa Wrap & Plunge Bralette",
+    "nessa_private_1": "🦊 Nessa Revealing Private #1: Plunging Cinnamon Wrap Crop & Velvet Micro-Shorts",
+    "nessa_private_2": "🦊 Nessa Revealing Private #2: Open Burgundy Cashmere Bolero, Sheer Lace Bralette & Booty Shorts",
+    "nessa_private_3": "🦊 Nessa Revealing Private #3: Backless Amber Keyhole Halter & Low-Slung Satin Shorts",
+    "nessa_private_4": "🦊 Nessa Revealing Private #4: Deep-V Copper Corset Cami & Slit Lounge Mini-Skirt",
+    "nessa_private_5": "🦊 Nessa Revealing Private #5: Under-Bust Waffle Bolero, Strappy Plunge Bra & Micro-Shorts",
+    "nessa_private_6": "🦊 Nessa Revealing Private #6: Plunging Sheer-Panel Bodysuit & Off-Shoulder Cashmere Robe",
+    "nessa_private_7": "🦊 Nessa Revealing Private #7: Front-Tie Honey Satin Bandeau & High-Cut Velvet Shorts",
+    "nessa_private_8": "🦊 Nessa Revealing Private #8: Low-Cut Chestnut Crisscross Halter Micro-Dress",
+    "nessa_private_9": "🦊 Nessa Revealing Private #9: Sheer-Mesh Cinnamon Crop, Copper Balconette & V-Dip Leggings",
+    "nessa_private_10": "🦊 Nessa Revealing Private #10: Parted Garnet Velvet Peignoir, Plunge Cami & Tap Shorts",
+    "maelys_private_1": "🐈‍⬛ Maëlys Revealing Private #1: Plunging Obsidian Cowl Cami, Micro-Shorts & Sheer Kimono",
+    "maelys_private_2": "🐈‍⬛ Maëlys Revealing Private #2: Boned Dark-Plum Plunge Bustier & Low-Rise Slit Silk Trousers",
+    "maelys_private_3": "🐈‍⬛ Maëlys Revealing Private #3: Bare-Back Charcoal Keyhole Crop & High-Slit Satin Micro-Skirt",
+    "maelys_private_4": "🐈‍⬛ Maëlys Revealing Private #4: Sheer Noir-Lace Bolero, Chained Satin Bandeau & Velvet Shorts",
+    "maelys_private_5": "🐈‍⬛ Maëlys Revealing Private #5: Deep-Plunge Midnight Velvet Bodysuit & Sheer Wrap Sarong",
+    "maelys_private_6": "🐈‍⬛ Maëlys Revealing Private #6: Off-Shoulder Pewter Satin Side-Lace Micro-Slip Dress",
+    "maelys_private_7": "🐈‍⬛ Maëlys Revealing Private #7: Front-Clasp Obsidian Corset Crop & Second-Skin Leggings",
+    "maelys_private_8": "🐈‍⬛ Maëlys Revealing Private #8: Sheer Smoke-Organza Tie-Front Crop, Lace Bra & Satin Shorts",
+    "maelys_private_9": "🐈‍⬛ Maëlys Revealing Private #9: Strappy Crisscross Amethyst Velvet Crop & Bias Tap Shorts",
+    "maelys_private_10": "🐈‍⬛ Maëlys Revealing Private #10: Unfastened Black Silk-Velvet Robe & Ringed Plunge Bustier",
+    "elowen_private_1": "🍓 Elowen Revealing Private #1: Single-Ribbon Pink Bolero, Plunge Lace Bra & Ruffled Micro-Shorts",
+    "elowen_private_2": "🍓 Elowen Revealing Private #2: Low Off-Shoulder Blush Crop Sweater & Gingham Micro-Skort",
+    "elowen_private_3": "🍓 Elowen Revealing Private #3: Plunging Pastel-Berry Velvet Babydoll Cami & Satin Tap Shorts",
+    "elowen_private_4": "🍓 Elowen Revealing Private #4: Backless Cherry Halter Crop & Ribbon-Side Satin Shorts",
+    "elowen_private_5": "🍓 Elowen Revealing Private #5: Deep-Scoop Sky-Blue Eyelet Corset Crop & Sheer Micro-Skirt",
+    "elowen_private_6": "🍓 Elowen Revealing Private #6: Front-Knotted Rose Satin Bandeau & Pointelle Booty Shorts",
+    "elowen_private_7": "🍓 Elowen Revealing Private #7: Sheer Lilac Chiffon Wrap, Strawberry Plunge Bustier & Velvet Shorts",
+    "elowen_private_8": "🍓 Elowen Revealing Private #8: Keyhole Peppermint Rib Halter Bodysuit & Open Cropped Cardigan",
+    "elowen_private_9": "🍓 Elowen Revealing Private #9: Low-Cut Peach Satin Lace-Trimmed Corset Mini-Romper",
+    "elowen_private_10": "🍓 Elowen Revealing Private #10: Off-Shoulder Blush Silk Studio Robe & Lace Plunge Set",
+    "yselle_private_1": "⚖️ Yselle Revealing Private #1: Deep-Plunge Imperial-Plum Silk Wrap Crop & Velvet Micro-Shorts",
+    "yselle_private_2": "⚖️ Yselle Revealing Private #2: Bare-Shoulder Navy Satin Plunge Corset Waistcoat & Slit Trousers",
+    "yselle_private_3": "⚖️ Yselle Revealing Private #3: Backless Ivory Silk Keyhole Halter & Burgundy Velvet Micro-Skirt",
+    "yselle_private_4": "⚖️ Yselle Revealing Private #4: Knotted Sheer-Silk Shirt, Plum Lace Balconette & Satin Tap Shorts",
+    "yselle_private_5": "⚖️ Yselle Revealing Private #5: Boned Amethyst Velvet Bustier Crop & High-Cut Lounge Shorts",
+    "yselle_private_6": "⚖️ Yselle Revealing Private #6: Plunging Oxblood Satin Side-Slit Halter Lounge Slip",
+    "yselle_private_7": "⚖️ Yselle Revealing Private #7: Sheer Charcoal Mesh Bolero, Navy Plunge Bandeau & Micro-Shorts",
+    "yselle_private_8": "⚖️ Yselle Revealing Private #8: Front-Laced Dark-Plum Corset Cami & Black Silk Leggings",
+    "yselle_private_9": "⚖️ Yselle Revealing Private #9: Off-Shoulder Ivory Draped Satin Crop & Wine-Velvet Mini-Skort",
+    "yselle_private_10": "⚖️ Yselle Revealing Private #10: Parted Midnight-Plum Velvet Robe & Lace-Satin Plunge Bustier",
+    "saskia_private_1": "🔭 Saskia Revealing Private #1: Low Off-Shoulder Constellation Micro-Crop & Starry Booty Shorts",
+    "saskia_private_2": "🔭 Saskia Revealing Private #2: Plunging Twilight-Violet Tie-Under-Bust Top & Micro-Shorts",
+    "saskia_private_3": "🔭 Saskia Revealing Private #3: Crescent-Clasp Indigo Velvet Plunge Cami & Celestial Micro-Skirt",
+    "saskia_private_4": "🔭 Saskia Revealing Private #4: Sheer Star-Mesh Bolero, Satin Plunge Bralette & Velvet Shorts",
+    "saskia_private_5": "🔭 Saskia Revealing Private #5: Backless Moonlight Keyhole Halter Crop & Midnight Tap Shorts",
+    "saskia_private_6": "🔭 Saskia Revealing Private #6: Cosmic-Violet Sheer-Lace Babydoll Slip & Ruffled Micro-Shorts",
+    "saskia_private_7": "🔭 Saskia Revealing Private #7: Single-Star-Pin Cropped Cardigan, Lace Plunge Demi & Shorts",
+    "saskia_private_8": "🔭 Saskia Revealing Private #8: Deep-Scoop Indigo Velvet Corset Crop & Sheer-Panel Leggings",
+    "saskia_private_9": "🔭 Saskia Revealing Private #9: Strappy Crisscross Starlight Satin Crop & Velvet Mini-Skort",
+    "saskia_private_10": "🔭 Saskia Revealing Private #10: Parted Midnight-Velvet Observatory Robe & Twilight Lace Plunge Set",
+    "leonie_private_1": "📋 Léonie Revealing Private #1: Knotted Emerald Satin Blouse, Sheer Lace Plunge Bra & Micro-Shorts",
+    "leonie_private_2": "📋 Léonie Revealing Private #2: Deep-V Forest-Green Off-Shoulder Wrap Crop & High-Cut Shorts",
+    "leonie_private_3": "📋 Léonie Revealing Private #3: Boned Black Satin Plunge Bustier & Tight Pine-Velvet Micro-Skirt",
+    "leonie_private_4": "📋 Léonie Revealing Private #4: Backless Emerald Ring-Clasp Halter Crop & Satin Lounge Pants",
+    "leonie_private_5": "📋 Léonie Revealing Private #5: Open Sheer-Mesh Bolero, Forest Plunge Bralette & Tap Shorts",
+    "leonie_private_6": "📋 Léonie Revealing Private #6: Plunging Pine-Silk Gold-Chain High-Slit Lounge Slip",
+    "leonie_private_7": "📋 Léonie Revealing Private #7: Half-Zipped Cropped Satin Bustier & Emerald Velvet Booty Shorts",
+    "leonie_private_8": "📋 Léonie Revealing Private #8: Strappy Crisscross Emerald-Ivory Crop Cami & Slit Mini-Skort",
+    "leonie_private_9": "📋 Léonie Revealing Private #9: Off-Shoulder Olive Keyhole Bodysuit & Sheer Chiffon Wrap Skirt",
+    "leonie_private_10": "📋 Léonie Revealing Private #10: Parted Emerald Satin Executive Robe & Black Lace Plunge Bustier",
 }
 
 UNDERWEAR_LABELS: Dict[str, str] = {
@@ -689,9 +755,6 @@ def select_character_outfit(
     spec = CHARACTERS[cid]
     wardrobe = spec["wardrobe"]
 
-    if override and override != "auto" and override in wardrobe:
-        return override, WARDROBE_LABELS.get(override, override.title()), wardrobe[override]
-
     broken_today = char_state.get("broken_outfits_today", {}) if char_state else {}
     locked_broken = char_state.get("locked_broken_outfit_today") if char_state else None
     is_hideaway_turn = (cid == "delphine") and (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove")
@@ -700,6 +763,21 @@ def select_character_outfit(
         location_id == "ione_recovery_loft"
         or (active_event and active_event.get("kind") == "ione_takeover")
     )
+    is_heroine_private_turn = (cid not in ("ione", "delphine")) and (
+        (active_event and active_event.get("kind") in ("heroine_takeover", "heroine_private_invite") and active_event.get("heroine_id") == cid)
+        or (LOCATIONS.get(location_id, {}).get("is_private_takeover") and cid in LOCATIONS.get(location_id, {}).get("frequent_girls", []))
+    )
+    priv_days_now = int(char_state.get("private_days_with_leo", 0)) if char_state else 0
+    req_priv_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 0))
+    revealing_private_unlocked = (cid not in HEROINE_REVEALING_UNLOCK_DAYS) or (priv_days_now >= req_priv_days)
+
+    if override and override != "auto" and override in wardrobe:
+        # Explicitly enforce that the 6 girls' 10 revealing private outfits require reaching their private-day minimum AND private context
+        if cid in HEROINE_REVEALING_UNLOCK_DAYS and override.startswith(f"{cid}_private_"):
+            if revealing_private_unlocked and is_heroine_private_turn:
+                return override, WARDROBE_LABELS.get(override, override.title()), wardrobe[override]
+        else:
+            return override, WARDROBE_LABELS.get(override, override.title()), wardrobe[override]
 
     # If an outfit broke earlier in this same context today, she is stuck dealing with that broken outfit!
     if locked_broken and locked_broken in wardrobe:
@@ -709,8 +787,17 @@ def select_character_outfit(
         elif is_ione_loft_turn:
             if locked_broken.startswith("ione_private_"):
                 return locked_broken, WARDROBE_LABELS.get(locked_broken, locked_broken.title()), wardrobe[locked_broken]
+        elif is_heroine_private_turn:
+            if locked_broken.startswith(f"{cid}_private_") and revealing_private_unlocked:
+                return locked_broken, WARDROBE_LABELS.get(locked_broken, locked_broken.title()), wardrobe[locked_broken]
+            if not locked_broken.startswith(f"{cid}_private_") and not locked_broken.startswith("after_close_"):
+                return locked_broken, WARDROBE_LABELS.get(locked_broken, locked_broken.title()), wardrobe[locked_broken]
         else:
-            if not locked_broken.startswith("after_close_") and not locked_broken.startswith("ione_private_"):
+            if (
+                not locked_broken.startswith("after_close_")
+                and not locked_broken.startswith("ione_private_")
+                and "_private_" not in locked_broken
+            ):
                 return locked_broken, WARDROBE_LABELS.get(locked_broken, locked_broken.title()), wardrobe[locked_broken]
 
     if is_ione_loft_turn:
@@ -720,6 +807,28 @@ def select_character_outfit(
         if ip_pool:
             pick_ip = ip_pool[(int(week) * 7 + int(day) * 3 + int(seed)) % len(ip_pool)]
             return pick_ip, WARDROBE_LABELS.get(pick_ip, pick_ip.title()), wardrobe[pick_ip]
+
+    if is_heroine_private_turn:
+        if revealing_private_unlocked:
+            rev_priv_keys = [f"{cid}_private_{i}" for i in range(1, 11) if f"{cid}_private_{i}" in wardrobe]
+            unbroken_rp = [rk for rk in rev_priv_keys if rk not in broken_today]
+            rp_pool = unbroken_rp if unbroken_rp else rev_priv_keys
+            if rp_pool:
+                pick_rp = rp_pool[(int(week) * 7 + int(day) * 3 + sum(ord(c) for c in cid) + int(seed)) % len(rp_pool)]
+                return pick_rp, WARDROBE_LABELS.get(pick_rp, pick_rp.title()), wardrobe[pick_rp]
+        else:
+            # Before reaching her explicit private-day minimum (5..10 days), wear cozy/date non-revealing attire
+            early_pool = (
+                ["fancy_cocktail_soiree", "lounge_evening", "cafe_weekend", "daily_6"]
+                if (active_event and active_event.get("kind") == "heroine_private_invite")
+                else ["lounge_evening", "cafe_weekend", "casual", "daily_1", "daily_2", "daily_6"]
+            )
+            valid_early = [ek for ek in early_pool if ek in wardrobe and ek not in broken_today] or [
+                ek for ek in early_pool if ek in wardrobe
+            ]
+            if valid_early:
+                pick_e = valid_early[(int(week) * 5 + int(day) * 3 + sum(ord(c) for c in cid)) % len(valid_early)]
+                return pick_e, WARDROBE_LABELS.get(pick_e, pick_e.title()), wardrobe[pick_e]
 
     if is_hideaway_turn:
         revealing_keys = [
@@ -872,6 +981,8 @@ def select_character_underwear(
         ukey = "wager_seductive" if (rot != 3 and "wager_seductive" in u_wardrobe) else "romantic_lace"
     elif cid == "ione" and outfit_key.startswith("ione_private_"):
         ukey = "ione_sauna_set" if (rot != 3 and "ione_sauna_set" in u_wardrobe) else "romantic_lace"
+    elif "_private_" in outfit_key:
+        ukey = "romantic_lace" if (rot != 3 and "romantic_lace" in u_wardrobe) else "daily_signature"
     elif outfit_key in ("formal", "formal_winter") or outfit_key.startswith("fancy_"):
         ukey = "formal_sculpt" if (rot != 3 or "romantic_lace" not in u_wardrobe) else "romantic_lace"
     elif outfit_key in ("casual", "lounge_evening"):
@@ -1365,22 +1476,47 @@ def get_delphine_stage_habit_note(
     stage: int,
     slot_idx: int = 0,
     location_id: str = "gilded_finch",
+    week: int = 1,
+    day: int = 1,
+    true_gain_kg: float = 0.0,
+    char_state: Optional[Dict[str, Any]] = None,
+    active_event: Optional[Dict[str, Any]] = None,
 ) -> Optional[Dict[str, Any]]:
     """
-    Returns Delphine's stage-specific private wager habit with Leo:
-      - Stage 3–4 (+8 to +18 kg): Habit of getting Leo to play with, press, and knead her soft belly.
-      - Stage 5+ (+18 to +50+ kg): Shoves/guides Leo inside her straining clothes and holds him right where
-        her heavy bosom meets her belly OR underneath the deep overlap where her belly covers her lap!
+    Returns Delphine's progressive private & sneaking wager habit with Leo:
+      - Stage 3 through early/mid Stage 4 (+8.0 to <+16.0 kg): Gentle belly-play habit (guiding his palms over her soft tummy).
+      - Starting at the LATE END OF STAGE 4 (+16.0+ kg) and progressing rapidly over weeks across Stage 5+ (2 weeks per phase):
+          * Phase 1 (Weeks 0–1 / Days 0–13): Starts with his HANDS AND ARMS—pulling both of Leo's hands and forearms under/onto
+            her straining clothes against her doughy-soft belly, waist rolls, and plush curves (1-on-1 hideaway & private invites).
+          * Phase 2 (Weeks 2–3 / Days 14–27): Escalates to HOLDING HIS HEAD directly into her BELLY / LAP / BOSOM (in her 1-on-1
+            hideaway/invites PLUS sneaking bold corner/booth moments during daytime shifts!).
+          * Phase 3 (Week 4+ / Days 28+): Full capture—SHOVING / CAPTURING LEO INSIDE HER CLOTHES and holding him pressed against
+            her FAT LEGS / BELLY / BOSOM and/or enveloped in the OVERLAP OF HER BOSOM AND BELLY or BELLY AND LAP (both 1-on-1 and
+            during shameless secluded corner/booth ambushes on daytime shifts!).
     """
-    if cid != "delphine" or stage < 3:
+    eff_gain = float(true_gain_kg)
+    if eff_gain <= 0.0 and isinstance(char_state, dict):
+        eff_gain = max(0.0, float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0)))
+
+    if cid != "delphine" or (stage < 3 and eff_gain < 8.0):
         return None
 
-    in_hideaway = (int(slot_idx) == AFTER_CLOSE_SLOT_IDX) or (location_id == "vauclair_alcove")
-    where_phrase = "up in her Velvet Mezzanine hideaway" if in_hideaway else "whenever she gets Leo to herself"
+    in_private = (
+        int(slot_idx) == AFTER_CLOSE_SLOT_IDX
+        or location_id in ("vauclair_alcove", "vauclair_vip_suite")
+        or bool(active_event and active_event.get("kind") == "delphine_private")
+    )
+    where_phrase = "up in her Velvet Mezzanine hideaway" if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove") else (
+        "during their 1-on-1 private VIP date" if in_private else "whenever she gets Leo to herself"
+    )
 
-    if stage in (3, 4):
+    # Early/Mid Stage 3–4 (+8.0 to <16.0 kg): before the late-Stage-4 rapid escalation begins
+    if stage < 5 and eff_gain < 16.0:
         return {
             "tier": "stage_3_4_belly_play",
+            "phase": 0,
+            "days_since_late_s4": 0,
+            "daytime_sneak_active": False,
             "badge": "👑 Stage 3–4 Wager Habit: Getting Leo to Play With Her Soft Belly",
             "button_label": "👑 Indulge Delphine's Habit (Play With & Knead Her Soft Belly)",
             "spotlight_prose": (
@@ -1390,18 +1526,370 @@ def get_delphine_stage_habit_note(
                 f"transparent excuses about proofing dough and winter-mammal insulation!"
             ),
         }
-    else:
+
+    # Late End of Stage 4 (+16.0+ kg) & Stage 5+: Rapid 2-weeks-per-phase 3-Phase Progression!
+    cur_abs_day = max(1, (int(week) - 1) * 7 + int(day))
+    start_abs = char_state.get("late_s4_habit_start_abs_day") if isinstance(char_state, dict) else None
+    if start_abs is None:
+        start_abs = cur_abs_day
+        if isinstance(char_state, dict):
+            char_state["late_s4_habit_start_abs_day"] = cur_abs_day
+    days_elapsed = max(0, cur_abs_day - int(start_abs))
+    weeks_elapsed = days_elapsed / 7.0
+    stage_prefix = "Late Stage 4" if stage == 4 else f"Stage {stage}"
+
+    if days_elapsed < 14:
+        days_to_p2 = 14 - days_elapsed
         return {
-            "tier": "stage_5_plus_fold_embrace",
-            "badge": "👑 Stage 5+ Wager Habit: Inside Her Clothes (Bosom-Belly Crease & Lap Overlap)",
-            "button_label": "👑 Indulge Delphine's Stage 5+ Habit (Inside Her Clothes: Bosom-Belly & Lap Overlap)",
+            "tier": "stage_5_p1_hands_arms",
+            "phase": 1,
+            "days_since_late_s4": days_elapsed,
+            "daytime_sneak_active": False,
+            "badge": f"👑 {stage_prefix} Rapid Escalation — Phase 1/3 (Weeks 0–1): Hands & Forearms Under Her Clothes",
+            "button_label": "👑 Indulge Delphine's Phase 1 Habit (Hands & Arms Against Her Curves)",
             "spotlight_prose": (
-                f"**Delphine's Stage 5+ Intimate Fold Habit:** At her lush, heavy plushness {where_phrase}, she boldly pulls "
-                f"Leo close and shoves him (guiding and holding both of his hands and forearms) right inside her straining "
-                f"clothes—pressing him deep into the hot, velvety crease **where her heavy bosom meets her rounded upper belly**, "
-                f"or holding him snugly underneath **the heavy overlap fold where her plush apron belly covers her lap**!"
+                f"**Delphine's {stage_prefix} Rapid Escalation — Phase 1 of 3 (Hands & Arms · Day {days_elapsed + 1}/14, "
+                f"Phase 2 in {days_to_p2}d):** Starting at the late end of Stage 4, her possessiveness is escalating fast! "
+                f"Right now {where_phrase}, she starts with **Leo's hands and arms**—pulling both of his hands and forearms "
+                f"onto and beneath her straining clothes, holding them pressed tight against her doughy-soft belly, thick "
+                f"waist rolls, and warm curves under breathless 'thermal-check' excuses!"
             ),
         }
+    elif days_elapsed < 28:
+        days_to_p3 = 28 - days_elapsed
+        venue_clause = (
+            f"{where_phrase}, hands and arms are no longer enough—she cradles Leo's head in both arms and **holds his head "
+            f"and face pressed deep into her pillowy-soft belly, wide cushioned lap, or heavy bosom**!"
+            if in_private
+            else "Unable to wait until closing hours anymore, she **sneaks Leo into secluded booth corners, high bookstack "
+            "aisles, and back-counter alcoves right during daytime shifts** to cradle his head in both arms and **hold his "
+            "head pressed deep into her soft belly, plush lap, or heavy bosom** whenever onlookers turn away!"
+        )
+        return {
+            "tier": "stage_5_p2_head_embrace",
+            "phase": 2,
+            "days_since_late_s4": days_elapsed,
+            "daytime_sneak_active": not in_private,
+            "badge": f"👑 {stage_prefix} Rapid Escalation — Phase 2/3 (Weeks 2–3): Holding His Head Into Her Belly / Lap / Bosom",
+            "button_label": "👑 Indulge Delphine's Phase 2 Habit (Holding His Head Into Belly/Lap/Bosom)",
+            "spotlight_prose": (
+                f"**Delphine's {stage_prefix} Rapid Escalation — Phase 2 of 3 (Head Into Belly / Lap / Bosom · Week {weeks_elapsed:.1f}, "
+                f"Phase 3 in {days_to_p3}d):** Her rapid weekly progression has surged past hands and arms! {venue_clause}"
+            ),
+        }
+    else:
+        venue_clause = (
+            f"{where_phrase}, she goes all the way—**shoving and capturing Leo right inside her straining clothes**, holding "
+            f"him pressed tight against her **fat legs, heavy belly, and plush bosom**, and/or enveloping him deep inside "
+            f"**the hot, velvety overlap where her bosom rests on her belly** or **the heavy overlap where her belly covers her lap**!"
+            if in_private
+            else "Even during **daytime shifts**, she boldly tugs Leo into high-backed booth corners and secluded alcoves "
+            "whenever rivals look away—**shoving and capturing him right inside her straining coat, sweater, or dress** and "
+            "holding him pressed tight against her **fat legs, heavy belly, and plush bosom**, or trapping him snugly inside "
+            "**the deep overlap of her bosom and belly** and **the heavy overlap of her belly and lap**!"
+        )
+        return {
+            "tier": "stage_5_p3_full_clothes_capture",
+            "phase": 3,
+            "days_since_late_s4": days_elapsed,
+            "daytime_sneak_active": not in_private,
+            "badge": f"👑🔥 {stage_prefix} Rapid Escalation — Phase 3/3 (Week 4+): Capturing Leo Inside Her Clothes & Overlaps",
+            "button_label": "👑🔥 Indulge Delphine's Phase 3 Habit (Captured Inside Her Clothes & Overlaps)",
+            "spotlight_prose": (
+                f"**Delphine's {stage_prefix} Rapid Escalation — Phase 3 of 3 (Full Capture Inside Clothes & Overlaps · "
+                f"Week {weeks_elapsed:.1f} since Late Stage 4):** Her rapid multi-week escalation has reached total physical "
+                f"monopoly! {venue_clause}"
+            ),
+        }
+
+
+HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
+    "ione": [
+        {
+            "tier": 1,
+            "min_gain_kg": 4.0,
+            "min_private_days": 6,
+            "badge": "⚡ Tier 1 Possessive Spark: Hip-Checking Rivals Off Leo's Counter",
+            "prose": (
+                "**Ione's Out-of-the-Ordinary Possessiveness (Tier 1):** Unusually territorial for the laid-back varsity star, "
+                "she plants her elbow across the espresso pick-up mat, cheerfully hip-checks rival girls half a step aside, and "
+                "insists Leo's uneven test-batch pastries are 'strictly reserved for Kinesiology carb-loading.'"
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 11.0,
+            "min_private_days": 18,
+            "badge": "⚡ Tier 2 Jealous Claiming: Hauling Leo Close & Mutual Hand-Feeding",
+            "prose": (
+                "**Ione's Out-of-the-Ordinary Possessiveness (Tier 2):** Dropping all chill athlete pretense, she hooks an arm "
+                "around Leo's waist to tug him onto her bench whenever another girl flirts, hand-feeding him bites off her own "
+                "fork while demanding he feed her warm scones straight from his hand!"
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 22.0,
+            "min_private_days": 35,
+            "badge": "⚡ Tier 3 Shameless Monopoly: Plopping Across Leo's Lap & Blocking All Rivals",
+            "prose": (
+                "**Ione's Out-of-the-Ordinary Possessiveness (Tier 3):** Completely shameless at her heavy, plush athlete curves, "
+                "she plops her wide, cushioned hips and thighs squarely across Leo's lap in front of everyone so he physically "
+                "cannot stand up to serve rivals—grinning smugly while making him hand-feed her pastry after pastry!"
+            ),
+        },
+    ],
+    "elowen": [
+        {
+            "tier": 1,
+            "min_gain_kg": 3.5,
+            "min_private_days": 3,
+            "badge": "🍓 Tier 1 Possessive Spark: Tying Claiming Ribbons on Leo's Apron",
+            "prose": (
+                "**Elowen's Out-of-the-Ordinary Possessiveness (Tier 1):** Normally sweet and sharing, Elowen has started tying "
+                "pastel satin hair-ribbons onto Leo's apron strings to 'reserve' him and puffing her rosy cheeks indignantly "
+                "whenever another girl tries to order her favorite foam animal!"
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 9.5,
+            "min_private_days": 5,
+            "badge": "🍓 Tier 2 Jealous Claiming: Clinging Under His Arm & Demanding Spoon-Fed Cream Puffs",
+            "prose": (
+                "**Elowen's Out-of-the-Ordinary Possessiveness (Tier 2):** Bolder than her big sister Delphine expects, she squeezes "
+                "right beneath Leo's arm in his seat, intercepts rival orders with a bubbly 'He's on his break with me!', and "
+                "opens her mouth expectantly until Leo hand-feeds her cream chouquettes bite by bite."
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 19.0,
+            "min_private_days": 9,
+            "badge": "🍓 Tier 3 Shameless Monopoly: Curled on Leo's Lap & Glaring Down Big Sister Delphine",
+            "prose": (
+                "**Elowen's Out-of-the-Ordinary Possessiveness (Tier 3):** Curling her soft, top-curvy plushness directly onto "
+                "Leo's lap and wrapping both arms around his neck, she flat-out refuses to slide off—even glaring back at her "
+                "older sister Delphine while happily letting oblivious Leo feed her frosted brioche!"
+            ),
+        },
+    ],
+    "nessa": [
+        {
+            "tier": 1,
+            "min_gain_kg": 4.5,
+            "min_private_days": 4,
+            "badge": "🦊 Tier 1 Possessive Spark: 'Psychology Buffer' Stool Confiscation",
+            "prose": (
+                "**Nessa's Out-of-the-Ordinary Possessiveness (Tier 1):** The former spectator has jumped into the ring—stacking "
+                "her psychology textbooks across adjacent counter stools so no other girl can sit near Leo under the excuse of "
+                "'controlling environmental variables.'"
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 11.5,
+            "min_private_days": 6,
+            "badge": "🦊 Tier 2 Jealous Claiming: Pressing Her Hips Against Leo & Hand-Feeding Brioche",
+            "prose": (
+                "**Nessa's Out-of-the-Ordinary Possessiveness (Tier 2):** Dropping her detached-observer act, she slides her "
+                "plush hips tight against Leo in the corner booth, smoothly intercepts rival girls' small talk, and teases her "
+                "fingers against his lips as they hand-feed each other warm butter tarts."
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 21.0,
+            "min_private_days": 10,
+            "badge": "🦊 Tier 3 Shameless Monopoly: Sprawled Across Leo's Lap & Locking Out the Cast",
+            "prose": (
+                "**Nessa's Out-of-the-Ordinary Possessiveness (Tier 3):** Out-monopolizing even Delphine, Nessa settles her heavy, "
+                "pillowy curves right across Leo's lap in plain sight, rests her chin on his shoulder with a smug fox-grin at "
+                "every rival in the room, and insists he hand-feed her every single glaze-dripping bite!"
+            ),
+        },
+    ],
+    "maelys": [
+        {
+            "tier": 1,
+            "min_gain_kg": 4.5,
+            "min_private_days": 4,
+            "badge": "🐈‍⬛ Tier 1 Possessive Spark: Fake 'Closed Press Interview' Signs",
+            "prose": (
+                "**Maëlys's Out-of-the-Ordinary Possessiveness (Tier 1):** Dropping her cool indifference, Maëlys quietly places "
+                "'Reserved — Media Interview in Progress' cards on Leo's counter corner to shoo other girls away while spraying "
+                "a trace of her signature noir perfume on his recipe binder."
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 12.0,
+            "min_private_days": 7,
+            "badge": "🐈‍⬛ Tier 2 Jealous Claiming: Locking Wrists & Finger-Feeding Dark Ganache",
+            "prose": (
+                "**Maëlys's Out-of-the-Ordinary Possessiveness (Tier 2):** With catlike territorial intensity, she loops both arms "
+                "around Leo's elbow whenever another heroine steps close, feeding him Nanaimo-bar ganache from her fingertips "
+                "and murmured commands that he feed her next."
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 23.0,
+            "min_private_days": 11,
+            "badge": "🐈‍⬛ Tier 3 Shameless Monopoly: Perched on Leo's Lap Like a Territorial Black Cat",
+            "prose": (
+                "**Maëlys's Out-of-the-Ordinary Possessiveness (Tier 3):** Casting off every shred of aloofness, she seats her lush, "
+                "heavy pear-shaped hips squarely onto Leo's lap, fixes rival girls with an icy silver-gray 'back off' stare, and "
+                "purrs contentedly as oblivious Leo feeds her truffles by hand."
+            ),
+        },
+    ],
+    "leonie": [
+        {
+            "tier": 1,
+            "min_gain_kg": 5.0,
+            "min_private_days": 5,
+            "badge": "📋 Tier 1 Possessive Spark: Re-Routing Café Stanchions Around Leo",
+            "prose": (
+                "**Léonie's Out-of-the-Ordinary Possessiveness (Tier 1):** Abusing her Events Coordinator privileges, she moves "
+                "velvet queue stanchions to funnel other girls away from Leo's espresso station while penciling herself into "
+                "every single break on his shift sheet!"
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 13.0,
+            "min_private_days": 8,
+            "badge": "📋 Tier 2 Jealous Claiming: Body-Blocking Rivals & 'Hands-Free' Hand-Feeding",
+            "prose": (
+                "**Léonie's Out-of-the-Ordinary Possessiveness (Tier 2):** Claiming her hands are 'too busy typing event memos,' "
+                "she crowds right against Leo's side, briskly waves rival girls away as 'unscheduled walk-ins,' and blushes "
+                "crimson while ordering Leo to hand-feed her warm pastries."
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 24.0,
+            "min_private_days": 12,
+            "badge": "📋 Tier 3 Shameless Monopoly: Pinning Leo in the Booth Under 'Executive Priority'",
+            "prose": (
+                "**Léonie's Out-of-the-Ordinary Possessiveness (Tier 3):** Completely abandoning professional decorum, she wedges "
+                "Leo into the booth corner beneath her heavy, blazer-straining curves—or sits right across his lap with her tablet—"
+                "declaring him '100% booked under executive exclusivity' while demanding hand-fed tarts!"
+            ),
+        },
+    ],
+    "saskia": [
+        {
+            "tier": 1,
+            "min_gain_kg": 3.5,
+            "min_private_days": 5,
+            "badge": "🔭 Tier 1 Possessive Spark: Shyly Clutching Leo's Apron Hem",
+            "prose": (
+                "**Saskia's Out-of-the-Ordinary Possessiveness (Tier 1):** Shockingly bold for the shy astrophysicist, she keeps "
+                "a white-knuckled grip on the corner of Leo's apron whenever louder girls approach and hides extra star-stickers "
+                "inside his flashcard binder so he remembers her first."
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 9.0,
+            "min_private_days": 9,
+            "badge": "🔭 Tier 2 Jealous Claiming: Sharing One Blanket & Begging for Hand-Fed Brioche",
+            "prose": (
+                "**Saskia's Out-of-the-Ordinary Possessiveness (Tier 2):** Wrapping her oversized starry scarf or blanket around "
+                "BOTH herself and Leo to wall out rival girls, she peers fiercely over her glasses at intruders while shyly "
+                "opening her mouth for Leo to hand-feed her warm cinnamon brioche."
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 18.5,
+            "min_private_days": 13,
+            "badge": "🔭 Tier 3 Shameless Monopoly: Planted Stubbornly on Leo's Lap Refusing to Budge",
+            "prose": (
+                "**Saskia's Out-of-the-Ordinary Possessiveness (Tier 3):** With crimson cheeks but immovable bookworm resolve, she "
+                "plants her soft, doughy-petite curves right onto Leo's lap, buries her face against his chest whenever rivals "
+                "protest, and refuses to move an inch while nibbling pastries straight from his fingers!"
+            ),
+        },
+    ],
+    "yselle": [
+        {
+            "tier": 1,
+            "min_gain_kg": 5.5,
+            "min_private_days": 6,
+            "badge": "⚖️ Tier 1 Possessive Spark: Ruling Rival Girls 'Out of Order' at Leo's Counter",
+            "prose": (
+                "**Yselle's Out-of-the-Ordinary Possessiveness (Tier 1):** Utterly out of character for the dignified Debate "
+                "President, she pulls rank to rule other girls' conversations with Leo 'out of order' and monopolizes his counter "
+                "under transparently invented 'constitutional nutrition briefings.'"
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 14.0,
+            "min_private_days": 10,
+            "badge": "⚖️ Tier 2 Jealous Claiming: Gripping His Collar & Demanding Clean-Glove Hand-Feeding",
+            "prose": (
+                "**Yselle's Out-of-the-Ordinary Possessiveness (Tier 2):** Insisting she 'cannot get pastry glaze on her debate "
+                "manuscripts,' she tugs Leo close by his apron strap, blocks rivals with an imperious violet glare, and makes "
+                "him hand-feed her mascarpone tarts while blushing to her hairline."
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 26.0,
+            "min_private_days": 14,
+            "badge": "⚖️ Tier 3 Shameless Monopoly: Regally Seated Across Leo's Lap Holding Court",
+            "prose": (
+                "**Yselle's Out-of-the-Ordinary Possessiveness (Tier 3):** Shattering her austere campus image completely, she "
+                "seats her tall, lushly curved figure regally across Leo's lap as if it were the presidential throne, cross-examining "
+                "any rival who dares come close while making oblivious Leo spoon-feed her dessert!"
+            ),
+        },
+    ],
+}
+
+
+def get_heroine_possessive_quirk(
+    cid: str,
+    true_gain_kg: float,
+    stage: int,
+    private_days: int,
+    slot_idx: int = 0,
+    location_id: str = "gilded_finch",
+) -> Optional[Dict[str, Any]]:
+    """
+    Returns each girl's escalating out-of-the-ordinary jealous/romantic possessiveness quirk
+    triggered at individualized permanent weight thresholds (`true_gain_kg`) AND/OR `private_days` with Leo.
+    """
+    tiers = HEROINE_POSSESSIVE_TIERS.get(cid)
+    if not tiers:
+        return None
+
+    matched: Optional[Dict[str, Any]] = None
+    for t_spec in tiers:
+        if float(true_gain_kg) >= float(t_spec["min_gain_kg"]) or int(private_days) >= int(t_spec["min_private_days"]):
+            matched = t_spec
+    if matched is None:
+        return None
+
+    by_weight = float(true_gain_kg) >= float(matched["min_gain_kg"])
+    by_priv = int(private_days) >= int(matched["min_private_days"])
+    if by_weight and by_priv:
+        trigger_tag = f"+{true_gain_kg:.1f} kg & {private_days} private days"
+    elif by_weight:
+        trigger_tag = f"+{true_gain_kg:.1f} kg permanent gain"
+    else:
+        trigger_tag = f"{private_days} private days with Leo"
+
+    return {
+        "tier": matched["tier"],
+        "badge": f"{matched['badge']} ({trigger_tag})",
+        "trigger_tag": trigger_tag,
+        "spotlight_prose": f"{matched['prose']} *(Unlocked via {trigger_tag}.)*",
+    }
 
 
 CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
@@ -1681,6 +2169,30 @@ LOCATION_VISUAL_BACKDROPS: Dict[str, str] = {
         "inside Ione's private top-floor Cedar Sauna & Kinesiology Recovery Loft — warm aromatic red-cedar wood walls, "
         "softly steaming hydro-spa plunge pool in the background, plush athletic lounge daybeds, golden skylight sunbeams "
         "mixing with warm amber sconce bokeh, and a private recovery pastry-and-smoothie bar"
+    ),
+    "nessa_psych_parlor": (
+        "inside Nessa's cozy tucked-away Psychology Tea Lounge & Sunroom — warm terracotta cushions, glowing amber reading lamps, "
+        "sun-dappled indoor plants, oak bookshelves, and a private espresso-and-pastry side cart"
+    ),
+    "maelys_media_penthouse": (
+        "inside Maëlys's private noir-velvet Screening & Media Suite — plush charcoal velvet lounge seating, moody warm sconce bokeh, "
+        "framed vintage cinema posters, and a silver private pastry-and-espresso service tray"
+    ),
+    "elowen_art_atelier": (
+        "inside Elowen's sunlit top-floor Art-History Studio & Loft — golden skylight beams, pastel oil canvases on wooden easels, "
+        "a plush rose-velvet posing settee, and a private table of pastries and latte-art cups"
+    ),
+    "yselle_debate_chambers": (
+        "inside Yselle's locked mahogany Debate President's Parlour — rich wood paneling, tufted oxblood leather chesterfield sofa, "
+        "warm brass banker's lamps, and a private silver tea-and-pastry service"
+    ),
+    "saskia_observatory_dome": (
+        "inside Saskia's private rooftop copper Observatory Dome & Star-Chart Nook — gleaming brass telescope, celestial star maps, "
+        "a cozy heated blanket-and-pillow alcove with warm fairy lights, and a private cocoa-and-pastry bar"
+    ),
+    "leonie_events_suite": (
+        "inside Léonie's locked top-floor Executive Events Suite & Tasting Lounge — arched conservatory windows, plush emerald velvet sofa, "
+        "warm golden chandelier bokeh, and a full private bakery tasting cart"
     ),
 }
 
@@ -2020,7 +2532,7 @@ def build_visual_depiction_prompt(
     # 7. Pose, Hands & Unobstructed Side/Three-Quarter Camera Framing
     pose_label_clean = posture["label"].replace("Leo's", "the viewer's").replace("Leo", "the viewer").strip()
     pose_clean = posture["prose"].replace("Leo's", "the viewer's").replace("Leo", "the viewer").strip()
-    is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft")
+    is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in PRIVATE_LOCKED_LOCATION_IDS
     framing_vis = (
         "Vertical 3:4 portrait, three-quarter to full-body framing (head to mid-calf/knees) shot strictly from a "
         "three-quarter side angle or full side-profile (body turned 45° to 85° sideways — NEVER facing straight-on at the camera, "
@@ -2178,7 +2690,25 @@ def describe_female_character(
         char_state=char_state,
         persist_break=persist_break,
     )
-    delphine_habit = get_delphine_stage_habit_note(cid=cid, stage=stage, slot_idx=slot_idx, location_id=location_id)
+    delphine_habit = get_delphine_stage_habit_note(
+        cid=cid,
+        stage=stage,
+        slot_idx=slot_idx,
+        location_id=location_id,
+        week=week,
+        day=day,
+        true_gain_kg=metrics["true_gain_kg"],
+        char_state=char_state,
+        active_event=active_event,
+    )
+    possessive_quirk = get_heroine_possessive_quirk(
+        cid=cid,
+        true_gain_kg=metrics["true_gain_kg"],
+        stage=stage,
+        private_days=int(char_state.get("private_days_with_leo", 0)),
+        slot_idx=slot_idx,
+        location_id=location_id,
+    )
 
     base_sol = get_character_micro_action(cid, stage, bloat_lvl)
     live_fit_action = malfunction["inline_prose"] if malfunction["inline_prose"] else base_sol["fit_action"]
@@ -2387,10 +2917,15 @@ def describe_female_character(
         f" Right now at **{loc_info['name']}** ({time_lighting} · *{posture['label']}*), "
         f"looking {expr_cue}, she {posture['prose']}, and {live_fit_action}."
     )
+    in_delphine_priv_ctx = (
+        int(slot_idx) == AFTER_CLOSE_SLOT_IDX
+        or location_id in ("vauclair_alcove", "vauclair_vip_suite")
+        or bool(active_event and active_event.get("kind") == "delphine_private")
+    )
     habit_suffix = (
         f"\n\n{delphine_habit['spotlight_prose']}"
-        if (delphine_habit and (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove"))
-        else ""
+        if (delphine_habit and (in_delphine_priv_ctx or delphine_habit.get("daytime_sneak_active")))
+        else (f"\n\n{possessive_quirk['spotlight_prose']}" if possessive_quirk else "")
     )
     visual_prompt = build_visual_depiction_prompt(
         spec=spec,
@@ -2426,6 +2961,7 @@ def describe_female_character(
         "underwear_fit": u_fit,
         "anatomy_folds": anatomy_folds,
         "delphine_habit": delphine_habit,
+        "possessive_quirk": possessive_quirk,
         "posture": posture,
         "wardrobe_malfunction": malfunction,
         "micro_actions": sol,

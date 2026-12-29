@@ -11,7 +11,7 @@ import random
 import re
 from typing import Dict, Any, List, Optional, Tuple
 
-from rpg.data import CHARACTERS, LOCATIONS, DAYS_PER_WEEK
+from rpg.data import CHARACTERS, LOCATIONS, DAYS_PER_WEEK, HEROINE_REVEALING_UNLOCK_DAYS
 from rpg.canadian_calendar import get_daily_canadian_weather
 
 SMART_EFFORT_LEVELS: List[str] = ["auto", "low", "medium", "high", "xhigh", "max"]
@@ -493,21 +493,71 @@ def scan_and_record_campaign_beats(
         m = get_character_metrics(cstate)
         stage = m["stage"]
 
-        if cid == "delphine" and stage in (3, 4):
+        if cid == "delphine":
+            from rpg.appearance import get_delphine_stage_habit_note
+            d_hab_now = get_delphine_stage_habit_note(
+                cid="delphine",
+                stage=stage,
+                week=week,
+                day=day,
+                true_gain_kg=m["true_gain_kg"],
+                char_state=cstate,
+            )
+            if d_hab_now:
+                d_ph = int(d_hab_now.get("phase", 0))
+                if d_ph == 0:
+                    _try_add(
+                        "delphine_habit_stage34",
+                        "👑",
+                        "Delphine's Stage 3–4 Soft Belly-Play Habit Began",
+                        f"At {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg), Delphine started catching Leo's wrists after close to make him knead and 'verify' her pillowy belly warmth.",
+                        prio=1,
+                    )
+                if d_ph >= 1:
+                    _try_add(
+                        "delphine_habit_p1_hands_arms",
+                        "👑",
+                        "Delphine Escalation Phase 1/3 (Late Stage 4+): Hands & Forearms Under Her Clothes",
+                        f"Reaching {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg), Delphine began pulling both of Leo's hands and forearms under her straining clothes against her soft belly and rolls.",
+                        prio=1,
+                    )
+                if d_ph >= 2:
+                    _try_add(
+                        "delphine_habit_p2_head_embrace",
+                        "💞",
+                        "Delphine Escalation Phase 2/3 (Week 2+): Holding Leo's Head Into Belly / Lap / Bosom",
+                        f"Two weeks into her late-Stage-4/5+ surge ({m['true_weight_kg']:.1f} kg), Delphine escalated to holding Leo's head deep into her belly, lap, and bosom—even sneaking daytime booth corners!",
+                        prio=1,
+                    )
+                if d_ph >= 3:
+                    _try_add(
+                        "delphine_habit_p3_full_capture",
+                        "🔥",
+                        "Delphine Escalation Phase 3/3 (Week 4+): Capturing Leo Inside Her Clothes & Overlaps",
+                        f"Four weeks in ({m['true_weight_kg']:.1f} kg), Delphine escalated to shoving/capturing Leo inside her clothes against her fat legs, belly, and bosom and inside her bosom-belly and belly-lap overlaps!",
+                        prio=1,
+                    )
+
+        priv_days_c = int(cstate.get("private_days_with_leo", 0))
+        req_rev_c = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 0))
+        if req_rev_c > 0 and priv_days_c >= req_rev_c:
             _try_add(
-                "delphine_habit_stage34",
-                "👑",
-                "Delphine's Stage 3–4 Soft Belly-Play Habit Began",
-                f"At {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg), Delphine started catching Leo's wrists after close to make him knead and 'verify' her pillowy belly warmth.",
+                f"rev_priv_unlocked_{cid}",
+                "🔓",
+                f"{fname} Unlocked Her 10 Revealing Private Outfits ({priv_days_c} Private Days)",
+                f"After {priv_days_c} 1-on-1 private days with Leo (threshold: {req_rev_c}), {fname} began wearing her 10 fairly revealing private outfits exclusively for him.",
                 prio=1,
             )
-        if cid == "delphine" and stage >= 5:
+
+        from rpg.appearance import get_heroine_possessive_quirk
+        p_quirk = get_heroine_possessive_quirk(cid, m["true_gain_kg"], stage, priv_days_c)
+        if p_quirk and p_quirk["tier"] >= 2:
             _try_add(
-                "delphine_habit_stage5plus",
-                "🔥",
-                "Delphine's Stage 5+ Bosom-Belly & Lap-Overlap Fold Habit",
-                f"Crossing {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg), Delphine escalated to shoving Leo's hands inside her straining clothes where her heavy bosom meets her belly and under her lap-draping belly fold.",
-                prio=1,
+                f"possessive_t{p_quirk['tier']}_{cid}",
+                spec["emoji"],
+                f"{fname}: Possessiveness Tier {p_quirk['tier']} Unlocked",
+                p_quirk["badge"],
+                prio=1 if p_quirk["tier"] >= 3 else 2,
             )
 
         for milestone_s, icon_s, label_s in [
@@ -554,6 +604,29 @@ def scan_and_record_campaign_beats(
                 f"Ione's Mandatory All-Day Loft Takeover (W{week}D{day})",
                 "Ione hijacked Leo's entire daytime shift 1-on-1 into her locked Cedar Sauna & Recovery Loft in a revealing recovery outfit.",
                 prio=2,
+            )
+        elif active_ev.get("kind") == "heroine_takeover":
+            tk_cid = active_ev.get("heroine_id", "")
+            tk_spec = CHARACTERS.get(tk_cid, {})
+            tk_first = tk_spec.get("name", tk_cid.title()).split()[0]
+            tk_emoji = tk_spec.get("emoji", "🔒")
+            _try_add(
+                f"heroine_tk_{active_ev['id']}",
+                tk_emoji,
+                f"{tk_first}'s Mandatory 1-on-1 Private Takeover (W{week}D{day})",
+                active_ev.get("summary", f"{tk_first} claimed Leo 1-on-1 for the entire daytime shift in her locked private spot."),
+                prio=2,
+            )
+        elif active_ev.get("kind") == "heroine_private_invite":
+            inv_cid = active_ev.get("heroine_id", "")
+            inv_spec = CHARACTERS.get(inv_cid, {})
+            inv_first = inv_spec.get("name", inv_cid.title()).split()[0]
+            _try_add(
+                f"heroine_inv_{active_ev['id']}",
+                "💝",
+                f"Accepted {inv_first}'s 1-on-1 Private Special-Event Invite",
+                active_ev.get("summary", f"{inv_first} personally invited Leo 1-on-1 to a private milestone date."),
+                prio=1,
             )
         elif active_ev.get("kind") == "delphine_private":
             _try_add(
@@ -623,8 +696,8 @@ def record_hideaway_night_digest(
     ofit = delphine_spot.get("outfit_fit", {})
     hab = delphine_spot.get("delphine_habit")
     auto_habit = hab["tier"] if hab else "none"
-    if action_type == "delphine_belly_habit":
-        habit_used = "stage_5_plus_fold_embrace" if m["stage"] >= 5 else "stage_3_4_belly_play"
+    if action_type == "delphine_belly_habit" and auto_habit != "none":
+        habit_used = auto_habit
     elif same_night and prev.get("habit_used") not in (None, "none"):
         habit_used = prev["habit_used"]
     else:
@@ -704,15 +777,19 @@ def build_morning_hideaway_gossip_callback(
     has_elowen = "elowen" in present_ids
     has_maelys = "maelys" in present_ids
 
-    habit_fact = (
-        "had Leo's hands shoved inside her straining clothes—held deep where her heavy bosom meets her belly and under her lap-covering belly overlap"
-        if hab == "stage_5_plus_fold_embrace"
-        else (
-            "spent closing hour guiding Leo's warm palms to play with and knead her soft belly rolls"
-            if hab == "stage_3_4_belly_play"
-            else "lured Leo upstairs alone into her candlelit Velvet Mezzanine in a revealing outfit"
+    if hab in ("stage_5_p3_full_clothes_capture", "stage_5_plus_fold_embrace"):
+        habit_fact = (
+            "shoved and captured Leo right inside her straining clothes—holding him pressed tight against her fat legs, "
+            "heavy belly, and bosom and enveloped inside her bosom-meets-belly and belly-covers-lap overlaps"
         )
-    )
+    elif hab == "stage_5_p2_head_embrace":
+        habit_fact = "cradled Leo's head in both arms and held his face pressed deep into her doughy-soft belly, cushioned lap, and heavy bosom"
+    elif hab == "stage_5_p1_hands_arms":
+        habit_fact = "pulled both of Leo's hands and forearms under her straining clothes against her soft belly and thick waist rolls"
+    elif hab == "stage_3_4_belly_play":
+        habit_fact = "spent closing hour guiding Leo's warm palms to play with and knead her soft belly rolls"
+    else:
+        habit_fact = "lured Leo upstairs alone into her candlelit Velvet Mezzanine in a revealing outfit"
     rep_fact = (
         f" AND had to permanently retire & upsize-replace her ruined {', '.join(rep_lbls)} overnight"
         if rep_lbls
@@ -804,15 +881,16 @@ def build_morning_hideaway_gossip_callback(
         return proc, claude_dir
 
     if has_delphine:
-        habit_blush = (
-            "remembering how shamelessly she held your hands deep inside her bosom-to-belly crease and beneath her lap-covering belly fold last night"
-            if hab == "stage_5_plus_fold_embrace"
-            else (
-                "remembering how she guided both of your warm palms over her pillowy belly rolls on the mezzanine settee last night"
-                if hab == "stage_3_4_belly_play"
-                else "remembering her daring after-close mezzanine outfit from just hours ago"
-            )
-        )
+        if hab in ("stage_5_p3_full_clothes_capture", "stage_5_plus_fold_embrace"):
+            habit_blush = "remembering how shamelessly she shoved and captured you inside her straining clothes against her fat legs, belly, bosom, and deep bosom-belly and belly-lap overlaps last night"
+        elif hab == "stage_5_p2_head_embrace":
+            habit_blush = "remembering how breathlessly she cradled and held your head pressed deep into her soft belly, wide lap, and heavy bosom last night"
+        elif hab == "stage_5_p1_hands_arms":
+            habit_blush = "remembering how she pulled both of your hands and forearms beneath her straining clothes against her soft belly and rolls last night"
+        elif hab == "stage_3_4_belly_play":
+            habit_blush = "remembering how she guided both of your warm palms over her pillowy belly rolls on the mezzanine settee last night"
+        else:
+            habit_blush = "remembering her daring after-close mezzanine outfit from just hours ago"
         proc = (
             f"Under bright daytime café light, **Delphine** averts her sapphire eyes with a sudden heated blush—{habit_blush}—"
             f"especially when you greet her with the exact same serene, oblivious warmth as if last night's private upstairs "
