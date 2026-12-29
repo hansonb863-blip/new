@@ -1,7 +1,7 @@
 """
 Caldemere Café Chronicles — Slice-of-Life Streamlit RPG
 Featuring Live Daily Canadian Weather & Statutory/Campus Holiday Tracker, Canadian Event Foods & Places,
-80 Diversified Seasonal Outfits (10 per Heroine), 48 Dynamic Postures (6 per Heroine),
+289 Categorized Outfits (30–58 per Heroine), 48 Side-Angled Dynamic Postures (6 per Heroine),
 Highlighted Wardrobe Malfunction Alerts (Tiers 0–4), and Trainable Consumption Limits.
 """
 
@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_side_postures_v24"
+_RPG_SCHEMA_TAG = "canadian_ione_takeover_v26"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -60,6 +60,7 @@ from rpg.events import (
     group_wardrobe_by_category,
     get_active_day_event,
     get_next_upcoming_special_event,
+    get_ione_takeover_event,
 )
 from rpg.continuity import (
     resolve_scene_thinking_effort,
@@ -682,7 +683,7 @@ with st.sidebar:
 tab_play, tab_dossiers, tab_calendar, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
-        "👩‍🎓 All 8 Female Dossiers (261 Categorized Outfits, 41 Underwear Sets & Folds)",
+        "👩‍🎓 All 8 Female Dossiers (289 Categorized Outfits, 42 Underwear Sets & Folds)",
         "🍁 Events, Private Invites, Holidays & Menu",
         f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
         "⚖️ Bloat vs. Gain & Body Fat %",
@@ -733,7 +734,12 @@ with tab_play:
 
     active_ev = game.get("active_event")
     if isinstance(active_ev, dict):
-        if active_ev.get("kind") == "delphine_private":
+        if active_ev.get("kind") == "ione_takeover":
+            st.warning(
+                f"**{active_ev['name']} (Mandatory 1-on-1 Daytime Takeover — Leo Has Zero Choice! · Delphine's After-Close Hideaway Still Runs Tonight)**\n\n"
+                f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
+            )
+        elif active_ev.get("kind") == "delphine_private":
             st.info(
                 f"**{active_ev['name']} (1-on-1 Exclusive Private Invitation)**\n\n"
                 f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
@@ -1185,7 +1191,7 @@ with tab_play:
                         pref_girl = "delphine"
                     else:
                         chosen_event_id = "none"
-                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite")]
+                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft")]
                         next_loc = st.selectbox(
                             f"Where will Leo be for **{next_slot_label}**?",
                             options=loc_keys,
@@ -1222,7 +1228,7 @@ with tab_play:
                         )
                     else:
                         chosen_event_id = "none"
-                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite")]
+                        loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft")]
                         next_loc = st.selectbox(
                             f"Where will Leo be for **{next_slot_label}**?",
                             options=loc_keys,
@@ -1231,15 +1237,26 @@ with tab_play:
                         )
                         pref_girl = "auto"
 
+                elif get_ione_takeover_event(probe_week, probe_day, game["seed"]) is not None:
+                    ione_tk_next = get_ione_takeover_event(probe_week, probe_day, game["seed"])
+                    chosen_event_id = ione_tk_next["id"]
+                    next_loc = "ione_recovery_loft"
+                    pref_girl = "ione"
+                    st.warning(
+                        f"⚡ **MANDATORY IONE DAYTIME TAKEOVER ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — Leo Gets Zero Choice!):** "
+                        f"**{ione_tk_next['name']}**\n\n*{ione_tk_next['invite_excuse']}*\n\n"
+                        f"🔒 **Destination Locked:** {LOCATIONS['ione_recovery_loft']['name']} *(1-on-1 with Ione in one of her 20 private recovery-loft outfits — does NOT interfere with Delphine's after-close hours tonight!)*"
+                    )
+
                 else:
                     chosen_event_id = "none"
-                    if default_loc in ("vauclair_alcove", "vauclair_vip_suite"):
+                    if default_loc in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft"):
                         default_loc = "gilded_finch"
                     if next_up_ev:
                         st.caption(
                             f"🎟️ *Next scheduled special event on calendar: **{next_up_ev['short_badge']}** on **{next_up_ev['date_str']}**.*"
                         )
-                    loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite")]
+                    loc_keys = [k for k in LOCATIONS.keys() if k not in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft")]
                     next_loc = st.selectbox(
                         f"Where will Leo be for **{next_slot_label} ({next_weather['month_day']})**?",
                         options=loc_keys,
@@ -1255,7 +1272,7 @@ with tab_play:
                     pref_girl = st.selectbox(
                         "Focus daytime encounter on a particular girl (optional):",
                         options=girl_opts,
-                        format_func=lambda gid: "🎲 Purely Random Daytime Cast (1–3 Girls, No Spawn Boost)"
+                        format_func=lambda gid: "⚡ Ione (Everyday Regular) + 1–2 Random Daytime Girls"
                         if gid == "auto"
                         else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
                     )
@@ -1278,7 +1295,7 @@ with tab_play:
     with col_spotlights:
         st.subheader("👗 Live Appearance: Curves, Rolls/Folds, Underwear & Persistent Breaks")
         st.caption(
-            "Displays build-specific rolls/folds/muffin-tops/love-handles, diversified outfits (20–41 per girl, including 21 Delphine Secret Hideaway looks), multiple underwear sets (5–6 per girl), persistent breaks, and 1-click Gemini image-generation translation prompts."
+            "Displays build-specific rolls/folds/muffin-tops/love-handles, 289 categorized outfits (30–58 per girl, including Ione's 18 crop-top-and-leggings sets, Ione's 20 Private Recovery Loft outfits & Delphine's 21 Secret Hideaway looks), 42 underwear sets (5–6 per girl) with persistent break & replacement tracking, side/three-quarter non-leaning postures, and 1-click copy Anime Light-Novel Gemini image prompts."
         )
 
         w_overrides = game.setdefault("wardrobe_overrides", {})
@@ -1340,7 +1357,7 @@ with tab_play:
                         <span class="bvg-pill">{m['bloat_vs_gain_badge']}</span>
                         <span class="posture-pill">🧍 {posture['label']}</span>
                         <span class="outfit-pill">👗 [{spot.get('outfit_category', {}).get('short', 'Outfit')}] {spot['outfit_label']} · {rep_pill_txt}</span>
-                        <span class="underwear-pill">🎀 {spot['underwear_label']}</span>
+                        <span class="underwear-pill">🎀 {spot['underwear_label']} · {ufit.get('status_badge', 'Smooth Fit')}</span>
                         <span class="folds-pill">🍑 {folds.get('summary_badge', 'Smooth Silhouette')}</span>
                         <span class="continuity-pill">🕒 {spot.get('continuity_delta', {}).get('summary_pill', 'Active Scene')}</span>
                     </div>
@@ -1426,7 +1443,19 @@ with tab_play:
                         f"Underwear ({n_undies} Sets)",
                         options=u_keys,
                         index=u_keys.index(cur_u_ov) if cur_u_ov in u_keys else 0,
-                        format_func=lambda k: "🔄 Auto Daily Set" if k == "auto" else UNDERWEAR_LABELS.get(k, k),
+                        format_func=lambda k, bu=cstate_c.get("broken_underwear_today", {}), ru=cstate_c.get("replaced_underwear", {}): (
+                            "🔄 Auto Daily Set"
+                            if k == "auto"
+                            else (
+                                f"💥 [BROKEN TODAY] {UNDERWEAR_LABELS.get(k, k)}"
+                                if k in bu
+                                else (
+                                    f"🧵 [Replaced ×{ru[k]['times_replaced']}] {UNDERWEAR_LABELS.get(k, k)}"
+                                    if k in ru
+                                    else UNDERWEAR_LABELS.get(k, k)
+                                )
+                            )
+                        ),
                         key=f"play_underwear_{cid}",
                     )
 
@@ -1441,9 +1470,14 @@ with tab_play:
             st.markdown(spot["full_description"])
             if spot.get("visual_prompt"):
                 with st.expander(
-                    f"📋 Copy & Paste into Gemini for {spot['name'].split()[0]} Image Generation (1-Click Copy · Anime Light-Novel Style)",
+                    f"📋 1-Click Copy Gemini Image Prompt — {spot['name'].split()[0]} (Anime Light-Novel Style · Side/3-Quarter Unobstructed)",
                     expanded=True,
                 ):
+                    st.caption(
+                        f"✨ **Click the copy icon (top-right of box) & paste into Gemini:** "
+                        f"`{m['stage_label']}` · `{posture['label']}` · `{spot['outfit_label']}` ({rep_pill_txt}) · "
+                        f"`{folds.get('summary_badge', 'Smooth')}` · `{malf['tier_badge']}`"
+                    )
                     st.code(spot["visual_prompt"], language=None)
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Unaware / In Denial:</b> {spot["denial_quote"]}</div>',
@@ -1452,10 +1486,10 @@ with tab_play:
             st.write("")
 
 # ===========================================================================
-# TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (126 OUTFITS, 41 UNDERWEAR SETS & FOLDS)
+# TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (289 OUTFITS, 42 UNDERWEAR SETS & FOLDS)
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — 261 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal · Secret Hideaway), 41 Underwear Sets & Folds")
+    st.subheader("👩‍🎓 Caldemere Female Cast — 289 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal · Secret Hideaway), 42 Underwear Sets & Folds")
     st.caption(
         "Inspect each student's permanent curves, build-specific muffin-tops/love-handles/rolls/folds, multiple underwear pairs, and permanently replaced broken outfits."
     )
@@ -1492,8 +1526,10 @@ with tab_dossiers:
         ):
             st.caption(
                 f"**Build & Gain Signature:** {m['build_archetype']} — *{m['gain_focus_short']}* | "
-                f"**Broken Today:** {len(cstate.get('broken_outfits_today', {}))} · "
-                f"**Permanently Replaced Outfits:** {len(cstate.get('replaced_outfits', {}))}/{n_out}"
+                f"**Broken Outfits Today:** {len(cstate.get('broken_outfits_today', {}))} · "
+                f"**Replaced Outfits:** {len(cstate.get('replaced_outfits', {}))}/{n_out} · "
+                f"**Broken Underwear Today:** {len(cstate.get('broken_underwear_today', {}))} · "
+                f"**Replaced Underwear:** {len(cstate.get('replaced_underwear', {}))}/{n_und}"
             )
             mc1, mc2, mc3, mc4, mc5, mc6 = st.columns(6)
             mc1.metric("True Permanent Weight", f"{m['true_weight_kg']:.1f} kg", f"{m['true_gain_kg']:+.2f} kg real tissue")
@@ -1583,9 +1619,14 @@ with tab_dossiers:
             st.markdown(spot["full_description"])
             if spot.get("visual_prompt"):
                 with st.expander(
-                    f"📋 Copy & Paste into Gemini for {spec['name'].split()[0]} Image Generation (1-Click Copy · Anime Light-Novel Style)",
+                    f"📋 1-Click Copy Gemini Image Prompt — {spec['name'].split()[0]} (Anime Light-Novel Style · Side/3-Quarter Unobstructed)",
                     expanded=False,
                 ):
+                    st.caption(
+                        f"✨ **Click the copy icon (top-right of box) & paste into Gemini:** "
+                        f"`{m['stage_label']}` · `{spot['posture']['label']}` · `{spot['outfit_label']}` ({malf['replacement_badge']}) · "
+                        f"`{folds.get('summary_badge', 'Smooth')}` · `{malf['tier_badge']}`"
+                    )
                     st.code(spot["visual_prompt"], language=None)
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Current Denial Excuse:</b> {spot["denial_quote"]}</div>',

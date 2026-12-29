@@ -26,7 +26,7 @@ from rpg.data import (
     SEMESTER_MILESTONES,
 )
 from rpg.canadian_calendar import get_daily_canadian_weather
-from rpg.events import get_active_day_event, resolve_event_for_day
+from rpg.events import get_active_day_event, resolve_event_for_day, get_ione_takeover_event
 from rpg.leo_persona import (
     ensure_leo_speech_memory,
     draw_fresh_animal_note,
@@ -250,7 +250,12 @@ def refresh_scene_spotlights(game: Dict[str, Any]) -> None:
     elif active_ev and active_ev.get("kind") == "delphine_private":
         loc_id = active_ev.get("location_id", "vauclair_vip_suite")
         game["location_id"] = loc_id
-    elif loc_id not in LOCATIONS or loc_id in ("vauclair_alcove", "vauclair_vip_suite"):
+    elif active_ev and active_ev.get("kind") == "ione_takeover":
+        loc_id = "ione_recovery_loft"
+        game["location_id"] = loc_id
+        if game.get("current_scene"):
+            game["current_scene"]["present_ids"] = ["ione"]
+    elif loc_id not in LOCATIONS or loc_id in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft"):
         loc_id = "gilded_finch"
         game["location_id"] = loc_id
 
@@ -529,14 +534,21 @@ def advance_to_next_slot(
         preferred_girl = "delphine"
         chosen_event = None
     else:
-        # Both Delphine Private VIP Invites & Public University Events trigger strictly on their specific scheduled day!
+        # 1. Scheduled Delphine Private VIP Invites & Public University Events on their fixed calendar dates
         chosen_event = resolve_event_for_day(game["week"], game["day"], selected_event_id)
+        # 2. Otherwise, check if today is one of Ione's random mandatory daytime takeover days (Leo gets ZERO choice!)
+        if chosen_event is None:
+            ione_tk = get_ione_takeover_event(game["week"], game["day"], game["seed"])
+            if ione_tk is not None:
+                chosen_event = ione_tk
 
         if chosen_event:
             next_location_id = chosen_event["location_id"]
             if chosen_event["kind"] == "delphine_private":
                 preferred_girl = "delphine"
-        elif next_location_id not in LOCATIONS or next_location_id in ("vauclair_alcove", "vauclair_vip_suite"):
+            elif chosen_event["kind"] == "ione_takeover":
+                preferred_girl = "ione"
+        elif next_location_id not in LOCATIONS or next_location_id in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft"):
             next_location_id = "gilded_finch"
 
     game["active_event"] = chosen_event
@@ -687,9 +699,11 @@ def execute_multiweek_timeskip(
             next_location_id = feat_loc
 
     ts_pub_ev = get_active_day_event(game["week"], game["day"])
+    if ts_pub_ev is None:
+        ts_pub_ev = get_ione_takeover_event(game["week"], game["day"], game["seed"])
     if ts_pub_ev:
         next_location_id = ts_pub_ev["location_id"]
-    elif next_location_id in ("vauclair_alcove", "vauclair_vip_suite") or next_location_id not in LOCATIONS:
+    elif next_location_id in ("vauclair_alcove", "vauclair_vip_suite", "ione_recovery_loft") or next_location_id not in LOCATIONS:
         next_location_id = "gilded_finch"
     game["active_event"] = ts_pub_ev
     game["location_id"] = next_location_id
@@ -705,10 +719,12 @@ def execute_multiweek_timeskip(
 
     if ts_pub_ev and ts_pub_ev.get("kind") == "delphine_private":
         present_ids = ["delphine"]
+    elif ts_pub_ev and ts_pub_ev.get("kind") == "ione_takeover":
+        present_ids = ["ione"]
     elif ts_pub_ev and ts_pub_ev.get("kind") == "public_university":
         present_ids = select_present_girls(next_location_id, game["week"], 0, game["characters"], rng, active_event=ts_pub_ev)
     elif focus_girls:
-        present_ids = [g for g in focus_girls if g in CHARACTERS][:3]
+        present_ids = ["ione"] + [g for g in focus_girls if g in CHARACTERS and g != "ione"][:2]
         if len(present_ids) < 2:
             extra = select_present_girls(next_location_id, game["week"], 0, game["characters"], rng)
             for eg in extra:
@@ -716,7 +732,8 @@ def execute_multiweek_timeskip(
                     present_ids.append(eg)
     else:
         sorted_gainers = sorted(report["per_girl"], key=lambda r: r["delta_kg"], reverse=True)
-        present_ids = [r["id"] for r in sorted_gainers[:3]]
+        top_others = [r["id"] for r in sorted_gainers if r["id"] != "ione"][:2]
+        present_ids = ["ione"] + top_others
 
     w_ov = game.setdefault("wardrobe_overrides", {})
     p_ov = game.setdefault("posture_overrides", {})

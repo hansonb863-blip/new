@@ -9,6 +9,7 @@ Special Events & Categorized 166-Outfit Wardrobe Engine (v17) for Caldemere Caf�
   3. Public University Events Open to ALL 8 Girls (12 all-cast campus balls, concerts, auctions & seasonal festivals)
 """
 
+import hashlib
 from typing import Dict, Any, List, Optional, Tuple
 from rpg.data import CHARACTERS
 
@@ -40,6 +41,14 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
             "daily_8",
             "daily_9",
             "daily_10",
+            "daily_11",
+            "daily_12",
+            "daily_13",
+            "daily_14",
+            "daily_15",
+            "daily_16",
+            "daily_17",
+            "daily_18",
         ],
     },
     {
@@ -99,6 +108,13 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
             "after_close_obsidian_sheer_cardigan_mini",
         ],
     },
+    {
+        "id": "ione_private_loft",
+        "label": "⚡ Ione's Private Sauna & Recovery Loft Outfits",
+        "short": "Ione Private Loft",
+        "badge_icon": "⚡",
+        "keys": [f"ione_private_{i}" for i in range(1, 21)],
+    },
 ]
 
 _KEY_TO_CATEGORY: Dict[str, Dict[str, Any]] = {}
@@ -111,6 +127,8 @@ def get_outfit_category_info(outfit_key: str) -> Dict[str, Any]:
     """Returns category metadata ('daily', 'special_occasion', 'holiday_seasonal', or 'private_hideaway')."""
     if outfit_key in _KEY_TO_CATEGORY:
         return _KEY_TO_CATEGORY[outfit_key]
+    if outfit_key.startswith("ione_private_"):
+        return WARDROBE_CATEGORIES[4]
     if outfit_key.startswith("after_close_"):
         return WARDROBE_CATEGORIES[3]
     if outfit_key.startswith("fancy_") or outfit_key.startswith("formal"):
@@ -820,3 +838,88 @@ def resolve_event_by_id(event_id: Optional[str]) -> Optional[Dict[str, Any]]:
     if not event_id:
         return None
     return ALL_SPECIAL_EVENTS_BY_ID.get(event_id)
+
+
+# ==============================================================================
+# 4. IONE'S MANDATORY RANDOM DAYTIME TAKEOVER DAYS (NO CHOICE FOR LEO! 1-ON-1)
+# ==============================================================================
+IONE_TAKEOVER_EXCUSES: List[str] = [
+    (
+        "'Pack up your pastry box and your cute-animal binder, Leo—I already cleared your shift with the café manager! "
+        "My Kinesiology recovery loft is booked under my keycard all day and I need a dedicated refuel partner. Nope, zero excuses—let's move!'"
+    ),
+    (
+        "'Don't even bother tying your café apron, Leo! I pulled athlete seniority, locked the top-floor cedar sauna & "
+        "hydro-recovery lounge for just the two of us today, and brought a whole tray of maple scones. You're spending the entire day with me!'"
+    ),
+    (
+        "'Hey! Hands off the public espresso machine—you're officially drafted for an all-day 1-on-1 Kinesiology carb-loading "
+        "and sauna recovery session up in my private loft! You get zero say in this, barista boy—grab the butter tarts and come on!'"
+    ),
+    (
+        "'Surprise! I traded three varsity favors to get your daytime shift covered so nobody else can hog you at the counter today. "
+        "It's just you, me, a warm cedar recovery suite, and a mountain of pastries until closing time—no backing out!'"
+    ),
+]
+
+
+def is_ione_takeover_day(week: int, day: int, seed: int = 2026) -> bool:
+    """
+    Deterministically decides whether Ione ambushes Leo on `(week, day)` and forces him to spend
+    his ENTIRE daytime shift (slot_idx == 0) 1-on-1 with her in `ione_recovery_loft` (~28% of non-event days).
+    - Never triggers on Week 1 Day 1 (opening tutorial shift).
+    - Never collides with scheduled Delphine Private VIP Invites or Public University Events.
+    - NEVER interferes with Delphine's After-Close Secret Hideaway (`slot_idx == 1`), which still happens every night!
+    """
+    w, d = int(week), int(day)
+    if w == 1 and d == 1:
+        return False
+    if get_active_day_event(w, d) is not None:
+        return False
+    digest = hashlib.sha256(f"ione_takeover_v26|{int(seed)}|w{w}|d{d}".encode("utf-8")).hexdigest()
+    roll = int(digest[:8], 16) % 100
+    return roll < 28
+
+
+def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[Dict[str, Any]]:
+    """Returns the mandatory `ione_takeover` active_event dictionary if `(week, day)` is an Ione Takeover Day."""
+    if not is_ione_takeover_day(week, day, seed):
+        return None
+    idx = (int(week) * 7 + int(day) * 3 + int(seed)) % len(IONE_TAKEOVER_EXCUSES)
+    excuse = IONE_TAKEOVER_EXCUSES[idx]
+    outfit_pool = [f"ione_private_{i}" for i in range(1, 21)]
+    return {
+        "id": f"ione_takeover_w{int(week)}_d{int(day)}",
+        "kind": "ione_takeover",
+        "name": "⚡🧖‍♀️ Ione's Mandatory All-Day Recovery Loft Takeover (No Escape for Leo!)",
+        "short_badge": "⚡ Ione All-Day Takeover (Locked 1-on-1!)",
+        "weeks_days": [(int(week), int(day))],
+        "location_id": "ione_recovery_loft",
+        "wardrobe_category": "ione_private_loft",
+        "outfit_pool": outfit_pool,
+        "featured_foods": ["maple_pecan_cronut", "butter_tart_flight", "wombat_breve", "quebec_poutine_bowl"],
+        "feast_scale": 1.32,
+        "invite_excuse": excuse,
+        "summary": (
+            "Ione ambushes Leo before his shift, gets his café hours covered behind his back, and marches him up to her "
+            "keycard-locked Cedar Sauna & Kinesiology Recovery Loft in a fairly revealing sporty lounge outfit—giving Leo "
+            "zero choice as she claims him 100% to herself all day (before Delphine's normal after-close hours tonight!)."
+        ),
+        "scene_intro": (
+            "Before you can even flip the *Open* sign at The Gilded Finch, **Ione Mercer** intercepts you at the door, "
+            " cheerfully announces she already got your daytime shift covered, slings your pastry carrier over one shoulder, "
+            "and marches you straight up to **Ione's Private Cedar Sauna & Kinesiology Recovery Loft**—clicking the brass "
+            "deadbolt shut behind the two of you! Dressed in one of her daringly cut private recovery-loft outfits with warm "
+            "cedar steam curling in the golden skylight, she grins shamelessly at having monopolized your entire day while you "
+            "obliviously admire the hydro-tub like an otter habitat."
+        ),
+        "claude_directive": (
+            "ACTIVE MANDATORY IONE DAYTIME TAKEOVER ('Ione's Private Cedar Sauna & Kinesiology Recovery Loft'): Today Ione "
+            "ambushed Leo and forced him (with ZERO choice, though he happily goes along!) to spend the ENTIRE daytime shift "
+            "completely alone 1-on-1 with her in her locked private cedar sauna & recovery loft, wearing a fairly revealing "
+            "athletic-lounge/sauna outfit! Play up Ione's bold, energetic athlete possessiveness, hearty post-workout appetite, "
+            "and flustered denial when her revealing recovery outfit strains across her curves/bloat—while oblivious Leo treats "
+            "the locked private spa suite like an awesome ETHO-204 mammal-thermoregulation field lab. (Delphine's after-close "
+            "mezzanine still awaits tonight after closing hours!)"
+        ),
+    }

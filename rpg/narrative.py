@@ -228,13 +228,16 @@ def select_present_girls(
     ):
         return ["delphine"]
 
+    if location_id == "ione_recovery_loft" or (active_event and active_event.get("kind") == "ione_takeover"):
+        return ["ione"]
+
     safe_loc_id = "gilded_finch" if location_id not in LOCATIONS else location_id
     loc = LOCATIONS[safe_loc_id]
 
     if active_event and active_event.get("kind") == "public_university":
-        pool = list(CHARACTERS.keys())  # ANY of all 8 girls can attend public university events!
-        selected: List[str] = []
-        if preferred_girl != "auto" and preferred_girl in CHARACTERS:
+        pool = list(CHARACTERS.keys())
+        selected: List[str] = ["ione"]  # Ione is a daily daytime regular and never misses daytime campus life!
+        if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
             selected.append(preferred_girl)
         candidates = [g for g in pool if g not in selected]
         need = max(0, 3 - len(selected))
@@ -245,20 +248,22 @@ def select_present_girls(
     pool = list(loc["frequent_girls"])
 
     if safe_loc_id == "lantern_dice":
-        if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl != "delphine":
-            return ["delphine", preferred_girl]
-        return ["delphine", "nessa"] if rng.random() < 0.30 else ["delphine"]
+        selected = ["delphine", "ione"]
+        if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
+            selected.append(preferred_girl)
+        return selected[:3]
 
-    selected = []
-    if preferred_girl != "auto" and preferred_girl in CHARACTERS:
+    # Ione is an everyday daytime regular — always guarantee her presence during daytime shifts!
+    selected = ["ione"]
+    if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
         selected.append(preferred_girl)
 
     candidates = [g for g in pool if g not in selected]
     if safe_loc_id in ("valecourt_house", "caldemere_grand_pavilion") and week in (7, 11, 14, 32):
         target_count = 3
     else:
-        target_count = 2 if (loc["is_cafe"] or rng.random() < 0.70) else 1
-        if loc["is_cafe"] and (loc.get("is_event_venue") or rng.random() < 0.45):
+        target_count = max(len(selected), 2 if (loc["is_cafe"] or rng.random() < 0.85) else 2)
+        if loc["is_cafe"] and (loc.get("is_event_venue") or rng.random() < 0.55):
             target_count = 3
 
     need = max(0, target_count - len(selected))
@@ -464,9 +469,18 @@ def build_scene_opening(
 
     is_hideaway_scene = (int(slot_idx) == AFTER_CLOSE_SLOT_IDX) or (location_id == "vauclair_alcove")
     is_delphine_private_ev = bool(active_event and active_event.get("kind") == "delphine_private")
+    is_ione_takeover_ev = bool(
+        location_id == "ione_recovery_loft" or (active_event and active_event.get("kind") == "ione_takeover")
+    )
     is_public_uni_ev = bool(active_event and active_event.get("kind") == "public_university")
 
-    if is_delphine_private_ev and active_event:
+    if is_ione_takeover_ev and active_event:
+        paragraphs.append(
+            f"⚡ **Mandatory All-Day Ione Takeover — {active_event['name']}:** *{active_event['invite_excuse']}*\n\n"
+            f"{active_event['scene_intro']} Even kidnapped for the whole daytime shift, your *ETHO-204* flashcard is open to "
+            f"**{animal_note['animal']}** while you happily plan **{foam_art}** on her private espresso bar."
+        )
+    elif is_delphine_private_ev and active_event:
         paragraphs.append(
             f"💌 **Private Gold-Embossed Invitation from Delphine — {active_event['name']}:** *{active_event['invite_excuse']}*\n\n"
             f"{active_event['scene_intro']} Meanwhile, your *ETHO-204* pocket flashcard is open to **{animal_note['animal']}** "

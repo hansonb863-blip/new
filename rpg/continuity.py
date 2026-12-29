@@ -547,7 +547,15 @@ def scan_and_record_campaign_beats(
     # 2b. Active Delphine Private VIP Invitation or Public University Event milestone
     active_ev = game.get("active_event") or game.get("current_scene", {}).get("active_event")
     if isinstance(active_ev, dict) and active_ev.get("id"):
-        if active_ev.get("kind") == "delphine_private":
+        if active_ev.get("kind") == "ione_takeover":
+            _try_add(
+                f"ione_tk_{active_ev['id']}",
+                "⚡",
+                f"Ione's Mandatory All-Day Loft Takeover (W{week}D{day})",
+                "Ione hijacked Leo's entire daytime shift 1-on-1 into her locked Cedar Sauna & Recovery Loft in a revealing recovery outfit.",
+                prio=2,
+            )
+        elif active_ev.get("kind") == "delphine_private":
             _try_add(
                 f"priv_inv_{active_ev['id']}",
                 "💌",

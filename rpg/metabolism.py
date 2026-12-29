@@ -2047,7 +2047,10 @@ def simulate_end_of_day_metabolism(
         if not visited_cafe_today:
             focus_boost = 0.28 if cid in focus_set else 0.0
             hang_visit_factor = max(0.28, 1.0 - morning_hangover * 0.75)
-            visit_prob = min(0.97, ((cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost + weather["craving_mod"]) * hang_visit_factor)
+            visit_prob = 1.0 if cid == "ione" else min(
+                0.97,
+                ((cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost + weather["craving_mod"]) * hang_visit_factor,
+            )
             if rng.random() < visit_prob:
                 visited_cafe_today = True
                 chosen = [rng.choice(rich_items)]
@@ -2213,9 +2216,7 @@ def simulate_end_of_day_metabolism(
         if not broken_today:
             day_cycle = [
                 "campus", "cafe", "campus_alt", "cafe_alt", "study_library", "cafe_weekend", "rainy_day",
-                "daily_1", "daily_2", "daily_3", "daily_4", "daily_5",
-                "daily_6", "daily_7", "daily_8", "daily_9", "daily_10",
-            ]
+            ] + [f"daily_{i}" for i in range(1, 19) if f"daily_{i}" in spec["wardrobe"]]
             worn_key = day_cycle[(week * 3 + day + sum(ord(ch) for ch in cid)) % len(day_cycle)]
             if worn_key in spec["wardrobe"] and (true_gained - get_outfit_allowance_kg(cstate, worn_key)) >= 10.2:
                 broken_today[worn_key] = {
