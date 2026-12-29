@@ -30,6 +30,16 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
             "cafe_weekend",
             "casual",
             "lounge_evening",
+            "daily_1",
+            "daily_2",
+            "daily_3",
+            "daily_4",
+            "daily_5",
+            "daily_6",
+            "daily_7",
+            "daily_8",
+            "daily_9",
+            "daily_10",
         ],
     },
     {
@@ -345,6 +355,134 @@ DELPHINE_PRIVATE_INVITES: List[Dict[str, Any]] = [
         "claude_directive": (
             "ACTIVE DELPHINE PRIVATE VIP INVITATION ('Private Botanical Glasshouse Twilight High Tea'): 1-on-1 twilight conservatory "
             "high tea in Delphine's fancy spring garden gala dress, testing every seam across clotted-cream scones and éclairs!"
+        ),
+    },
+    {
+        "id": "invite_thanksgiving_dinner",
+        "kind": "delphine_private",
+        "name": "💌🦃 Delphine's Private Candlelit Thanksgiving Dinner for Two",
+        "short_badge": "💌 Delphine Private Holiday Date: Thanksgiving Dinner",
+        "weeks_days": [(6, 7)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_cocktail_soiree", "holiday_festive", "formal"],
+        "featured_foods": ["turkey_cranberry_brioche", "butter_tart_flight", "maple_pecan_cronut"],
+        "feast_scale": 1.40,
+        "invite_excuse": (
+            "'I specifically cleared the penthouse dining room for just the two of us tonight, Leo—candlelight, roast turkey, "
+            "maple-pecan pie, and a table set strictly for two. Yes, it is a private Thanksgiving dinner date. Wear a nice shirt.'"
+        ),
+        "summary": "Delphine invites Leo privately to a candlelit Thanksgiving dinner for two, dropping unmistakable romantic date hints that Leo earnestly misreads as 'cozy harvest hospitality.'",
+        "scene_intro": (
+            "Stepping into the candlelit Vauclair Penthouse Dining Room, you find **Delphine Vauclair** waiting beside a roast-turkey "
+            "feast set exclusively for two—crimson velvet glowing in the taper light, rose petals tucked beside the gravy boat, and "
+            "her voice dropping to a breathless hush as she tells you explicitly that she cleared her entire Thanksgiving evening "
+            "so the two of you could have a proper romantic dinner date. You immediately beam and tell her the table setup reminds "
+            "you of how North American beavers build cozy autumn food-caches for winter."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE HOLIDAY DATE ('Delphine's Private Candlelit Thanksgiving Dinner for Two'): Delphine invited Leo "
+            "privately 1-on-1 for Thanksgiving dinner and is dropping VERY EXPLICIT, unmistakable romantic date hints—literally calling "
+            "it a Thanksgiving date for two, pouring sparkling cider by candlelight, resting her hand over his, and asking what he's "
+            "most thankful for while gazing meaningfully into his eyes. LEO REMAINS HILARIOUSLY, EARNESTLY OBLIVIOUS—interpreting "
+            "every explicit date cue as heartwarming café-regular camaraderie, comparing the candlelit table for two to a beaver's "
+            "winter pantry, and cheerfully saying he's most thankful for campus squirrels' nut-caching habits and her 'world-class "
+            "pastry-tasting friendship.'"
+        ),
+    },
+    {
+        "id": "invite_christmas_dinner",
+        "kind": "delphine_private",
+        "name": "💌🎄 Delphine's Private Christmas Dinner & Mistletoe Hearth Date",
+        "short_badge": "💌 Delphine Private Holiday Date: Christmas Dinner",
+        "weeks_days": [(16, 5)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["formal_winter", "holiday_festive", "fancy_charity_banquet"],
+        "featured_foods": ["boxing_day_yule_eggnog", "champagne_truffle_tier", "butter_tart_flight"],
+        "feast_scale": 1.42,
+        "invite_excuse": (
+            "'Christmas dinner at my penthouse, just you and me by the fireplace, Leo—I even hung fresh mistletoe over the sofa. "
+            "Please do not pretend you don't know what a private candlelit Christmas date means!'"
+        ),
+        "summary": "A private Christmas feast for two under literal mistletoe where Delphine spells out that they are on a Christmas date—and Leo excitedly lectures on mistletoe botany.",
+        "scene_intro": (
+            "Beside a crackling hearth and a towering golden tree in the Vauclair Penthouse, **Delphine Vauclair** welcomes you alone "
+            "to an extravagant Christmas dinner for two—pointing unmistakably up at the sprig of fresh mistletoe tied with crimson silk "
+            "right above your shared velvet sofa and declaring, cheeks burning, that inviting one man over on Christmas night by "
+            "candlelight is *explicitly a romantic Christmas date*. Your eyes light up as you identify the mistletoe as *Viscum album* "
+            "and compliment her on supporting winter cedar waxwings."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE HOLIDAY DATE ('Delphine's Private Christmas Dinner & Mistletoe Hearth Date'): Delphine invited Leo "
+            "privately 1-on-1 for Christmas dinner and drops VERY EXPLICIT romantic date cues—hanging mistletoe directly above them, "
+            "giving him a hand-wrapped cashmere scarf, and literally telling him 'Leo, this is a Christmas date!' LEO REMAINS "
+            "HILARIOUSLY, EARNESTLY OBLIVIOUS—enthusiastically identifying mistletoe as a hemiparasitic winter berry plant loved by "
+            "cedar waxwings, thanking her for the 'elite seasonal barista mentorship dinner,' and sharing fun facts about how reindeer "
+            "noses warm freezing Arctic air while serving her another slice of Bûche de Noël."
+        ),
+    },
+    {
+        "id": "invite_new_years_dinner",
+        "kind": "delphine_private",
+        "name": "💌🎆 Delphine's Private New Year's Eve Midnight Countdown Dinner",
+        "short_badge": "💌 Delphine Private Holiday Date: New Year's Eve Dinner",
+        "weeks_days": [(17, 4)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_opera_symphony", "formal_winter", "fancy_cocktail_soiree"],
+        "featured_foods": ["champagne_truffle_tier", "winterlude_beavertail", "boxing_day_yule_eggnog"],
+        "feast_scale": 1.38,
+        "invite_excuse": (
+            "'Ring in the New Year privately with me on the heated penthouse terrace, Leo—two champagne flutes, midnight fireworks, "
+            "and a countdown meant strictly for a couple on a New Year's Eve date. You know what happens at midnight, yes?'"
+        ),
+        "summary": "A glittering private New Year's Eve dinner for two where Delphine hints heavily at a midnight kiss—and Leo earnestly toasts to hibernating marmots.",
+        "scene_intro": (
+            "Above the snow-dusted spires of Caldemere on the heated Vauclair Penthouse terrace, **Delphine Vauclair** clinks her "
+            "crystal flute against yours over a private New Year's Eve dinner for two—leaning close as the clock nears midnight "
+            "to remind you explicitly what two people on a romantic New Year's Eve date are supposed to do when the countdown hits "
+            "zero. You gasp in delighted realization and uncap a thermos of spiced maple cocoa to toast the campus marmots' winter "
+            "hibernation cycle."
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE HOLIDAY DATE ('Delphine's Private New Year's Eve Midnight Countdown Dinner'): Delphine invited Leo "
+            "privately 1-on-1 for New Year's Eve dinner and drops VERY EXPLICIT romantic date hints—calling it their New Year's Eve "
+            "date, leaning close during the midnight countdown, and hinting unmistakably at a midnight kiss. LEO REMAINS HILARIOUSLY, "
+            "EARNESTLY OBLIVIOUS—assuming the big midnight tradition she meant is making a wildlife-conservation resolution and toasting "
+            "to hibernating Vancouver Island marmots with spiced cocoa, calling her his 'absolute favorite café regular of the year.'"
+        ),
+    },
+    {
+        "id": "invite_valentines_dinner",
+        "kind": "delphine_private",
+        "name": "💌🌹 Delphine's Private Candlelit Valentine's Day Dinner Date",
+        "short_badge": "💌 Delphine Private Holiday Date: Valentine's Dinner",
+        "weeks_days": [(23, 6)],
+        "location_id": "vauclair_vip_suite",
+        "wardrobe_category": "special_occasion",
+        "outfit_pool": ["fancy_charity_banquet", "fancy_opera_symphony", "formal"],
+        "featured_foods": ["champagne_truffle_tier", "wombat_breve", "cabane_maple_taffy_pie"],
+        "feast_scale": 1.44,
+        "invite_excuse": (
+            "'Stop overthinking and read the gold-foil card, Leo: Valentine's Day Dinner Date — Delphine & Leo, Table for Two. "
+            "Roses, candlelight, private string quartet, chocolate-ganache tasting menu. I am taking you on a Valentine's date!'"
+        ),
+        "summary": "Delphine drops all pretense on Valentine's Day with printed 'Our Valentine's Date' menu cards and roses—yet Leo earnestly admires the 'festive February hospitality theme.'",
+        "scene_intro": (
+            "Beneath a canopy of crimson roses and flickering tapers in the Vauclair Penthouse, **Delphine Vauclair** slides a "
+            "gold-embossed menu card reading *Delphine & Leo — Our Valentine's Day Dinner Date* straight across the linen tablecloth, "
+            "telling you point-blank with blazing cheeks that there is no 'vendor audit' tonight—this is a real romantic Valentine's "
+            "date for two. You beam warmly at the heart-shaped card, marveling at how the scalloped border looks just like a sea "
+            "otter's favorite clam-cracking pebble and thanking her for the 'most thoughtful February friend-mentor dinner ever.'"
+        ),
+        "claude_directive": (
+            "ACTIVE DELPHINE PRIVATE HOLIDAY DATE ('Delphine's Private Candlelit Valentine's Day Dinner Date'): Delphine drops ALL "
+            "pretense on Valentine's Day itself—printed menu cards reading 'Delphine & Leo — Our Valentine's Date', red roses, "
+            "candlelight, and telling Leo point-blank 'We are on a romantic Valentine's date, Leo!' LEO REMAINS HILARIOUSLY, "
+            "EARNESTLY OBLIVIOUS—praising the 'top-tier February café-partner appreciation theme,' comparing the heart-shaped place "
+            "card to a gentoo penguin's courtship pebble without realizing it applies to them, and sweetly offering her another "
+            "ruby-ganache truffle."
         ),
     },
 ]

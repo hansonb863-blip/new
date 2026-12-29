@@ -591,6 +591,56 @@ def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float 
     return {"bloat_faded_kg": round(faded, 3), "kcal_walked_off": round(burned_off, 1)}
 
 
+def apply_belly_massage_relief(char_state: Dict[str, Any]) -> Dict[str, float]:
+    """
+    Gentle, warm clockwise abdominal massage relieves temporary stomach fullness/bloat (~48%),
+    eases glycogen/sodium water tightness (~42%), and clears ~62% of lingering satiety/hunger
+    hangover—without erasing real permanent tissue or burning away pending surplus calories.
+    """
+    _upgrade_legacy_char_state(char_state)
+    before_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
+    before_hangover = float(char_state.get("satiety_hangover", 0.0))
+
+    # Relieve ~48% of temporary stomach bloat & ~42% of glycogen water retention
+    stomach_ret = 0.52
+    water_ret = 0.58
+
+    rem_stomach = round(float(char_state["stomach_food_kg"]) * stomach_ret, 3)
+    rem_fat_g = round(float(char_state.get("stomach_fat_g", 0.0)) * stomach_ret, 1)
+    rem_kcal = round(float(char_state["current_meal_kcal"]) * stomach_ret, 1)
+    if rem_stomach < 0.05 or rem_kcal < 40.0:
+        char_state["stomach_food_kg"] = 0.0
+        char_state["stomach_fat_g"] = 0.0
+        char_state["current_meal_kcal"] = 0.0
+    else:
+        char_state["stomach_food_kg"] = rem_stomach
+        char_state["stomach_fat_g"] = rem_fat_g
+        char_state["current_meal_kcal"] = rem_kcal
+
+    rem_water = round(float(char_state["glycogen_water_kg"]) * water_ret, 3)
+    char_state["glycogen_water_kg"] = 0.0 if rem_water < 0.06 else rem_water
+
+    # Relieve ~62% of lingering post-feast satiety/hunger hangover
+    if before_hangover > 0.0:
+        eased_hang = round(before_hangover * 0.38, 3)
+        char_state["satiety_hangover"] = 0.0 if eased_hang < 0.08 else eased_hang
+        if char_state["satiety_hangover"] == 0.0:
+            char_state["hangover_is_post_sleep"] = False
+
+    after_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
+    after_hangover = float(char_state.get("satiety_hangover", 0.0))
+    faded = max(0.0, before_bloat - after_bloat)
+    hangover_eased = max(0.0, before_hangover - after_hangover)
+
+    char_state["last_bloat_faded_kg"] = round(faded, 2)
+    char_state["last_bloat_converted_kg"] = 0.0
+    return {
+        "bloat_faded_kg": round(faded, 3),
+        "hangover_eased": round(hangover_eased, 3),
+        "hangover_remaining": round(after_hangover, 3),
+    }
+
+
 def get_outfit_allowance_kg(char_state: Dict[str, Any], outfit_key: str) -> float:
     """Returns the permanent tailoring allowance (kg) for a specific outfit (0.0 until broken & permanently replaced)."""
     base_allow = float(char_state.get("wardrobe_allowance_kg", 0.0))
@@ -2161,7 +2211,11 @@ def simulate_end_of_day_metabolism(
 
         # During simulated off-screen / time-skip days, check if today's worn outfit burst past its seam limit (>=10.2 kg tension)
         if not broken_today:
-            day_cycle = ["campus", "cafe", "campus_alt", "cafe_alt", "study_library", "cafe_weekend", "rainy_day"]
+            day_cycle = [
+                "campus", "cafe", "campus_alt", "cafe_alt", "study_library", "cafe_weekend", "rainy_day",
+                "daily_1", "daily_2", "daily_3", "daily_4", "daily_5",
+                "daily_6", "daily_7", "daily_8", "daily_9", "daily_10",
+            ]
             worn_key = day_cycle[(week * 3 + day + sum(ord(ch) for ch in cid)) % len(day_cycle)]
             if worn_key in spec["wardrobe"] and (true_gained - get_outfit_allowance_kg(cstate, worn_key)) >= 10.2:
                 broken_today[worn_key] = {

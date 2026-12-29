@@ -33,6 +33,7 @@ from rpg.metabolism import (
     apply_feeding_plan,
     parse_feeding_intent_from_text,
     settle_bloat_via_tea_and_walk,
+    apply_belly_massage_relief,
 )
 from rpg.appearance import describe_female_character
 from rpg.continuity import (
@@ -1148,6 +1149,82 @@ def resolve_player_choice(
                 f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Posture: {spot['posture']['label']}, Malfunction: {malf['tier_badge']}."
             )
 
+    elif choice_type == "massage_belly":
+        massage_openers = [
+            (
+                "With completely earnest barista concern, you offer to help settle any post-feast tightness with a slow, "
+                "gentle clockwise belly massage—explaining cheerfully that zoo caretakers use the exact same soothing circular "
+                "technique on sleepy {animal} pups after a big winter meal so their digestion settles comfortably."
+            ),
+            (
+                "Remembering a mammal-physiology comfort technique from ETHO-204, you warm your hands by the espresso steam wand "
+                "and offer a gentle, unhurried digestive stomach massage—beaming innocently as you explain how rhythmic warmth "
+                "helps a {animal} ease post-meal fullness and hunger hangover without losing any cozy winter energy."
+            ),
+            (
+                "Noticing the tight post-meal sigh, you earnestly suggest a soothing clockwise belly rub over her knitwear to "
+                "ease the bloating and satiety hangover—comparing it warmly to how wildlife rehabilitators calm a stuffed "
+                "{animal} after an autumn harvest feast."
+            ),
+        ]
+        massage_prose = rng.choice(massage_openers).format(animal=animal_note["animal"])
+        ledger_lines.append(
+            f"Player Action: {massage_prose} (Wholesome digestive belly massage to relieve temporary bloat & satiety/hunger hangover "
+            f"without erasing permanent tissue; animal tangent: {animal_note['animal']})."
+        )
+        paragraphs.append(massage_prose)
+
+        for cid in present_ids:
+            spec = CHARACTERS[cid]
+            cstate = char_states[cid]
+            m_res = apply_belly_massage_relief(cstate)
+            cstate["affection"] = min(100, cstate["affection"] + 7)
+            cstate["flustered"] = min(100, cstate["flustered"] + 10)
+
+            spot = _spot(cid)
+            m = spot["metrics"]
+            malf = spot["wardrobe_malfunction"]
+
+            relief_parts = []
+            if m_res["bloat_faded_kg"] >= 0.04:
+                relief_parts.append(f"-{m_res['bloat_faded_kg']:.2f} kg temporary bloat relieved")
+            if m_res["hangover_eased"] >= 0.05:
+                pct_eased = int(round(m_res["hangover_eased"] * 100))
+                relief_parts.append(f"-{pct_eased}% satiety/hunger hangover eased")
+            relief_clause = f" ({', '.join(relief_parts)})" if relief_parts else " (soothing any lingering post-meal tightness)"
+
+            spoken_line = improvise_heroine_turn_reaction(
+                cid=cid,
+                char_state=cstate,
+                metrics=m,
+                outfit=spot["outfit"],
+                location_id=location_id,
+                week=week,
+                action_kind="light_tea_and_walk",
+                animal_name=animal_note["animal"],
+            )
+
+            if m["stage"] >= 2:
+                paragraphs.append(
+                    f"**{spec['name']}** goes crimson to the tips of her ears at first—only to melt with an involuntary, "
+                    f"relieved exhale beneath your warm, steady circular strokes{relief_clause}. As the tight stomach pressure "
+                    f"and sluggish hunger hangover dissolve, her appetite gently wakes back up—even while her {spot['outfit']} "
+                    f"still hugs her real permanent +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF, "
+                    f"**{malf['tier_badge']}**). *{spoken_line}*"
+                )
+            else:
+                paragraphs.append(
+                    f"**{spec['name']}** flushes bright pink at your earnest offer, then lets out a soft, grateful sigh as the "
+                    f"warm circular belly massage eases away her temporary fullness and lingering satiety hangover{relief_clause}, "
+                    f"leaving her feeling relaxed, comfortable, and ready for another bite if she wants one. *{spoken_line}*"
+                )
+
+            ledger_lines.append(
+                f"- {spec['name']} received a soothing belly massage{relief_clause}. State: {m['bloat_vs_gain_badge']} | "
+                f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF) | Hangover remaining: "
+                f"{m_res['hangover_remaining']:.2f} | Malfunction: {malf['tier_badge']}."
+            )
+
     elif choice_type == "delphine_belly_habit" and "delphine" in present_ids:
         cstate = char_states["delphine"]
         cstate["affection"] = min(100, cstate["affection"] + 14)
@@ -1286,6 +1363,35 @@ def resolve_player_choice(
     else:
         clean_action = custom_text.strip() or "smile dreamily and slide over a plate of warm house pastries"
         lowered = clean_action.lower()
+        if any(
+            phrase in lowered
+            for phrase in [
+                "massage belly", "massage her belly", "belly massage", "stomach massage",
+                "rub her tummy", "massage tummy", "relieve bloat", "ease her bloat",
+            ]
+        ):
+            return resolve_player_choice(
+                choice_type="massage_belly",
+                player_name=player_name,
+                location_id=location_id,
+                week=week,
+                present_ids=present_ids,
+                char_states=char_states,
+                menu_item_id=menu_item_id,
+                extra_portion=extra_portion,
+                secrets_known=secrets_known,
+                rng=rng,
+                custom_text=custom_text,
+                speech_memory=speech_memory,
+                active_animal_note=active_animal_note,
+                serve_quantity=serve_quantity,
+                slot_idx=slot_idx,
+                day=day,
+                turn_count=turn_count,
+                seed=seed,
+                active_event=active_event,
+                posture_overrides=posture_overrides,
+            )
         if "delphine" in present_ids and any(
             phrase in lowered
             for phrase in [
@@ -1417,6 +1523,46 @@ def resolve_player_choice(
                 f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']}"
             )
 
+    if active_event and active_event.get("id") in (
+        "invite_thanksgiving_dinner",
+        "invite_christmas_dinner",
+        "invite_new_years_dinner",
+        "invite_valentines_dinner",
+    ) and "delphine" in present_ids:
+        hol_banter_map = {
+            "invite_thanksgiving_dinner": (
+                "Across the candlelit table for two, **Delphine** rests her manicured hand deliberately over yours and says "
+                "in a velvet murmur, *\"Leo... I cleared the entire penthouse tonight so we could have a proper Thanksgiving "
+                "dinner date—just the two of us. Do you understand what I'm saying?\"* You grin warmly, pat her hand like a "
+                "proud café colleague, and reply, *\"Totally! You're an S-tier harvest host—this whole candlelit setup is "
+                "basically the human version of a beaver's autumn food lodge!\"* Delphine buries her crimson face in her linen napkin."
+            ),
+            "invite_christmas_dinner": (
+                "Pointing unmistakably straight up at the ribbon-tied mistletoe hanging above your shared velvet sofa, **Delphine** "
+                "exhales sharply: *\"Leo. Mistletoe. Candlelight. Christmas dinner for two. We are on a Christmas date!\"* "
+                "Your eyes sparkle with pure ETHO-204 enthusiasm: *\"Oh, awesome—fresh Viscum album! Cedar waxwings go wild "
+                "for those berries in December! Thanks for throwing such an educational barista appreciation night, Delphine!\"* "
+                "She stares at you in speechless, blushing disbelief."
+            ),
+            "invite_new_years_dinner": (
+                "As the distant clocktower begins the final countdown to midnight on the snow-lit terrace, **Delphine** leans "
+                "close with fluttering lashes and whispers, *\"Ten seconds left, Leo... you know what two people on a New Year's "
+                "Eve date are supposed to do at midnight, don't you?\"* Right on cue at zero, you cheer and uncap a steaming "
+                "thermos of maple cocoa: *\"Happy New Year! Toast to the hibernating Vancouver Island marmots! Best café "
+                "regular of the whole year!\"* Delphine sputters into her champagne flute, cheeks glowing brighter than the fireworks."
+            ),
+            "invite_valentines_dinner": (
+                "**Delphine** taps the gold-embossed heart-shaped card between your plates with an exasperated blush: *\"Read "
+                "the title out loud, Leo! 'Delphine & Leo — Our Valentine's Day Dinner Date'! There is no vendor audit—I am "
+                "literally on a romantic Valentine's date with you!\"* You admire the scalloped border with heartfelt awe: "
+                "*\"Seriously, your print shop nailed the exact shape of a sea otter's favorite clam-cracking pebble—what an "
+                "unbelievable February friend-mentor dinner theme!\"* Delphine lets out a helpless, fond groan and reaches for "
+                "another ruby-ganache truffle."
+            ),
+        }
+        paragraphs.append(hol_banter_map[active_event["id"]])
+        ledger_lines.append(f"- Holiday Private Date Beat ({active_event['id']}): Delphine dropped an unmistakable romantic date hint; Leo remained hilariously, earnestly oblivious.")
+
     updated_spotlights = [_spot(cid) for cid in present_ids]
     slot_label_now = "After-Close Secret Hideaway" if int(slot_idx) == AFTER_CLOSE_SLOT_IDX else "Daytime Campus & Café Shift"
     action_tag_map = {
@@ -1426,6 +1572,7 @@ def resolve_player_choice(
         "oblivious_animal_comment": f"Listened to Leo's {animal_note['animal']} tangent",
         "heroine_animal_parallel": f"Flustered by Leo's {animal_note['animal']} comparison",
         "light_tea_and_walk": "Walked campus paths sipping herbal tea to settle bloat",
+        "massage_belly": "Gave a soothing digestive belly massage to relieve bloat & satiety hangover",
         "delphine_belly_habit": "Indulged Delphine's private belly/fold habit in her hideaway",
         "sincere_moment": "Charmed by Leo's quiet penguin-pebble sincerity",
         "custom": (custom_text.strip()[:90] if custom_text.strip() else "Shared a cozy café moment"),

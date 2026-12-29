@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_anime_style_prompt_v22"
+_RPG_SCHEMA_TAG = "canadian_daily_holidays_massage_v23"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -682,7 +682,7 @@ with st.sidebar:
 tab_play, tab_dossiers, tab_calendar, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
-        "👩‍🎓 All 8 Female Dossiers (181 Categorized Outfits, 41 Underwear Sets & Folds)",
+        "👩‍🎓 All 8 Female Dossiers (261 Categorized Outfits, 41 Underwear Sets & Folds)",
         "🍁 Events, Private Invites, Holidays & Menu",
         f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
         "⚖️ Bloat vs. Gain & Body Fat %",
@@ -937,6 +937,8 @@ with tab_play:
                     action_triggered = "serve_over_capacity"
                 if st.button("🍵 Brew Herbal Tea & Walk (Settle Bloat & Hangover)", use_container_width=True):
                     action_triggered = "light_tea_and_walk"
+                if st.button("💆 Massage Belly (Relieve Bloat & Hangover)", use_container_width=True):
+                    action_triggered = "massage_belly"
 
             with c2:
                 if st.button(f"🦦 Share '{animal['animal'].split('(')[0].strip()}' Fun Fact", use_container_width=True):
@@ -1453,7 +1455,7 @@ with tab_play:
 # TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (126 OUTFITS, 41 UNDERWEAR SETS & FOLDS)
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — 181 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal · Secret Hideaway), 41 Underwear Sets & Folds")
+    st.subheader("👩‍🎓 Caldemere Female Cast — 261 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal · Secret Hideaway), 41 Underwear Sets & Folds")
     st.caption(
         "Inspect each student's permanent curves, build-specific muffin-tops/love-handles/rolls/folds, multiple underwear pairs, and permanently replaced broken outfits."
     )
@@ -1663,7 +1665,7 @@ with tab_calendar:
             fw = min(SEMESTER_WEEKS, fw + 1)
     st.dataframe(pd.DataFrame(forecast_rows), use_container_width=True, hide_index=True)
 
-    st.markdown("#### 💌 Delphine's 8 Specific-Day Private VIP Invitations (Fixed Calendar Dates · 1-on-1 Couture)")
+    st.markdown("#### 💌 Delphine's 12 Specific-Day Private VIP Invitations (Including 4 Holiday Dinner Dates!) (Fixed Calendar Dates · 1-on-1 Couture)")
     priv_rows = []
     for pev in DELPHINE_PRIVATE_INVITES:
         pw0, pd0 = pev["weeks_days"][0]

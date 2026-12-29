@@ -35,6 +35,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "holiday_festive": "🎄 Canadian Holiday & Harvest Knitwear",
     "casual": "🎲 Casual Weekend / Hobby Look",
     "lounge_evening": "🌙 Cozy Dorm & After-Hours Lounge Set",
+    "daily_1": "☀️ Daily Rotation #1: Signature Streetwear / Studio Look",
+    "daily_2": "☀️ Daily Rotation #2: Smart Campus & Café Look",
+    "daily_3": "☀️ Daily Rotation #3: Relaxed Knit & Lounge Look",
+    "daily_4": "☀️ Daily Rotation #4: Crisp Daytime Chic Look",
+    "daily_5": "☀️ Daily Rotation #5: Midweek Campus Favorite",
+    "daily_6": "☀️ Daily Rotation #6: Afternoon Study & Stroll Look",
+    "daily_7": "☀️ Daily Rotation #7: Tailored Everyday Ensemble",
+    "daily_8": "☀️ Daily Rotation #8: Layered Coffee-Run Outfit",
+    "daily_9": "☀️ Daily Rotation #9: Cozy Errands & Hangout Look",
+    "daily_10": "☀️ Daily Rotation #10: Classic Weekend Campus Look",
     "formal": "🎭 Special Occasion: Signature Evening Gown",
     "formal_winter": "✨ Special Occasion: Winter Velvet & Satin Gala Gown",
     "fancy_masquerade_gown": "🎭 Fancy Couture: Corseted Masquerade Ballgown",
@@ -723,28 +733,41 @@ def select_character_outfit(
         if high_c <= -4 and rot3 == 0:
             key = "campus_winter"
         else:
-            key = ["study_library", "campus", "campus_alt"][rot3]
+            lib_pool = ["study_library", "campus", "campus_alt", "daily_2", "daily_5", "daily_7", "daily_8"]
+            key = lib_pool[(int(week) * 5 + int(day) + sum(ord(ch) for ch in cid)) % len(lib_pool)]
     elif location_id == "maple_harvest_market":
         if high_c <= 0:
             key = "winter_carnival"
         elif holiday:
             key = "holiday_festive"
         else:
-            key = ["cafe_alt", "campus_alt", "cafe_weekend"][rot3]
+            mkt_pool = ["cafe_alt", "campus_alt", "cafe_weekend", "daily_1", "daily_4", "daily_9", "daily_10"]
+            key = mkt_pool[(int(week) * 5 + int(day) + sum(ord(ch) for ch in cid)) % len(mkt_pool)]
     elif location_id == "gilded_finch":
         if feels_c <= -16 and rot3 == 2:
             key = "campus_winter"
         elif season_key == "early_spring" and high_c >= 11 and rot3 == 2:
             key = "campus_spring"
         else:
-            key = ["cafe", "cafe_alt", "cafe_weekend"][rot3]
+            cafe_pool = [
+                "cafe", "cafe_alt", "cafe_weekend",
+                "daily_1", "daily_2", "daily_3", "daily_4", "daily_5",
+                "daily_6", "daily_7", "daily_8", "daily_9", "daily_10",
+            ]
+            key = cafe_pool[(int(week) * 7 + int(day) + sum(ord(ch) for ch in cid)) % len(cafe_pool)]
     else:
         if high_c <= 2:
             key = "campus_winter"
         elif season_key == "early_spring" and high_c >= 8:
-            key = ["campus_spring", "campus", "study_library"][rot3]
+            spr_pool = ["campus_spring", "campus", "study_library", "daily_1", "daily_3", "daily_6", "daily_10"]
+            key = spr_pool[(int(week) * 5 + int(day) + sum(ord(ch) for ch in cid)) % len(spr_pool)]
         else:
-            key = ["campus", "campus_alt", "study_library"][rot3]
+            gen_pool = [
+                "campus", "campus_alt", "study_library",
+                "daily_1", "daily_2", "daily_3", "daily_4", "daily_5",
+                "daily_6", "daily_7", "daily_8", "daily_9", "daily_10",
+            ]
+            key = gen_pool[(int(week) * 7 + int(day) + sum(ord(ch) for ch in cid)) % len(gen_pool)]
 
     if key not in wardrobe:
         key = "campus"
