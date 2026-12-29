@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_delphine_phases_v32"
+_RPG_SCHEMA_TAG = "canadian_delphine_phases_v33"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -1449,6 +1449,16 @@ with tab_play:
                 if ofit.get("is_broken_today")
                 else malf.get("replacement_badge", "🏷️ Original Tailoring")
             )
+            pdays_disp = int(m.get("private_days_with_leo", 0))
+            req_pdays_disp = int(m.get("revealing_private_unlock_days", 0))
+            if req_pdays_disp > 0:
+                rev_outfits_html = (
+                    " · <b>10 Revealing Private Outfits:</b> 🔓 <b>Unlocked!</b>"
+                    if m.get("revealing_private_unlocked")
+                    else f" · <b>10 Revealing Private Outfits:</b> 🔒 Locked ({pdays_disp}/{req_pdays_disp} private days)"
+                )
+            else:
+                rev_outfits_html = ""
             st.markdown(
                 f"""
                 <div class="spotlight-card">
@@ -1476,8 +1486,7 @@ with tab_play:
                         <b>Outer Outfit:</b> <i>{spot['outfit']}</i><br/>
                         <b>Active Underwear ({ufit.get('status_badge', '')}):</b> <i>{spot['underwear']}</i><br/>
                         <b>Resting Outfit Fit:</b> {m['resting_fit_status']} · <b>Live Waistband Fit:</b> {m['fit_status']}<br/>
-                        <b>1-on-1 Private Days with Leo:</b> {m.get('private_days_with_leo', 0)} days
-                        {f' · <b>10 Revealing Private Outfits:</b> ' + ('🔓 <b>Unlocked!</b>' if m.get('revealing_private_unlocked') else f'🔒 Locked ({m.get("private_days_with_leo", 0)}/{m.get("revealing_private_unlock_days", 5)} private days)') if m.get('revealing_private_unlock_days', 0) > 0 else ''}
+                        <b>1-on-1 Private Days with Leo:</b> {pdays_disp} days{rev_outfits_html}
                     </div>
                 </div>
                 """,

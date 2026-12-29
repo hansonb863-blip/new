@@ -242,14 +242,17 @@ def _describe_stage_for_novelist(
         f"  * Active Posture ({posture['label']}): She {posture['prose']}.\n"
         f"  * Wardrobe Malfunction ({malf['tier_badge']} — {malf['cause_tag']}): {malf['detail']}"
     )
-    priv_days_line = (
-        f"\n- PRIVATE 1-ON-1 DAYS WITH {player_name.upper()}: {m.get('private_days_with_leo', 0)} days"
-        + (
-            f" (10-Piece Fairly Revealing Private Wardrobe: {'UNLOCKED & WORN ON PRIVATE DAYS' if m.get('revealing_private_unlocked') else f'LOCKED until {m.get(\"revealing_private_unlock_days\", 5)} private days'})"
-            if m.get("revealing_private_unlock_days", 0) > 0
-            else ""
+    req_rev_llm = int(m.get("revealing_private_unlock_days", 0))
+    if req_rev_llm > 0:
+        rev_status_llm = (
+            "UNLOCKED & WORN ON PRIVATE DAYS"
+            if m.get("revealing_private_unlocked")
+            else f"LOCKED until {req_rev_llm} private days"
         )
-    )
+        rev_clause_llm = f" (10-Piece Fairly Revealing Private Wardrobe: {rev_status_llm})"
+    else:
+        rev_clause_llm = ""
+    priv_days_line = f"\n- PRIVATE 1-ON-1 DAYS WITH {player_name.upper()}: {m.get('private_days_with_leo', 0)} days{rev_clause_llm}"
     habit_note = (
         f"\n- DELPHINE'S RAPIDLY ESCALATING LATE-STAGE-4 / STAGE-5+ HABIT WITH {player_name.upper()} "
         f"({spot['delphine_habit']['badge']}): {spot['delphine_habit']['spotlight_prose']} "
