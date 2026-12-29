@@ -8,7 +8,7 @@ and 64-species cute-animal trivia.
 from typing import Dict, List, Any
 from rpg.leo_persona import CUTE_ANIMAL_FACTS
 
-SEMESTER_WEEKS = 32          # Full 32-week Canadian academic year (Labour Day Sept 7 -> Mid-April)
+SEMESTER_WEEKS = 52          # Full 52-week Canadian year (Labour Day Sept 7 -> Late-Summer Sept 5)
 AUTUMN_BET_DEADLINE_WEEK = 14
 THANKSGIVING_WEEK = 6        # Canadian October Thanksgiving Long Weekend & Harvest Feast (Week 6, Fri-Mon!)
 DAYS_PER_WEEK = 7
@@ -1267,7 +1267,23 @@ SEMESTER_MILESTONES: Dict[int, Dict[str, str]] = {
         "summary": "Lighter spring skirts emerge from closets for the first time since autumn—sparking widespread wardrobe malfunctions alongside maple hot-cross brioches.",
     },
     32: {
-        "title": "Week 32 (Mid-April): Academic Year Grand Spring Garden Reception",
-        "summary": "Warm April sunshine caps off a full 32-week Canadian academic year of cozy slice-of-life memories, romance, and curves.",
+        "title": "Week 32 (Mid-April): Spring Term Garden Reception",
+        "summary": "Warm April sunshine caps off spring classes as summer patio season and warm-weather wardrobes arrive on campus.",
+    },
+    38: {
+        "title": "Week 38 (May 24): Victoria Day ('May Two-Four') Patio & Tart Long Weekend",
+        "summary": "Canada's unofficial kick-off to summer brings sunny courtyard patios, iced breve lattes, and fresh butter-tart trays.",
+    },
+    43: {
+        "title": "Week 43 (July 1): Canada Day Summer Festival & Fireworks Feast",
+        "summary": "Red-and-white patio lanterns, maple-glazed brioches, and warm July evenings test airy summer outfits across campus.",
+    },
+    48: {
+        "title": "Week 48 (Early Aug): Canadian Civic Holiday Midsummer Bakery Social",
+        "summary": "Peak midsummer warmth fills Founder's Quad and The Gilded Finch with chilled mochas and fruit-cream tarts.",
+    },
+    52: {
+        "title": "Week 52 (Early Sept): Full 52-Week Year Grand Late-Summer Finale",
+        "summary": "Golden late-summer sunshine completes a full 52-week Canadian year of slice-of-life memories, romance, and curves.",
     },
 }

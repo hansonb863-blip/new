@@ -8,7 +8,7 @@ from datetime import date, timedelta
 import hashlib
 from typing import Dict, Any, List, Optional
 
-# Academic year starts on the Monday of Labour Day Welcome Week (Sept 7) -> 32 weeks through mid-April.
+# Full 52-week Canadian year starting on the Monday of Labour Day Welcome Week (Sept 7 -> Sept 5).
 ACADEMIC_START_DATE = date(2026, 9, 7)
 
 CANADIAN_SEASONS: Dict[str, Dict[str, Any]] = {
@@ -54,10 +54,31 @@ CANADIAN_SEASONS: Dict[str, Dict[str, Any]] = {
         "temp_low_range": (-2, 7),
         "default_wardrobe_season": "spring",
     },
+    "late_spring": {
+        "key": "late_spring",
+        "label": "🌿 Warm Canadian Late-Spring Blossom",
+        "temp_high_range": (15, 24),
+        "temp_low_range": (6, 14),
+        "default_wardrobe_season": "spring",
+    },
+    "canadian_summer": {
+        "key": "canadian_summer",
+        "label": "☀️ Golden Canadian Summer & Patio Season",
+        "temp_high_range": (21, 30),
+        "temp_low_range": (13, 20),
+        "default_wardrobe_season": "summer",
+    },
+    "late_summer": {
+        "key": "late_summer",
+        "label": "🌅 Warm Late-August Harvest & Terrace Breeze",
+        "temp_high_range": (17, 27),
+        "temp_low_range": (9, 16),
+        "default_wardrobe_season": "summer",
+    },
 }
 
 
-# Canadian Statutory, Civic & Campus Holidays mapped across the 32-week academic year (Sept 7 -> Apr 18)
+# Canadian Statutory, Civic & Campus Holidays mapped across the full 52-week year (Sept 7 -> Sept 5)
 CANADIAN_HOLIDAYS: List[Dict[str, Any]] = [
     {
         "id": "labour_day_welcome",
@@ -229,15 +250,63 @@ CANADIAN_HOLIDAYS: List[Dict[str, Any]] = [
     },
     {
         "id": "spring_garden_finale",
-        "name": "🌸 Academic Year Grand Spring Garden Reception",
-        "short_badge": "🌸 Spring Garden Finale",
+        "name": "🌸 Spring Term Conservatory Garden Reception",
+        "short_badge": "🌸 Spring Garden Reception",
         "weeks_days": [(32, 5), (32, 6), (32, 7)],
         "is_feast_holiday": False,
         "feast_scale": 1.0,
         "featured_location": "valecourt_house",
         "featured_foods": ["easter_hot_cross_cream", "capybara_tart"],
         "wardrobe_hint": "formal",
-        "summary": "Blossoms and warm April sunshine cap off a full Canadian academic year of cozy slice-of-life memories and curves.",
+        "summary": "Cherry blossoms and warm April sunshine usher in Caldemere's spring-to-summer courtyard season.",
+    },
+    {
+        "id": "victoria_day_weekend",
+        "name": "🎆🍁 Victoria Day ('May Two-Four') Long Weekend & Patio Opener",
+        "short_badge": "🍁 Victoria Day Weekend",
+        "weeks_days": [(37, 6), (37, 7), (38, 1)],
+        "is_feast_holiday": True,
+        "feast_scale": 0.96,
+        "featured_location": "maple_harvest_market",
+        "featured_foods": ["butter_tart_flight", "capybara_tart", "otter_mocha"],
+        "wardrobe_hint": "holiday_festive",
+        "summary": "Canada's May long weekend opens outdoor café terraces with fireworks, butter tarts, and cream pastries.",
+    },
+    {
+        "id": "canada_day_festival",
+        "name": "🇨🇦🎆 Canada Day (July 1) Summer Banquet & Fireworks Night",
+        "short_badge": "🇨🇦 Canada Day (July 1)",
+        "weeks_days": [(43, 4), (43, 5), (43, 6), (43, 7)],
+        "is_feast_holiday": True,
+        "feast_scale": 1.06,
+        "featured_location": "maple_harvest_market",
+        "featured_foods": ["butter_tart_flight", "nanaimo_bar_stack", "quebec_poutine_bowl"],
+        "wardrobe_hint": "holiday_festive",
+        "summary": "Four days of July 1st Canadian summer festivities featuring maple butter tarts, Nanaimo bars, poutine, and fireworks.",
+    },
+    {
+        "id": "august_civic_holiday",
+        "name": "☀️🥧 Canadian August Civic Holiday Midsummer Feast",
+        "short_badge": "☀️ August Civic Holiday",
+        "weeks_days": [(47, 6), (47, 7), (48, 1)],
+        "is_feast_holiday": True,
+        "feast_scale": 0.95,
+        "featured_location": "founders_quad",
+        "featured_foods": ["capybara_tart", "pallas_cat_puff", "wombat_breve"],
+        "wardrobe_hint": "holiday_festive",
+        "summary": "Warm midsummer long-weekend picnics across Founder's Quad with chilled breves and berry-cream pastries.",
+    },
+    {
+        "id": "full_year_summer_finale",
+        "name": "🌅✨ Full 52-Week Year Late-Summer Gala Finale",
+        "short_badge": "🌅 52-Week Year Finale",
+        "weeks_days": [(52, 5), (52, 6), (52, 7)],
+        "is_feast_holiday": True,
+        "feast_scale": 1.05,
+        "featured_location": "valecourt_house",
+        "featured_foods": ["capybara_tart", "butter_tart_flight", "pallas_cat_puff"],
+        "wardrobe_hint": "formal",
+        "summary": "Golden late-August and early-September evenings celebrate a full 52-week Canadian year of romance and indulgence.",
     },
 ]
 
@@ -277,17 +346,32 @@ _WEATHER_PATTERNS: Dict[str, List[Dict[str, Any]]] = {
         {"icon": "🌦️", "name": "April Spring Showers", "temp_shift": -1, "wind": (16, 26), "precip": "5–9 mm warm rain", "craving_mod": 0.05, "pal_mod": -0.02},
         {"icon": "🌤️", "name": "Crisp Morning Frost & Bright Afternoon", "temp_shift": 1, "wind": (11, 20), "precip": "Clear spring sky", "craving_mod": 0.01, "pal_mod": 0.03},
     ],
+    "late_spring": [
+        {"icon": "🌿", "name": "Warm Lilac-Breeze Sunshine", "temp_shift": 2, "wind": (9, 17), "precip": "Blooming campus lilacs", "craving_mod": 0.01, "pal_mod": 0.04},
+        {"icon": "🌦️", "name": "Passing May Sun-Shower", "temp_shift": -2, "wind": (14, 24), "precip": "4–8 mm warm rain", "craving_mod": 0.04, "pal_mod": -0.01},
+        {"icon": "☀️", "name": "Golden Courtyard Patio Afternoon", "temp_shift": 3, "wind": (8, 15), "precip": "Clear blue sky", "craving_mod": 0.02, "pal_mod": 0.03},
+    ],
+    "canadian_summer": [
+        {"icon": "☀️", "name": "Golden Canadian Summer Sunshine", "temp_shift": 2, "wind": (8, 16), "precip": "Warm dry patio air", "craving_mod": 0.02, "pal_mod": 0.02},
+        {"icon": "🌤️", "name": "Warm Lakeside Breeze & Iced-Latte Weather", "temp_shift": 0, "wind": (11, 20), "precip": "Bright summer clouds", "craving_mod": 0.03, "pal_mod": 0.03},
+        {"icon": "⛈️", "name": "Humid Afternoon Summer Sun-Shower", "temp_shift": -2, "wind": (16, 28), "precip": "Brief warm summer rain", "craving_mod": 0.06, "pal_mod": -0.03},
+    ],
+    "late_summer": [
+        {"icon": "🌅", "name": "Warm Late-August Harvest Sun", "temp_shift": 2, "wind": (9, 17), "precip": "Golden late-summer light", "craving_mod": 0.03, "pal_mod": 0.03},
+        {"icon": "🌤️", "name": "Breezy Terrace Evening & Cool Dusk", "temp_shift": -1, "wind": (12, 22), "precip": "Crisp evening breeze", "craving_mod": 0.04, "pal_mod": 0.02},
+        {"icon": "🌦️", "name": "Late-Summer Café Rain Shower", "temp_shift": -3, "wind": (15, 25), "precip": "5–10 mm warm rain", "craving_mod": 0.06, "pal_mod": -0.02},
+    ],
 }
 
 
 def get_calendar_date(week: int, day: int) -> date:
-    """Converts (week 1..32, day 1..7) into a concrete Canadian academic calendar date."""
+    """Converts (week 1..52, day 1..7) into a concrete Canadian calendar date."""
     offset_days = max(0, (int(week) - 1) * 7 + (int(day) - 1))
     return ACADEMIC_START_DATE + timedelta(days=offset_days)
 
 
 def get_season_for_week(week: int) -> Dict[str, Any]:
-    """Maps academic week (1..32) into one of 6 Canadian seasonal regimes."""
+    """Maps week (1..52) into one of 9 Canadian seasonal regimes across the full year."""
     w = int(week)
     if w <= 7:
         return CANADIAN_SEASONS["early_autumn"]
@@ -299,8 +383,14 @@ def get_season_for_week(week: int) -> Dict[str, Any]:
         return CANADIAN_SEASONS["late_winter"]
     elif w <= 28:
         return CANADIAN_SEASONS["maple_thaw"]
-    else:
+    elif w <= 34:
         return CANADIAN_SEASONS["early_spring"]
+    elif w <= 39:
+        return CANADIAN_SEASONS["late_spring"]
+    elif w <= 48:
+        return CANADIAN_SEASONS["canadian_summer"]
+    else:
+        return CANADIAN_SEASONS["late_summer"]
 
 
 def get_active_canadian_holiday(week: int, day: int) -> Optional[Dict[str, Any]]:

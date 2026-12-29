@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_ione_takeover_v26"
+_RPG_SCHEMA_TAG = "canadian_ione_takeover_52w_v28"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -459,7 +459,11 @@ with st.sidebar:
 
     slot_name = SLOTS_PER_DAY[min(game["slot_idx"], len(SLOTS_PER_DAY) - 1)]
     total_days_elapsed = (game["week"] - 1) * 7 + game["day"]
-    term_tag = "Fall Term" if game["week"] <= AUTUMN_BET_DEADLINE_WEEK else ("Winter Term" if game["week"] <= 26 else "Spring Melt")
+    term_tag = (
+        "Fall Term"
+        if game["week"] <= AUTUMN_BET_DEADLINE_WEEK
+        else ("Winter Term" if game["week"] <= 26 else ("Spring Melt" if game["week"] <= 38 else "Summer Term"))
+    )
     st.subheader(f"🍁 {weather['date_pretty']} (W{game['week']}D{game['day']} · {term_tag})")
 
     hol_sidebar_html = (
@@ -1736,7 +1740,7 @@ with tab_calendar:
         )
     st.dataframe(pd.DataFrame(pub_rows), use_container_width=True, hide_index=True)
 
-    st.markdown("#### 🎉 All 15 Canadian Statutory & Campus Holidays Across the 32-Week Year")
+    st.markdown(f"#### 🎉 All {len(CANADIAN_HOLIDAYS)} Canadian Statutory & Campus Holidays Across the {SEMESTER_WEEKS}-Week Year")
     menu_name_map = {m["id"]: m["name"] for m in CAFE_MENU}
     hol_rows = []
     for hol in CANADIAN_HOLIDAYS:

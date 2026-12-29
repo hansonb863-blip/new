@@ -779,7 +779,7 @@ def select_character_outfit(
 
     # 2. Special Occasion & Fancy Venues (Valecourt House, Caldemere Grand Ballroom, or Delphine VIP Suite)
     if location_id in ("valecourt_house", "caldemere_grand_pavilion", "vauclair_vip_suite"):
-        if season_key in ("maple_thaw", "early_spring") and high_c >= 7:
+        if season_key in ("maple_thaw", "early_spring", "late_spring", "canadian_summer", "late_summer") and high_c >= 7:
             fancy_pool = ["fancy_garden_gala", "fancy_cocktail_soiree", "formal"]
         elif high_c <= 3 or hol_hint == "formal_winter" or 12 <= week <= 25:
             fancy_pool = ["formal_winter", "fancy_charity_banquet", "fancy_opera_symphony", "fancy_masquerade_gown"]
@@ -819,7 +819,7 @@ def select_character_outfit(
     elif location_id == "gilded_finch":
         if feels_c <= -16 and rot3 == 2:
             key = "campus_winter"
-        elif season_key == "early_spring" and high_c >= 11 and rot3 == 2:
+        elif season_key in ("early_spring", "late_spring", "canadian_summer", "late_summer") and high_c >= 11 and rot3 == 2:
             key = "campus_spring"
         else:
             cafe_pool = ["cafe", "cafe_alt", "cafe_weekend"] + [
@@ -829,7 +829,7 @@ def select_character_outfit(
     else:
         if high_c <= 2:
             key = "campus_winter"
-        elif season_key == "early_spring" and high_c >= 8:
+        elif season_key in ("early_spring", "late_spring", "canadian_summer", "late_summer") and high_c >= 8:
             spr_pool = ["campus_spring", "campus", "study_library", "daily_1", "daily_3", "daily_6", "daily_10"]
             key = spr_pool[(int(week) * 5 + int(day) + sum(ord(ch) for ch in cid)) % len(spr_pool)]
         else:

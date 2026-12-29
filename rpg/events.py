@@ -9,9 +9,10 @@ Special Events & Categorized 166-Outfit Wardrobe Engine (v17) for Caldemere CafÃ
   3. Public University Events Open to ALL 8 Girls (12 all-cast campus balls, concerts, auctions & seasonal festivals)
 """
 
+import functools
 import hashlib
-from typing import Dict, Any, List, Optional, Tuple
-from rpg.data import CHARACTERS
+from typing import Dict, Any, FrozenSet, List, Optional, Tuple
+from rpg.data import CHARACTERS, DAYS_PER_WEEK, SEMESTER_WEEKS
 
 # ==============================================================================
 # 1. EXPLICIT WARDROBE CATEGORIES (DAILY / SPECIAL OCCASION / HOLIDAY & SEASONAL)
@@ -863,10 +864,36 @@ IONE_TAKEOVER_EXCUSES: List[str] = [
 ]
 
 
+IONE_TAKEOVER_TARGET_DAYS = 178
+
+
+@functools.lru_cache(maxsize=64)
+def get_ione_takeover_days(seed: int = 2026) -> FrozenSet[Tuple[int, int]]:
+    """
+    Deterministically selects exactly 178 random non-event days across the 52-week (364-day) year
+    (out of the 339 eligible days after excluding Week 1 Day 1 and the 24 fixed special-event days).
+    """
+    eligible: List[Tuple[int, int]] = [
+        (w, d)
+        for w in range(1, SEMESTER_WEEKS + 1)
+        for d in range(1, DAYS_PER_WEEK + 1)
+        if not (w == 1 and d == 1) and get_active_day_event(w, d) is None
+    ]
+    ranked = sorted(
+        eligible,
+        key=lambda wd: hashlib.sha256(
+            f"ione_takeover_52w_v28|{int(seed)}|w{wd[0]}|d{wd[1]}".encode("utf-8")
+        ).hexdigest(),
+    )
+    target = min(IONE_TAKEOVER_TARGET_DAYS, len(eligible))
+    return frozenset(ranked[:target])
+
+
 def is_ione_takeover_day(week: int, day: int, seed: int = 2026) -> bool:
     """
     Deterministically decides whether Ione ambushes Leo on `(week, day)` and forces him to spend
-    his ENTIRE daytime shift (slot_idx == 0) 1-on-1 with her in `ione_recovery_loft` (~28% of non-event days).
+    his ENTIRE daytime shift (slot_idx == 0) 1-on-1 with her in `ione_recovery_loft`
+    (exactly 178 random days out of the 339 eligible non-event days across the 52-week year).
     - Never triggers on Week 1 Day 1 (opening tutorial shift).
     - Never collides with scheduled Delphine Private VIP Invites or Public University Events.
     - NEVER interferes with Delphine's After-Close Secret Hideaway (`slot_idx == 1`), which still happens every night!
@@ -876,9 +903,10 @@ def is_ione_takeover_day(week: int, day: int, seed: int = 2026) -> bool:
         return False
     if get_active_day_event(w, d) is not None:
         return False
-    digest = hashlib.sha256(f"ione_takeover_v26|{int(seed)}|w{w}|d{d}".encode("utf-8")).hexdigest()
-    roll = int(digest[:8], 16) % 100
-    return roll < 28
+    if 1 <= w <= SEMESTER_WEEKS and 1 <= d <= DAYS_PER_WEEK:
+        return (w, d) in get_ione_takeover_days(int(seed))
+    digest = hashlib.sha256(f"ione_takeover_52w_v28|{int(seed)}|w{w}|d{d}".encode("utf-8")).hexdigest()
+    return (int(digest[:8], 16) % 339) < IONE_TAKEOVER_TARGET_DAYS
 
 
 def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[Dict[str, Any]]:
