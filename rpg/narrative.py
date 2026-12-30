@@ -261,6 +261,11 @@ def select_present_girls(
     selected = ["ione"]
     if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
         selected.append(preferred_girl)
+    # Once Delphine reaches late Stage 2 (+6.5+ kg), she becomes fiercely possessive during daytime shifts too!
+    d_state = char_states.get("delphine", {})
+    d_gain = max(0.0, float(d_state.get("fat_gain_kg", 0.0)) + float(d_state.get("lean_gain_kg", 0.0)))
+    if d_gain >= 6.5 and "delphine" in pool and "delphine" not in selected:
+        selected.append("delphine")
 
     candidates = [g for g in pool if g not in selected]
     if safe_loc_id in ("valecourt_house", "caldemere_grand_pavilion") and week in (7, 11, 14, 32):
@@ -685,12 +690,12 @@ def build_scene_opening(
                 f"tight against her heavy, pillowy belly, plush waist rolls, and warm curves while you earnestly compare her softness "
                 f"to double-proofed maple brioche dough!"
             )
-        elif d_stage in (3, 4):
+        elif d_hab.get("tier") == "stage_3_4_belly_play":
             paragraphs.append(
-                f"Sinking onto the candlelit mezzanine settee in her {d_spot['outfit']}, **Delphine** flashes a flustered, imperious "
-                f"blush and initiates her shameless Stage {d_stage} after-close habit—catching both of your wrists and guiding your "
-                f"warm, flour-dusted palms straight onto her pillowy, rounded belly and plush waist rolls, insisting you gently knead "
-                f"and 'verify' that it's merely warm pastry fullness while you earnestly compare her soft warmth to proofing brioche!"
+                f"Sinking onto the candlelit mezzanine settee in her lingerie-like {d_spot['outfit']}, **Delphine** flashes a flustered, "
+                f"imperious blush and initiates her breathless belly-rubbing habit—catching both of your wrists and guiding your warm, "
+                f"flour-dusted palms straight onto her soft, rounded belly and plush waist rolls, insisting you gently rub, knead, and "
+                f"'verify' that it's merely warm pastry fullness while you earnestly compare her soft warmth to proofing brioche!"
             )
         elif is_rev:
             paragraphs.append(
@@ -720,6 +725,13 @@ def build_scene_opening(
                 f"booth corner by your apron tie, and **holds your head pressed deep into her doughy-soft belly, cushioned lap, and "
                 f"heavy bosom** for several breathless seconds—stammering that she was merely 'blocking a chilly window draft' while "
                 f"you thank her earnestly for the mammal-grade warmth!"
+            )
+        elif (d_spot.get("delphine_habit") or {}).get("tier") == "stage_3_4_belly_play":
+            paragraphs.append(
+                f"Flaunting her bare midriff in {d_spot['outfit']} right during the daytime shift, possessive **Delphine** waits until "
+                f"rivals glance away, catches your wrist across the counter, and breathlessly guides your warm palm right onto her "
+                f"soft, crop-top-framed belly to rub and 'check the café draft'—smugly reminding herself she still gets you all to "
+                f"herself in her candlelit mezzanine tonight!"
             )
     elif (
         location_id in ("ashdown_library", "marlowe_hall")

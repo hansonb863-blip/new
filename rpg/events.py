@@ -51,6 +51,16 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
             "daily_16",
             "daily_17",
             "daily_18",
+            "delphine_crop_1",
+            "delphine_crop_2",
+            "delphine_crop_3",
+            "delphine_crop_4",
+            "delphine_crop_5",
+            "delphine_crop_6",
+            "delphine_crop_7",
+            "delphine_crop_8",
+            "delphine_crop_9",
+            "delphine_crop_10",
         ],
     },
     {
@@ -1129,38 +1139,28 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
     """
     ione_days = get_ione_takeover_days(int(seed))
     seed_hash = int(
-        hashlib.sha256(f"weekly_heroine_takeover_52w_v30|{int(seed)}".encode("utf-8")).hexdigest()[:16],
+        hashlib.sha256(f"weekly_heroine_takeover_90pct_v34|{int(seed)}".encode("utf-8")).hexdigest()[:16],
         16,
     )
     rng = random.Random(seed_hash)
+
+    all_open_days: List[Tuple[int, int]] = [
+        (w, d)
+        for w in range(1, SEMESTER_WEEKS + 1)
+        for d in range(1, DAYS_PER_WEEK + 1)
+        if not (w == 1 and d == 1)
+        and get_active_day_event(w, d) is None
+        and (w, d) not in ione_days
+    ]
+    # Keep Ione at 178 priority days and boost the 6 other girls to fill ~90% of the remaining open days!
+    target_count = min(len(all_open_days), int(round(len(all_open_days) * 0.90)))
+    selected_pairs = set(rng.sample(all_open_days, k=target_count)) if target_count > 0 else set()
 
     schedule: Dict[Tuple[int, int], str] = {}
     bag: List[str] = []
 
     for w in range(1, SEMESTER_WEEKS + 1):
-        open_days = [
-            d
-            for d in range(1, DAYS_PER_WEEK + 1)
-            if not (w == 1 and d == 1)
-            and get_active_day_event(w, d) is None
-            and (w, d) not in ione_days
-        ]
-        n_open = len(open_days)
-        if n_open == 0:
-            continue
-        elif n_open == 1:
-            k = 1 if rng.random() < 0.50 else 0
-        elif n_open == 2:
-            k = 1
-        elif n_open == 3:
-            k = 2 if rng.random() < 0.72 else 1
-        else:
-            k = 2 if rng.random() < 0.85 else 1
-
-        if k <= 0:
-            continue
-
-        chosen_days = sorted(rng.sample(open_days, k=k))
+        chosen_days = [d for d in range(1, DAYS_PER_WEEK + 1) if (w, d) in selected_pairs]
         used_this_week = set()
         for d_pick in chosen_days:
             if not bag or all(g in used_this_week for g in bag):

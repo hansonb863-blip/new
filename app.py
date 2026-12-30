@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_delphine_phases_v33"
+_RPG_SCHEMA_TAG = "canadian_lingerie_90pct_v34"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -1194,7 +1194,7 @@ with tab_play:
                 chosen_event_id = "none"
                 st.info(
                     f"🕯️ **Next Destination:** {LOCATIONS['vauclair_alcove']['name']} — "
-                    f"*Only Delphine appears in her locked secret hideaway every night after close (wearing fairly revealing outfits ~88% of nights).*"
+                    f"*Only Delphine appears in her locked secret hideaway every single night after close (wearing her lingerie-like revealing outfits 100% of nights!).*"
                 )
                 pref_girl = "delphine"
             else:

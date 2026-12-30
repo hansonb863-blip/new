@@ -509,8 +509,8 @@ def scan_and_record_campaign_beats(
                     _try_add(
                         "delphine_habit_stage34",
                         "👑",
-                        "Delphine's Stage 3–4 Soft Belly-Play Habit Began",
-                        f"At {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg), Delphine started catching Leo's wrists after close to make him knead and 'verify' her pillowy belly warmth.",
+                        "Delphine's Late-Stage-2+ Breathless Belly-Rubbing Habit & Daytime Crop Tops Began",
+                        f"At {m['true_weight_kg']:.1f} kg (+{m['true_gain_kg']:.1f} kg), Delphine started wearing daring daytime crop tops, acting possessive during shifts, and breathlessly guiding Leo's palms to rub her soft belly.",
                         prio=1,
                     )
                 if d_ph >= 1:

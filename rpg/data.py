@@ -63,27 +63,37 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
             "daily_8": "a fitted ivory ribbed turtleneck layered under a sleek sleeveless charcoal pinafore dress with pearl pocket buttons",
             "daily_9": "a dusty-rose belted wool cardigan worn buttoned as a top over dark-indigo flared denim and heeled ankle boots",
             "daily_10": "a sleek emerald silk-blend wrap blouse tucked into a high-waist black pleated midi skirt with delicate gold jewelry",
-            "after_close_velvet_slip": "a plunging ruby-velvet camisole slip dress with thin gold chain straps, a daringly high thigh slit, and a sheer cream cashmere cardigan slipping off both bare shoulders",
-            "after_close_lace_bustier": "a sheer-paneled black Chantilly-lace sweetheart bustier top over a micro-mini champagne satin wrap skirt and sheer thigh-high silk stockings",
-            "after_close_cropped_wrap": "a deeply scooped, cropped ivory angora wrap top tied barely beneath her bust with ultra-short burgundy velvet lounge shorts",
-            "after_close_silk_halter": "a backless sapphire-silk plunge halter mini-dress cut low across her cleavage and high on her thighs, draped loosely with a faux-fur stole",
-            "after_close_offshoulder_knit": "a clinging, off-both-shoulders rose-champagne bodycon rib-knit mini-dress with a deep keyhole neckline",
-            "after_close_satin_peignoir": "a translucent pearl-trimmed ivory satin robe tied loosely over a plunging cranberry silk bralette-and-tap-short set",
-            "after_close_emerald_corset_mini": "a low-cut emerald-satin boned sweetheart corset top laced tightly down the front over a thigh-skimming black velvet slit micro-skirt and sheer black seamed stockings",
-            "after_close_chiffon_babydoll": "a sheer plum silk-chiffon plunging babydoll chemise tied with a thin satin ribbon right beneath her bust over matching ruffled silk tap-shorts and bare shoulders",
-            "after_close_gold_chain_bandeau": "a daringly plunging champagne-silk wrap mini-dress with open waist cutouts linked by a delicate gold belly-chain and a high-slit draped skirt",
-            "after_close_sheer_mesh_bodysuit": "a plunging ivory-and-gold sheer floral-lace bodysuit worn beneath a half-unbuttoned, slipping pearl-silk dress shirt knotted loosely above her waist and sheer thigh-highs",
-            "after_close_crimson_kimono_lounge": "a short, thigh-grazing crimson brocade-silk kimono wrap knotted loosely at the waist over a low-cut black satin lace-trimmed camisole and matching French-cut silk lounge shorts",
-            "after_close_midnight_velvet_bustier_dress": "a deeply plunging midnight-blue velvet boned bustier mini-dress with a laced open back, daringly high front thigh slit, and a sheer black Chantilly-lace bolero slipping off her shoulders",
-            "after_close_rose_silk_cowl_mini": "a liquid rose-gold bias-cut silk mini-slip with a low draped cowl neckline, crisscrossed spaghetti straps across her bare back, a thigh-high side slit, and sheer champagne thigh-high stockings",
-            "after_close_black_lace_corset_romper": "a sheer-paneled black floral-lace and satin corset romper with ribbon-laced sides and scalloped high-cut shorts worn under an unfastened, slipping champagne-silk evening robe",
-            "after_close_wine_satin_wrap_bralette": "a plunging wine-red duchesse-satin wrap crop top knotted barely beneath her bust with open midriff ties, paired with an ultra-short matching wrap skirt and sheer black lace-top thigh-highs",
-            "after_close_champagne_mesh_cutout_dress": "a clinging champagne-ivory bodycon mini-dress with sheer illusion-mesh plunging cleavage and open ribcage cutouts linked by delicate gold rings, grazing her upper thighs",
-            "after_close_sapphire_chiffon_slip_set": "a diaphanous sapphire-blue silk-chiffon plunging babydoll slip trimmed in ivory eyelash lace with an open tie-back and ultra-short matching French-cut satin lounge shorts",
-            "after_close_pearl_halter_chain_mini": "an ultra-low plunging ivory-satin halter mini-dress suspended by delicate pearl-and-gold chain straps with bare shoulders, an open back, and a sheer Chantilly-lace scalloped hem",
-            "after_close_burgundy_velvet_corset_shorts": "a structured burgundy-velvet sweetheart corset top with satin ribbon lacing down the front and sheer lace sleeves slipping off her shoulders, paired with ultra-short black satin tap-shorts and sheer stockings",
-            "after_close_ivory_silk_camisole_slit": "a deeply scooped ivory silk-charmeuse camisole edged in sheer French lace tucked loosely into a thigh-skimming ruby-satin draped wrap micro-skirt tied with a thin velvet ribbon at one hip",
-            "after_close_obsidian_sheer_cardigan_mini": "a gossamer-sheer black knit tie-front cardigan fastened by a single delicate ribbon across her bust over a plunging emerald-satin lace-trimmed micro-slip dress and sheer black thigh-high stockings",
+            "delphine_crop_1": "a micro-cropped champagne cashmere tie-front cardigan knotted barely under her bust over a bare midriff and low-slung cream bouclé mini-skirt",
+            "delphine_crop_2": "a tight single-button ivory rib-knit baby-tee crop top baring her soft waist above fitted camel tailored trousers",
+            "delphine_crop_3": "an off-shoulder blush-rose angora wrap crop sweater leaving her plush tummy uncovered above a short pleated tweed skirt",
+            "delphine_crop_4": "a sculpted sapphire-satin corset-seamed crop camisole exposing her midriff under an open cropped bouclé jacket and fitted trousers",
+            "delphine_crop_5": "a deep-scoop cream silk-knit halter crop top baring her waist and navel above a hip-hugging houndstooth mini-skirt",
+            "delphine_crop_6": "a front-laced burgundy velvet sweetheart micro-crop top paired with low-rise dark designer denim and gold waist chain",
+            "delphine_crop_7": "a cropped pearl-buttoned pastel-blue mohair cardigan fastened by only the top two buttons over a bare belly and cream suede mini-skirt",
+            "delphine_crop_8": "a plunging ivory silk tie-under-bust wrap crop blouse exposing her soft midsection above high-slit satin midi trousers",
+            "delphine_crop_9": "a snug champagne-ribbed off-shoulder tube crop top baring her midriff above a fitted velvet A-line mini-skirt",
+            "delphine_crop_10": "a daringly short espresso cashmere keyhole crop sweater framing her exposed tummy above tailored cream wool shorts and sheer tights",
+            "after_close_velvet_slip": "a sheer ruby-velvet and eyelash-lace boudoir chemise with gold chain straps, open lace-trimmed side cutouts, matching ruby lace panties, and sheer garter stockings",
+            "after_close_lace_bustier": "a boned sheer black Chantilly-lace garter bustier clipped directly to lace-top silk thigh-high stockings with matching French-cut satin panties",
+            "after_close_cropped_wrap": "a plunging ivory sheer-lace strappy bralette and ribbon-tie micro-knickers beneath an unfastened gossamer-sheer angora boudoir shrug",
+            "after_close_silk_halter": "a backless sapphire-satin plunge lingerie teddy with high-cut floral-lace hips, open midriff cutout, and sheer sapphire thigh-high stockings",
+            "after_close_offshoulder_knit": "a translucent rose-champagne stretch-lace plunge bodysuit with ribbon-laced cleavage, garter straps, and sheer silk stockings",
+            "after_close_satin_peignoir": "a completely unfastened translucent pearl-trimmed ivory chiffon peignoir floating open over a plunging cranberry lace push-up bra, garter belt, and cheeky lace briefs",
+            "after_close_emerald_corset_mini": "an emerald-satin and sheer black mesh waist-cinching garter corset laced down the front with matching emerald satin string-bikini briefs and seamed thigh-highs",
+            "after_close_chiffon_babydoll": "a diaphanous plum silk-chiffon see-through plunging babydoll lingerie slip tied under the bust over matching ruffled sheer-lace panties",
+            "after_close_gold_chain_bandeau": "a daring champagne-satin strappy plunge lingerie set linked at the bare waist by a delicate gold belly-chain with matching high-cut garter briefs and stockings",
+            "after_close_sheer_mesh_bodysuit": "an ivory-and-gold sheer floral-lace plunging lingerie teddy with underwire cups, scalloped high-cut hips, and pearl-clasped thigh-high stockings",
+            "after_close_crimson_kimono_lounge": "a sheer crimson silk-organza short boudoir robe slipping off her shoulders over a strappy black Chantilly-lace plunge bra, garter belt, and French-cut panties",
+            "after_close_midnight_velvet_bustier_dress": "a deeply plunging midnight-blue velvet-and-lace longline garter bustier with ribbon-laced back, matching sheer-lace cheeky briefs, and black silk stockings",
+            "after_close_rose_silk_cowl_mini": "a whisper-thin rose-gold silk-and-lace boudoir micro-chemise barely grazing her hips over matching rose-lace ribbon-side panties and champagne thigh-highs",
+            "after_close_black_lace_corset_romper": "a sheer black floral-lace plunging corset teddy with satin ribbon side-ties, open back, and clipped lace-top garter stockings",
+            "after_close_wine_satin_wrap_bralette": "a plunging wine-red satin strappy underwire bralette, matching lace-panel garter belt, wine-satin cheeky panties, and sheer black thigh-highs",
+            "after_close_champagne_mesh_cutout_dress": "a sheer illusion-mesh and champagne Chantilly-lace plunge boudoir chemise with gold-ring waist cutouts and matching scalloped lace briefs",
+            "after_close_sapphire_chiffon_slip_set": "a see-through sapphire silk-chiffon eyelash-lace plunge babydoll and matching ribbon-tie micro-panties with sheer ivory stockings",
+            "after_close_pearl_halter_chain_mini": "a pearl-chain-strapped ivory satin plunge lingerie bustier with sheer Chantilly-lace cups, pearl garter clips, and matching lace cheeky briefs",
+            "after_close_burgundy_velvet_corset_shorts": "a lace-up burgundy velvet and sheer-mesh boudoir corset paired with matching black lace French-cut tap-panties and sheer garter stockings",
+            "after_close_ivory_silk_camisole_slit": "a deeply plunging ivory silk-and-French-lace boudoir camisole paired with matching ruby-ribbon high-cut lace panties and sheer stockings",
+            "after_close_obsidian_sheer_cardigan_mini": "a single-ribbon gossamer-black sheer lace robe parted open over an emerald-satin plunge push-up bra, garter straps, and sheer black stockings",
         },
         "underwear_wardrobe": {
             "daily_signature": "an ivory French Chantilly-lace underwire balconette bra with pearl center charm and high-cut silk-satin bikini briefs",
@@ -130,10 +140,10 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "known_secrets": {"bet": False, "heartbreaker": False, "lantern_dice": False, "secret_hideaway": False},
         "bio": (
             "Caldemere's undisputed social queen. Stung by Leo's utter indifference to her charms, she accepted "
-            "a private wager from Nessa Quillan to make him fall hopelessly in love with her before autumn semester ends. "
-            "Beyond camping out at his counter, she lures Leo alone every night after close into her secret candlelit "
-            "Velvet Mezzanine hideaway in fairly revealing outfits—gradually escalating from getting him to play with her "
-            "soft belly (Stages 3–4) to holding him right inside her clothes where her bosom meets her belly or under her lap-covering belly fold (Stage 5+)."
+            "a private wager from Nessa Quillan to make him fall hopelessly in love with her. Every single night after close "
+            "she lures Leo alone into her secret candlelit Velvet Mezzanine hideaway in bold lingerie-like outfits (100% of nights), "
+            "and starting near the end of Stage 2 (+6.5+ kg) she launches her breathless belly-rubbing habit, switches into daring "
+            "daytime crop tops, and becomes openly possessive during the day before escalating at Late Stage 4+ into full inside-clothes capture."
         ),
     },
     "nessa": {

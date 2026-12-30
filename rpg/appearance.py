@@ -59,6 +59,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "daily_16": "⚡ Crop & Leggings #16: Ice-Blue Open-Back Crop & V-Waist Leggings",
     "daily_17": "⚡ Crop & Leggings #17: Black Varsity Baby-Tee Crop & Olive Leggings",
     "daily_18": "⚡ Crop & Leggings #18: Plum-Berry Scoop Crop & Sculpt Leggings",
+    "delphine_crop_1": "👑 Delphine Daytime Crop #1: Micro-Cropped Champagne Cashmere Tie Cardigan & Mini-Skirt",
+    "delphine_crop_2": "👑 Delphine Daytime Crop #2: Single-Button Ivory Rib Baby-Tee Crop & Camel Trousers",
+    "delphine_crop_3": "👑 Delphine Daytime Crop #3: Off-Shoulder Blush Angora Wrap Crop & Pleated Tweed Skirt",
+    "delphine_crop_4": "👑 Delphine Daytime Crop #4: Sapphire Satin Corset Crop Cami & Cropped Bouclé Jacket",
+    "delphine_crop_5": "👑 Delphine Daytime Crop #5: Deep-Scoop Cream Silk Halter Crop & Houndstooth Mini-Skirt",
+    "delphine_crop_6": "👑 Delphine Daytime Crop #6: Front-Laced Burgundy Velvet Micro-Crop & Low-Rise Denim",
+    "delphine_crop_7": "👑 Delphine Daytime Crop #7: Two-Button Cropped Mohair Cardigan & Bare-Midriff Mini-Skirt",
+    "delphine_crop_8": "👑 Delphine Daytime Crop #8: Plunging Ivory Tie-Under-Bust Silk Crop & Satin Trousers",
+    "delphine_crop_9": "👑 Delphine Daytime Crop #9: Champagne Off-Shoulder Tube Crop & Velvet Mini-Skirt",
+    "delphine_crop_10": "👑 Delphine Daytime Crop #10: Espresso Cashmere Keyhole Crop Sweater & Wool Shorts",
     "formal": "🎭 Special Occasion: Signature Evening Gown",
     "formal_winter": "✨ Special Occasion: Winter Velvet & Satin Gala Gown",
     "fancy_masquerade_gown": "🎭 Fancy Couture: Corseted Masquerade Ballgown",
@@ -66,27 +76,27 @@ WARDROBE_LABELS: Dict[str, str] = {
     "fancy_opera_symphony": "🎻 Fancy Couture: Velvet Symphony & VIP Opera Ensemble",
     "fancy_charity_banquet": "💎 Fancy Couture: Black-Tie Charity Banquet Gown",
     "fancy_garden_gala": "🌸 Fancy Couture: Spring Conservatory & Garden Gala Dress",
-    "after_close_velvet_slip": "🕯️ Secret Hideaway: Plunging Ruby-Velvet Slip & Cardigan",
-    "after_close_lace_bustier": "🕯️ Secret Hideaway: Sheer Chantilly-Lace Bustier & Satin Micro-Mini",
-    "after_close_cropped_wrap": "🕯️ Secret Hideaway: Deep-Scoop Cropped Angora Wrap & Velvet Shorts",
-    "after_close_silk_halter": "🕯️ Secret Hideaway: Backless Plunge Sapphire-Silk Halter Mini",
-    "after_close_offshoulder_knit": "🕯️ Secret Hideaway: Off-Shoulder Keyhole Champagne Bodycon Knit",
-    "after_close_satin_peignoir": "🕯️ Secret Hideaway: Sheer-Trimmed Satin Robe & Cranberry Bralette Set",
-    "after_close_emerald_corset_mini": "🕯️ Secret Hideaway: Emerald Satin Corset & Lace-Slit Micro-Skirt",
-    "after_close_chiffon_babydoll": "🕯️ Secret Hideaway: Sheer Plum Silk-Chiffon Chemise & Satin Ribbon Tie",
-    "after_close_gold_chain_bandeau": "🕯️ Secret Hideaway: Draped Champagne-Silk Cutout Mini & Gold Waist Chain",
-    "after_close_sheer_mesh_bodysuit": "🕯️ Secret Hideaway: Sheer Floral-Lace Bodysuit & Unbuttoned Silk Shirt",
-    "after_close_crimson_kimono_lounge": "🕯️ Secret Hideaway: Short Crimson Silk Kimono Wrap & Plunge Satin Cami",
-    "after_close_midnight_velvet_bustier_dress": "🕯️ Secret Hideaway: Midnight-Velvet Plunge Bustier Mini & Sheer Bolero",
-    "after_close_rose_silk_cowl_mini": "🕯️ Secret Hideaway: Open-Back Rose-Gold Silk Cowl-Neck Slip Mini",
-    "after_close_black_lace_corset_romper": "🕯️ Secret Hideaway: Sheer Black Lace-Up Corset Romper & Silk Robe",
-    "after_close_wine_satin_wrap_bralette": "🕯️ Secret Hideaway: Deep-V Wine-Satin Wrap Top & High-Slit Micro-Skirt",
-    "after_close_champagne_mesh_cutout_dress": "🕯️ Secret Hideaway: Sheer-Mesh Champagne Cutout Bodycon Mini",
-    "after_close_sapphire_chiffon_slip_set": "🕯️ Secret Hideaway: Translucent Sapphire-Chiffon Plunge Slip & Satin Shorts",
-    "after_close_pearl_halter_chain_mini": "🕯️ Secret Hideaway: Pearl-Strapped Ivory Satin Plunge Halter & Lace Mini",
-    "after_close_burgundy_velvet_corset_shorts": "🕯️ Secret Hideaway: Lace-Up Burgundy Velvet Corset & Black Satin Shorts",
-    "after_close_ivory_silk_camisole_slit": "🕯️ Secret Hideaway: Plunging Ivory Silk-Lace Camisole & Ruby Slit Micro-Skirt",
-    "after_close_obsidian_sheer_cardigan_mini": "🕯️ Secret Hideaway: Sheer Black Tie-Front Cardigan & Emerald Micro-Slip",
+    "after_close_velvet_slip": "🕯️ Hideaway Lingerie #1: Sheer Ruby-Velvet & Eyelash-Lace Chemise & Garter Stockings",
+    "after_close_lace_bustier": "🕯️ Hideaway Lingerie #2: Sheer Black Chantilly-Lace Garter Bustier & Silk Thigh-Highs",
+    "after_close_cropped_wrap": "🕯️ Hideaway Lingerie #3: Plunging Ivory Sheer-Lace Bralette, Micro-Knickers & Sheer Shrug",
+    "after_close_silk_halter": "🕯️ Hideaway Lingerie #4: Backless Sapphire-Satin Plunge Teddy & Sheer Stockings",
+    "after_close_offshoulder_knit": "🕯️ Hideaway Lingerie #5: Translucent Rose-Champagne Lace Plunge Bodysuit & Garters",
+    "after_close_satin_peignoir": "🕯️ Hideaway Lingerie #6: Open Pearl Chiffon Peignoir, Cranberry Push-Up & Garter Belt",
+    "after_close_emerald_corset_mini": "🕯️ Hideaway Lingerie #7: Emerald Satin & Black Mesh Garter Corset & String Briefs",
+    "after_close_chiffon_babydoll": "🕯️ Hideaway Lingerie #8: See-Through Plum Chiffon Plunge Babydoll & Sheer Panties",
+    "after_close_gold_chain_bandeau": "🕯️ Hideaway Lingerie #9: Champagne Strappy Plunge Set, Gold Belly-Chain & Garters",
+    "after_close_sheer_mesh_bodysuit": "🕯️ Hideaway Lingerie #10: Ivory-Gold Sheer Floral-Lace Plunge Teddy & Pearl Stockings",
+    "after_close_crimson_kimono_lounge": "🕯️ Hideaway Lingerie #11: Sheer Crimson Organza Robe, Strappy Black Lace Bra & Garters",
+    "after_close_midnight_velvet_bustier_dress": "🕯️ Hideaway Lingerie #12: Midnight-Velvet Longline Garter Bustier & Sheer Lace Briefs",
+    "after_close_rose_silk_cowl_mini": "🕯️ Hideaway Lingerie #13: Whisper-Thin Rose-Gold Micro-Chemise & Ribbon-Side Panties",
+    "after_close_black_lace_corset_romper": "🕯️ Hideaway Lingerie #14: Sheer Black Floral-Lace Corset Teddy & Garter Stockings",
+    "after_close_wine_satin_wrap_bralette": "🕯️ Hideaway Lingerie #15: Plunging Wine-Satin Strappy Bra, Garter Belt & Thigh-Highs",
+    "after_close_champagne_mesh_cutout_dress": "🕯️ Hideaway Lingerie #16: Sheer Illusion-Mesh Champagne Lace Chemise & Scalloped Briefs",
+    "after_close_sapphire_chiffon_slip_set": "🕯️ Hideaway Lingerie #17: See-Through Sapphire Eyelash-Lace Babydoll & Ribbon Panties",
+    "after_close_pearl_halter_chain_mini": "🕯️ Hideaway Lingerie #18: Pearl-Chain Ivory Satin Plunge Bustier & Garter Clips",
+    "after_close_burgundy_velvet_corset_shorts": "🕯️ Hideaway Lingerie #19: Lace-Up Burgundy Velvet Boudoir Corset & Lace Tap-Panties",
+    "after_close_ivory_silk_camisole_slit": "🕯️ Hideaway Lingerie #20: Plunging Ivory French-Lace Boudoir Cami & High-Cut Panties",
+    "after_close_obsidian_sheer_cardigan_mini": "🕯️ Hideaway Lingerie #21: Open Gossamer Black Lace Robe, Emerald Plunge Bra & Garters",
     "ione_private_1": "⚡ Ione Private Loft #1: Plunging Emerald Mesh Bralette & Studio Micro-Shorts",
     "ione_private_2": "⚡ Ione Private Loft #2: Deep-Scoop Micro-Crop Tank & Low-Slung Recovery Shorts",
     "ione_private_3": "⚡ Ione Private Loft #3: Sheer-Panel Plunge Zip Crop Vest & Second-Skin Shorts",
@@ -854,17 +864,11 @@ def select_character_outfit(
             "after_close_ivory_silk_camisole_slit",
             "after_close_obsidian_sheer_cardigan_mini",
         ]
-        night_hash = (int(week) * 13 + int(day) * 7 + int(seed)) % 8
-        # 7 out of 8 nights (~87.5%: "normally wearing fairly revealing clothes")
-        if night_hash < 7:
-            unbroken_rev = [rk for rk in revealing_keys if rk in wardrobe and rk not in broken_today]
-            pool = unbroken_rev if unbroken_rev else [rk for rk in revealing_keys if rk in wardrobe]
-            pick_key = pool[(int(week) * 5 + int(day) * 3 + int(seed)) % len(pool)]
-            return pick_key, WARDROBE_LABELS.get(pick_key, pick_key.title()), wardrobe[pick_key]
-        else:
-            cozy_alt = "lounge_evening" if (int(week) + int(day)) % 2 == 0 else "cafe_weekend"
-            if cozy_alt in wardrobe:
-                return cozy_alt, WARDROBE_LABELS.get(cozy_alt, cozy_alt.title()), wardrobe[cozy_alt]
+        # 100% of after-close hideaway nights: Delphine ALWAYS wears her lingerie-like revealing hideaway clothes!
+        unbroken_rev = [rk for rk in revealing_keys if rk in wardrobe and rk not in broken_today]
+        pool = unbroken_rev if unbroken_rev else [rk for rk in revealing_keys if rk in wardrobe]
+        pick_key = pool[(int(week) * 5 + int(day) * 3 + int(seed)) % len(pool)]
+        return pick_key, WARDROBE_LABELS.get(pick_key, pick_key.title()), wardrobe[pick_key]
 
     weather = get_daily_canadian_weather(week, day, seed)
     high_c = weather["high_c"]
@@ -885,6 +889,26 @@ def select_character_outfit(
             use_pool = unbroken_ev if unbroken_ev else ev_pool
             key = use_pool[(int(week) * 3 + int(day) + sum(ord(ch) for ch in cid)) % len(use_pool)]
             return key, WARDROBE_LABELS.get(key, key.title()), wardrobe[key]
+
+    # 1b. Starting near the end of Stage 2 (+6.5+ kg), Delphine wears daring daytime crop tops on daytime shifts!
+    delphine_gain_now = (
+        max(0.0, float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0)))
+        if (cid == "delphine" and isinstance(char_state, dict))
+        else 0.0
+    )
+    if (
+        cid == "delphine"
+        and delphine_gain_now >= 6.5
+        and location_id not in ("valecourt_house", "caldemere_grand_pavilion", "vauclair_vip_suite", "campus_ice_rink")
+        and feels_c > -12
+    ):
+        crop_keys = [f"delphine_crop_{i}" for i in range(1, 11) if f"delphine_crop_{i}" in wardrobe] + [
+            ck for ck in ("daily_1", "daily_2", "daily_3", "daily_4") if ck in wardrobe
+        ]
+        unbroken_crops = [ck for ck in crop_keys if ck not in broken_today] or crop_keys
+        if unbroken_crops:
+            pick_crop = unbroken_crops[(int(week) * 7 + int(day) * 3 + int(seed)) % len(unbroken_crops)]
+            return pick_crop, WARDROBE_LABELS.get(pick_crop, pick_crop.title()), wardrobe[pick_crop]
 
     # 2. Special Occasion & Fancy Venues (Valecourt House, Caldemere Grand Ballroom, or Delphine VIP Suite)
     if location_id in ("valecourt_house", "caldemere_grand_pavilion", "vauclair_vip_suite"):
@@ -1498,7 +1522,8 @@ def get_delphine_stage_habit_note(
     if eff_gain <= 0.0 and isinstance(char_state, dict):
         eff_gain = max(0.0, float(char_state.get("fat_gain_kg", 0.0)) + float(char_state.get("lean_gain_kg", 0.0)))
 
-    if cid != "delphine" or (stage < 3 and eff_gain < 8.0):
+    # Starts near the END OF STAGE 2 (+6.5+ kg permanent gain)!
+    if cid != "delphine" or eff_gain < 6.5:
         return None
 
     in_private = (
@@ -1507,23 +1532,25 @@ def get_delphine_stage_habit_note(
         or bool(active_event and active_event.get("kind") == "delphine_private")
     )
     where_phrase = "up in her Velvet Mezzanine hideaway" if (int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id == "vauclair_alcove") else (
-        "during their 1-on-1 private VIP date" if in_private else "whenever she gets Leo to herself"
+        "during their 1-on-1 private VIP date" if in_private else "right over her crop-top-bared waist whenever rivals look away"
     )
 
-    # Early/Mid Stage 3–4 (+8.0 to <16.0 kg): before the late-Stage-4 rapid escalation begins
+    # Near End of Stage 2 (+6.5 kg) through Mid Stage 4 (<16.0 kg): Breathless Belly-Rubbing Habit!
     if stage < 5 and eff_gain < 16.0:
+        lbl_stage = "Late Stage 2" if stage <= 2 else f"Stage {stage}"
         return {
             "tier": "stage_3_4_belly_play",
             "phase": 0,
             "days_since_late_s4": 0,
-            "daytime_sneak_active": False,
-            "badge": "👑 Stage 3–4 Wager Habit: Getting Leo to Play With Her Soft Belly",
-            "button_label": "👑 Indulge Delphine's Habit (Play With & Knead Her Soft Belly)",
+            "daytime_sneak_active": not in_private,
+            "badge": f"👑 {lbl_stage} Breathless Belly-Rubbing Habit: Guiding Leo's Palms Over Her Soft Tummy",
+            "button_label": "👑 Indulge Delphine's Habit (Breathless Belly Rubbing & Kneading)",
             "spotlight_prose": (
-                f"**Delphine's Stage 3–4 Belly-Play Habit:** To keep Leo's undivided focus {where_phrase}, she has fallen "
-                f"into the breathless daily habit of catching his wrists and guiding his warm barista hands right onto her "
-                f"pillowy, rounded tummy and waist rolls—insisting he gently knead and 'verify' her soft belly warmth under "
-                f"transparent excuses about proofing dough and winter-mammal insulation!"
+                f"**Delphine's {lbl_stage} Breathless Belly-Rubbing Habit (+{eff_gain:.1f} kg):** Starting near the end of "
+                f"Stage 2, she has fallen into the breathless daily habit {where_phrase} of catching Leo's wrists and guiding "
+                f"his warm barista palms directly onto her soft, rounded tummy and waist rolls—insisting with fluttering lashes "
+                f"that he rub, knead, and 'verify' her soft belly warmth under transparent excuses about proofing dough and "
+                f"winter-mammal insulation!"
             ),
         }
 
@@ -1604,6 +1631,42 @@ def get_delphine_stage_habit_note(
 
 
 HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
+    "delphine": [
+        {
+            "tier": 1,
+            "min_gain_kg": 6.5,
+            "min_private_days": 999,
+            "badge": "👑 Daytime Crop-Top Possessiveness (Late Stage 2+): Claiming Leo's Counter & Guiding Belly Rubs",
+            "prose": (
+                "**Delphine's Daytime Crop-Top Possessiveness (Tier 1):** Starting near the end of Stage 2, Delphine refuses to "
+                "leave daytime shifts to her rivals—flaunting daring midriff-baring crop tops in broad daylight, pulling Campus "
+                "Queen rank to claim the stool right in front of Leo's espresso bar, and catching his wrist over the counter to "
+                "make him brush her soft bare waist while smugly knowing she still owns his guaranteed evening hideaway tonight!"
+            ),
+        },
+        {
+            "tier": 2,
+            "min_gain_kg": 11.5,
+            "min_private_days": 999,
+            "badge": "👑 Daytime Crop-Top Possessiveness (Tier 2): Dismissing Rivals & Demanding Hand-Fed Pastries",
+            "prose": (
+                "**Delphine's Daytime Crop-Top Possessiveness (Tier 2):** Boldly showing off her plush belly rolls beneath tight "
+                "daytime crop tops, she haughtily waves rival girls away from Leo's station, hooks her arm around his sleeve, and "
+                "insists he hand-feed her warm test-batch pastries in front of the entire café before luring him upstairs tonight!"
+            ),
+        },
+        {
+            "tier": 3,
+            "min_gain_kg": 17.0,
+            "min_private_days": 999,
+            "badge": "👑🔥 Daytime Crop-Top Monopoly (Tier 3): Corner Booth Ambushes & Total Daytime-Plus-Evening Claim",
+            "prose": (
+                "**Delphine's Daytime Crop-Top Possessiveness (Tier 3):** Even before her guaranteed candlelit lingerie evening "
+                "begins after close, she dominates daytime shifts in straining micro-crop tops—glaring down every rival heroine, "
+                "monopolizing Leo's hands and lap in secluded booth corners, and acting like his undisputed fiancée 24/7!"
+            ),
+        },
+    ],
     "ione": [
         {
             "tier": 1,
@@ -2922,11 +2985,12 @@ def describe_female_character(
         or location_id in ("vauclair_alcove", "vauclair_vip_suite")
         or bool(active_event and active_event.get("kind") == "delphine_private")
     )
-    habit_suffix = (
-        f"\n\n{delphine_habit['spotlight_prose']}"
-        if (delphine_habit and (in_delphine_priv_ctx or delphine_habit.get("daytime_sneak_active")))
-        else (f"\n\n{possessive_quirk['spotlight_prose']}" if possessive_quirk else "")
-    )
+    extra_habit_blocks: List[str] = []
+    if delphine_habit and (in_delphine_priv_ctx or delphine_habit.get("daytime_sneak_active")):
+        extra_habit_blocks.append(delphine_habit["spotlight_prose"])
+    if possessive_quirk and not (cid == "delphine" and in_delphine_priv_ctx):
+        extra_habit_blocks.append(possessive_quirk["spotlight_prose"])
+    habit_suffix = ("\n\n" + "\n\n".join(extra_habit_blocks)) if extra_habit_blocks else ""
     visual_prompt = build_visual_depiction_prompt(
         spec=spec,
         metrics=metrics,
