@@ -6,6 +6,7 @@ post-feast satiety hangover vs. heavy-weight appetite cues,
 and explicit visual distinction between TEMPORARY STOMACH BLOAT vs. ACTUAL PERMANENT WEIGHT GAIN.
 """
 
+import re
 from typing import Dict, Any, Tuple, List, Optional
 from rpg.data import (
     CHARACTERS,
@@ -2260,6 +2261,583 @@ LOCATION_VISUAL_BACKDROPS: Dict[str, str] = {
 }
 
 
+# ===========================================================================
+# VENICE AI — FLUX 3 SUBTLE WEIGHT PROGRESSION & IDENTITY-LOCK PROMPT ENGINE
+# ===========================================================================
+
+VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT = (
+    "photorealistic, 3d render, western cartoon, deformed anatomy, extra fingers, extra limbs, "
+    "chibi, childlike proportions, extreme caricature, distorted face, altered hair color, "
+    "altered eye color, foreground counter blocking waist, table covering midsection, "
+    "multiple people, crowd, text, watermark, signature, logo, speech bubble, UI overlay, blurry"
+)
+
+_VENICE_FLUX3_SAFE_PHRASES: Tuple[Tuple[str, str], ...] = (
+    ("Caldemere's", "the university"),
+    ("Caldemere", "university"),
+    ("Valecourt House", "an ornate heritage ballroom"),
+    ("Valecourt", "heritage"),
+    ("Delphine's", "a private"),
+    ("Nessa's", "a cozy"),
+    ("Ione's", "a private"),
+    ("Maëlys's", "a private"),
+    ("Elowen's", "a sunlit"),
+    ("Yselle's", "a mahogany"),
+    ("Saskia's", "a rooftop"),
+    ("Léonie's", "an executive"),
+    ("Leo's", "the viewer's"),
+    ("Leo", "the viewer"),
+    ("booty shorts", "fitted high-cut lounge shorts"),
+    ("micro-shorts", "fitted short lounge shorts"),
+    ("micro-leggings", "form-fitting lounge leggings"),
+    ("micro-slip", "short silk-satin lounge slip"),
+    ("micro-skirt", "short fitted mini-skirt"),
+    ("second-skin shorts", "form-fitting stretch lounge shorts"),
+    ("gossamer-sheer", "delicate translucent chiffon-lace"),
+    ("sheer see-through", "delicate translucent lace-trimmed"),
+    ("see-through", "delicate translucent"),
+    ("sheer floral-lace", "delicate floral-lace"),
+    ("sheer-lace", "delicate floral-lace"),
+    ("sheer lace", "delicate floral-lace"),
+    ("sheer-mesh", "delicate mesh-paneled"),
+    ("sheer-paneled", "delicate lace-paneled"),
+    ("sheer-panel", "delicate lace-panel"),
+    ("sheer illusion", "delicate tulle-paneled"),
+    ("sheer plum", "translucent plum chiffon"),
+    ("sheer black", "translucent dark chiffon-lace"),
+    ("diaphanous", "lightweight flowing chiffon"),
+    ("barely-there", "fine-strap"),
+    ("cheeky lace briefs", "lace-trim satin lounge briefs"),
+    ("cheeky", "fitted lace-trim"),
+    ("peignoir", "draped silk-velvet lounge robe"),
+    ("babydoll", "short empire-waist silk lounge dress"),
+    ("chemise", "fitted silk-satin slip dress"),
+    ("lingerie", "satin-and-lace loungewear"),
+    ("food-baby", "rounded post-meal tummy"),
+    ("no-nonsense", "poised sharp"),
+    ("without", "with clean"),
+)
+
+_FLUX3_HEROINE_IDENTITY_ANCHORS: Dict[str, str] = {
+    "delphine": (
+        "tall graceful 21-year-old adult university woman with long silky champagne-blonde hair cascading to her lower back, "
+        "brilliant sapphire-blue anime eyes with long lashes, and luminous porcelain-fair skin"
+    ),
+    "nessa": (
+        "21-year-old adult university woman of medium height with shoulder-length wavy chestnut-brown hair, "
+        "expressive warm amber anime eyes, playful smile, and warm-undertone fair skin"
+    ),
+    "ione": (
+        "tall athletic 20-year-old adult university woman with short tousled dark burgundy-red hair, "
+        "bright emerald-green anime eyes, and lightly tanned sun-kissed skin"
+    ),
+    "maelys": (
+        "composed 21-year-old adult university woman with sleek chin-length raven-black bobbed hair tucked behind one ear, "
+        "cool silver-gray anime eyes, and smooth porcelain-pale skin"
+    ),
+    "elowen": (
+        "romantic 20-year-old adult university woman with long softly curled strawberry-blonde hair tied with a satin ribbon, "
+        "sparkling sky-blue anime eyes, and fair skin with rosy cheeks"
+    ),
+    "yselle": (
+        "tall poised 22-year-old adult university woman with waist-length ruler-straight silver-white hair, "
+        "piercing cool violet anime eyes, and porcelain-pale skin"
+    ),
+    "saskia": (
+        "petite 19-year-old adult university woman with long midnight-blue hair woven into a loose messy side braid, "
+        "warm golden-amber anime eyes behind thin-framed reading glasses, and soft fair skin"
+    ),
+    "leonie": (
+        "tall brisk 21-year-old adult university woman with long dark emerald-green hair pulled into a high ponytail, "
+        "sharp golden-amber anime eyes, and lightly tanned skin"
+    ),
+}
+
+_FLUX3_REGIONAL_CURVE_BIAS: Dict[str, str] = {
+    "delphine": "proportionally balanced across her hourglass bust, softly tapered waist, and rounded hips",
+    "nessa": "settling naturally into a cozy soft midsection, gentle waist curves, and rounded hips",
+    "ione": "blending with her toned athletic frame across fuller thighs, rounded glutes, and a softened core",
+    "maelys": "concentrated in a lower-body pear silhouette with noticeably fuller hips, rounded thighs, and a soft lower tummy",
+    "elowen": "concentrated in a soft romantic upper-and-mid figure with a fuller bust, gentle upper arms, and a rounded tummy",
+    "yselle": "distributed smoothly along her tall frame with softer waist curves, fuller hips, and rounded thighs",
+    "saskia": "showing clearly on her petite frame through a soft rounded lower tummy, cozy hips, and warm soft cheeks",
+    "leonie": "filling out her tailored silhouette across her bust, softened waistline, and curvy hips",
+}
+
+# 14 smooth continuous bands keyed by exact true_gain_kg so Flux 3 steps up subtly past Stage 1
+_FLUX3_SUBTLE_BANDS: Tuple[Tuple[float, str, str, str], ...] = (
+    (
+        1.0,
+        "Band 1/14 · Trim Baseline",
+        "defined youthful anime jawline and smooth slender neck",
+        "slender baseline figure with smooth trim shoulders, natural bust, flat smooth waistline, and slim hips and thighs",
+    ),
+    (
+        2.4,
+        "Band 2/14 · Whisper of Softness",
+        "clean youthful jawline with a subtle healthy warmth in her cheeks",
+        "trim feminine figure with barely-there healthy softness along her waist, natural bust, and lightly rounded hips",
+    ),
+    (
+        4.0,
+        "Band 3/14 · Late Stage 1 Subtle Fullness",
+        "gently softened youthful cheeks with her refined anime jawline clearly preserved",
+        "subtly fuller feminine silhouette with smooth lightly softened upper arms, gently rounded bust, a soft natural waist contour, and lightly fuller hips and thighs",
+    ),
+    (
+        5.8,
+        "Band 4/14 · Early Stage 2 Gentle Curves",
+        "softly rounded rosy cheeks framing her recognizable youthful jawline",
+        "gently curvy figure with smooth soft shoulders, slightly fuller bust, a softly filled lower tummy curve, and smoothly rounded hips and thighs",
+    ),
+    (
+        7.8,
+        "Band 5/14 · Late Stage 2 Softly Curvy",
+        "warm rounded cheeks with a delicate hint of softness under her chin",
+        "noticeably curvier feminine build with softly cushioned upper arms, fuller rounded bust, a soft gentle waist curve above her waistband, and curvy hips and thighs",
+    ),
+    (
+        10.0,
+        "Band 6/14 · Stage 3 Softly Plump Curves",
+        "rosy fuller cheeks and a subtle soft contour beneath her chin while keeping her clear anime facial structure",
+        "softly plump curvy silhouette with smooth cushioned arms, full rounded bust with gentle cleavage, a soft natural tummy curve and light waist cushion, and full rounded hips and thighs",
+    ),
+    (
+        12.5,
+        "Band 7/14 · Early Stage 4 Plush Curvy",
+        "soft plump rosy cheeks and a gentle rounded under-chin contour",
+        "plush curvy figure with softly rounded shoulders and upper arms, generous full bust, a softly cushioned midsection with a gentle muffin-top curve at the waistband, and wide rounded hips and full thighs",
+    ),
+    (
+        15.2,
+        "Band 8/14 · Mid Stage 4 Chubby-Curvy",
+        "full rosy cheeks and a soft gentle chin cushion framing her sweet anime face",
+        "softly chubby-curvy figure with cushioned upper arms, voluptuous full bust, a plush rounded belly with soft flank curves above her hips, and full softly pressing thighs",
+    ),
+    (
+        18.2,
+        "Band 9/14 · Late Stage 4 / Early Stage 5 Soft Chubby",
+        "round rosy cheeks and a soft under-chin curve with her expressive anime features intact",
+        "visibly chubby softly rounded build with plush upper arms, heavy full bust, soft settled waist curves cresting gently over her waistband, cushioned love-handles, and wide plush hips and thighs",
+    ),
+    (
+        21.5,
+        "Band 10/14 · Late Stage 5 Plush Rounded",
+        "full soft rosy cheeks and a clear soft under-chin fold",
+        "plush chubby silhouette with softly cushioned arms and shoulders, generous heavy bust resting warmly above a softly creased rounded tummy, visible soft muffin-top fullness, and broad cushioned hips and thick thighs",
+    ),
+    (
+        25.5,
+        "Band 11/14 · Stage 6 Deeply Plush",
+        "very full rosy cheeks and a soft rounded double-chin contour",
+        "deeply plush chubby figure with soft rounded upper arms, sumptuous full bust brushing her upper midsection, soft layered waist rolls and cushioned flanks, and wide full hips and thighs",
+    ),
+    (
+        30.0,
+        "Band 12/14 · Stage 7 Generously Chubby",
+        "plump rosy cheeks and a soft cushioned under-chin contour keeping her recognizable anime eyes and face",
+        "generously chubby rounded build with plush arms, heavy full bust resting gently against her soft upper belly, pronounced soft waist folds and deep waistband overhang, and broad plush hips and thighs",
+    ),
+    (
+        35.5,
+        "Band 13/14 · Stage 8 Heavily Cushioned",
+        "very full rosy anime cheeks and a soft rounded chin cushion",
+        "heavily cushioned plus-size anime silhouette with plush shoulders and upper arms, deep full bust resting over a wide softly folded belly and cushioned lower-tummy drape, and wide plush hips and thighs",
+    ),
+    (
+        999.0,
+        "Band 14/14 · Stage 9+ Sumptuously Soft Plus-Size",
+        "full pillowy rosy cheeks and a soft rounded under-chin cushion framing her expressive anime face",
+        "sumptuously soft plus-size anime figure with deeply cushioned arms, heavy full bust resting warmly over a wide softly draped belly and cushioned lap fold, deep soft waist rolls, and broad plush hips and thighs",
+    ),
+)
+
+
+def _sanitize_text_for_venice_flux3(text: str) -> str:
+    cleaned = str(text or "").replace("💥", "").replace("🚨", "").replace("🔴", "").replace("🟠", "").replace("🟡", "").replace("🟢", "")
+    for raw_term, safe_term in _VENICE_FLUX3_SAFE_PHRASES:
+        cleaned = cleaned.replace(raw_term, safe_term)
+        cleaned = cleaned.replace(raw_term.lower(), safe_term)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    return cleaned
+
+
+def _select_flux3_subtle_band(true_gain_kg: float) -> Tuple[str, str, str]:
+    g = max(0.0, float(true_gain_kg))
+    for max_kg, label, face_cue, body_cue in _FLUX3_SUBTLE_BANDS:
+        if g < max_kg:
+            return label, face_cue, body_cue
+    _, label, face_cue, body_cue = _FLUX3_SUBTLE_BANDS[-1]
+    return label, face_cue, body_cue
+
+
+def _build_flux31_garment_fit_and_malfunction(
+    outfit: str,
+    safe_outfit: str,
+    top_f: str,
+    bot_f: str,
+    is_cropped: bool,
+    zone: str,
+    sev: int,
+    is_broken: bool,
+    gain_kg: float,
+    bloat_cm: float,
+    bvg: str,
+) -> Tuple[str, str]:
+    """
+    Translates garment fit and Tiers 0-4 wardrobe malfunctions into concrete, static
+    visual geometry optimized for Venice AI Flux 3.1.
+    Avoids abstract event words ('popped', 'ruined', 'broken', 'malfunction') and
+    semantic-collision words ('tear' / 'tears', which trigger crying eyes in Flux 3.1),
+    replacing them with explicit open-placket diamond gaps, empty buttonholes, parted
+    V-track metallic zipper teeth, and stretched-thread vertical split seam openings.
+    """
+    low = outfit.lower()
+    has_top_buttons = any(k in low or k in top_f.lower() for k in ("button", "toggle", "cardigan", "henley", "waistcoat", "blazer", "blouse", "shirt"))
+    has_top_zip = any(k in low or k in top_f.lower() for k in ("zip", "quarter-zip", "half-zip", "parka", "track jacket"))
+    has_top_clasp_or_tie = any(k in low or k in top_f.lower() for k in ("hook", "clasp", "corset", "tie-front", "ribbon", "wrap", "halter", "bustier"))
+    has_bot_button = any(k in low or k in bot_f.lower() for k in ("fly button", "skirt button", "jeans", "denim"))
+    has_bot_zip = "zip" in bot_f.lower() or "side-zipper" in low or "back zipper" in low
+    has_bot_clasp = any(k in low or k in bot_f.lower() for k in ("hook", "clasp", "buckle", "trousers", "slacks", "chinos", "pencil skirt"))
+
+    crop_clause = ""
+    if is_cropped:
+        if gain_kg >= 4.0 or bloat_cm >= 1.8:
+            crop_clause = (
+                " Her short cropped hem rides noticeably higher beneath her bust, leaving a warm exposed band "
+                "of soft bare midriff curving smoothly above her snug waistband."
+            )
+        else:
+            crop_clause = " Her cropped hem reveals a neat band of smooth bare midriff above her waistband."
+
+    if is_broken:
+        # Tier 4 / Persistent Break — explicit static visual geometry for Flux 3.1
+        if bvg == "bloat_only":
+            if has_bot_button:
+                geom = (
+                    f"the top waistband closure of her {bot_f} sits pulled wide open in a sharp V-shaped notch over her rounded lower tummy, "
+                    f"with an empty stitched buttonhole on one waistband corner opposite a short loose thread tail on the other and soft belly skin pressing smoothly into the open V-gap"
+                )
+            elif has_bot_zip:
+                geom = (
+                    f"the side zipper track of her {bot_f} sits parted open in a distinct V-shaped gap with the metal slider halfway down, "
+                    f"clearly showing two separated rows of fine metallic zipper teeth curving around soft waist skin pressing gently through the opening"
+                )
+            else:
+                geom = (
+                    f"the top waist closure of her {bot_f} sits unfastened and parted wide in a V-shaped notch with separated metal hook halves at the corners, "
+                    f"and a narrow vertical split opening along the side-waist stitch line bridged by taut stretched sewing threads over soft skin"
+                )
+            fit_prose = (
+                f"Wearing {safe_outfit}; while the shoulders and sleeves drape cleanly, tight horizontal pull-creases radiate across her taut midsection where {geom}.{crop_clause}"
+            )
+            return fit_prose, "Tier 4 · Open Fastener / Split-Seam Geometry (Bloat)"
+
+        top_break_geom = ""
+        bot_break_geom = ""
+
+        if zone in ("bust", "midriff") or (not has_bot_zip and not has_bot_button and has_top_buttons):
+            if has_top_buttons:
+                top_break_geom = (
+                    "her snug front button placket pulls wide apart at the center over her fullest chest and tummy curve into an open diamond-shaped gap exposing soft skin, "
+                    "clearly showing a tiny empty buttonhole on the left placket edge opposite a short loose thread loop on the right edge between the remaining tautly fastened buttons"
+                )
+            elif has_top_zip:
+                top_break_geom = (
+                    "her strained front zipper track sits parted open in a wide V-shaped wedge where the metal slider has slid halfway down under tension, "
+                    "exposing two separated rows of fine metallic zipper teeth along the flared fabric edges over soft skin"
+                )
+            elif has_top_clasp_or_tie:
+                top_break_geom = (
+                    f"the strained center closure on her {top_f} sits unfastened and pulled apart by several inches under tension, "
+                    "showing separated clasp halves and parted fabric edges framing a diamond opening of soft skin"
+                )
+            else:
+                top_break_geom = (
+                    f"an overstretched side-bodice seam along her {top_f} parts into a narrow vertical lens-shaped split opening "
+                    "with taut white stitching threads stretched horizontally across soft skin pressing gently into the gap"
+                )
+
+        if zone == "zipper" or (not top_break_geom and (has_top_zip or has_bot_zip)):
+            if has_top_zip:
+                top_break_geom = (
+                    f"the strained zipper track on her {top_f} sits parted wide open in a sharp V-shaped gap mid-track with the metal slider halfway down "
+                    "and two separated rows of fine metallic zipper teeth clearly visible along the parted edges"
+                )
+            if has_bot_zip:
+                bot_break_geom = (
+                    f"the zipper track on her {bot_f} parts open in a V-shaped wedge showing separated metallic zipper teeth and a narrow vertical split seam opening bridged by taut stretched threads along her hip"
+                )
+            elif not bot_break_geom:
+                bot_break_geom = (
+                    f"a narrow vertical split opening parts along the snug hip-waist stitch seam of her {bot_f}, showing taut stretched sewing threads bridging a small oval gap of soft skin"
+                )
+
+        if not top_break_geom and not bot_break_geom:
+            if has_bot_button:
+                bot_break_geom = (
+                    f"the top waistband closure of her {bot_f} sits pulled wide open in a V-shaped notch with an empty buttonhole on one corner opposite a loose thread tail, "
+                    "paired with a narrow vertical split seam opening bridged by taut stretched threads along her outer hip"
+                )
+            elif has_bot_clasp:
+                bot_break_geom = (
+                    f"the top waist closure of her {bot_f} sits unfastened in a wide V-shaped gap showing separated metal hook-and-eye halves, "
+                    "paired with a narrow vertical split seam opening along her hip stitch line where taut fine threads stretch across soft skin"
+                )
+            else:
+                bot_break_geom = (
+                    f"her {bot_f} indents deeply into her soft waist while a narrow vertical split opening parts along the overstretched outer hip-waist seam, "
+                    "clearly showing taut fine sewing threads stretched horizontally across a small oval gap of soft skin"
+                )
+
+        combined_geom = " and ".join(g for g in (top_break_geom, bot_break_geom) if g)
+        fit_prose = (
+            f"Wearing {safe_outfit}, visibly outgrown and clinging tight with crisp horizontal tension creases radiating across the fabric as {combined_geom}.{crop_clause}"
+        )
+        return fit_prose, "Tier 4 · Flux 3.1 Open-Fastener & Split-Seam Geometry"
+
+    if sev == 3:
+        if zone == "zipper" or has_top_zip or has_bot_zip:
+            strain_geom = (
+                f"the zipper slider on her outfit sits snagged halfway up in a taut V-shaped opening with visible metallic zipper teeth along both parted edges, "
+                f"while deep horizontal pull-creases stretch across her {bot_f}"
+            )
+        elif has_top_buttons and zone in ("bust", "midriff"):
+            strain_geom = (
+                f"her front button placket pulls tautly into open diamond-shaped peek gaps between each strained buttonhole across her chest and tummy, "
+                f"while her snug {bot_f} indents visibly into her soft waist"
+            )
+        elif has_bot_button or has_bot_clasp:
+            strain_geom = (
+                f"the top closure of her {bot_f} sits unfastened in a small V-shaped relief notch at the top of her snug waistband over her rounded tummy, "
+                f"with sharp horizontal stretch folds pulling across her {top_f}"
+            )
+        else:
+            strain_geom = (
+                f"the fabric stretches taut across her bust, rounded midsection, and hips with sharp horizontal stress creases, a riding-up hem on her {top_f}, "
+                f"and her {bot_f} indenting snugly into her soft waist"
+            )
+        return f"Wearing {safe_outfit}, clinging tight under heavy fabric tension as {strain_geom}.{crop_clause}", "Tier 3 · High Tension & Gapping Fasteners"
+
+    if sev == 2:
+        if has_top_buttons and zone in ("bust", "midriff"):
+            strain_geom = (
+                f"small oval pull-gaps peek open between the strained buttons of her {top_f} with diagonal stretch creases from bust to hip and a snug indented {bot_f}"
+            )
+        else:
+            strain_geom = (
+                f"clinging closely across her bust, soft waist, and hips with clear diagonal fabric pull-creases, a slightly riding-up hem on her {top_f}, and a snug indented {bot_f}"
+            )
+        return f"Wearing {safe_outfit}, {strain_geom}.{crop_clause}", "Tier 2 · Taut Pull-Creases & Snug Waistband"
+
+    if sev == 1:
+        return (
+            f"Wearing {safe_outfit}, closely contoured to her soft feminine curves with gentle fabric stretch across her {top_f} and a lightly snug {bot_f}.{crop_clause}",
+            "Tier 1 · Closely Contoured Snug Fit",
+        )
+
+    return f"Wearing {safe_outfit} with a clean, comfortable tailored drape following her natural silhouette.{crop_clause}", "Tier 0 · Clean Tailored Fit"
+
+
+def build_venice_flux3_prompt_bundle(
+    spec: Dict[str, Any],
+    metrics: Dict[str, Any],
+    outfit: str,
+    outfit_key: str,
+    outfit_fit: Dict[str, Any],
+    underwear: str,
+    underwear_fit: Dict[str, Any],
+    anatomy_folds: Dict[str, Any],
+    posture: Dict[str, str],
+    malfunction: Dict[str, Any],
+    live_fit_action: str,
+    location_id: str,
+    week: int,
+    day: int,
+    slot_idx: int,
+) -> Dict[str, str]:
+    """
+    Builds a single unified, Venice AI (Flux 3.1) optimized, 100% affirmative prompt
+    that locks character identity in the first 55 tokens, scales weight subtly across
+    14 continuous bands, accurately reflects current bloat vs. real curves, and translates
+    wardrobe malfunctions into concrete static visual geometry (open buttonhole diamond gaps,
+    parted V-track zipper teeth, and stretched-thread vertical split seams).
+    """
+    cid = str(spec.get("id", "")).lower()
+    gain_kg = max(0.0, float(metrics.get("true_gain_kg", 0.0)))
+    bvg = str(metrics.get("bloat_vs_gain_state", "baseline_clean"))
+    bloat_cm = max(0.0, float(metrics.get("bloat_waist_cm", 0.0)))
+    fill_pct = max(0.0, float(metrics.get("stomach_fill_pct", 0.0)))
+    sev = int(malfunction.get("severity", 0))
+    is_broken = bool(outfit_fit.get("is_broken_today")) or sev >= 4
+    is_u_broken = bool(underwear_fit.get("is_broken_today"))
+    zone = str(posture.get("stress_zone", "waist"))
+
+    fasteners = _detect_garment_fasteners(outfit)
+    top_f = _sanitize_text_for_venice_flux3(fasteners["top_fastener"])
+    bot_f = _sanitize_text_for_venice_flux3(fasteners["bottom_fastener"])
+    is_cropped = bool(fasteners["is_cropped_top"])
+
+    # 1. Front-loaded CLIP-L Identity Anchor (<55 tokens)
+    fallback_anchor = _sanitize_text_for_venice_flux3(
+        f"{spec.get('age', 21)}-year-old adult university woman with {spec.get('hair', '')}, {spec.get('eyes', '')}, and {spec.get('skin', '')}"
+    )
+    identity_anchor = _FLUX3_HEROINE_IDENTITY_ANCHORS.get(cid, fallback_anchor)
+    regional_bias = _FLUX3_REGIONAL_CURVE_BIAS.get(
+        cid,
+        "distributed smoothly and naturally across her feminine waist, hips, and bust",
+    )
+
+    # 2. 14-Step Continuous Subtle Body & Face Progression
+    if bvg in ("baseline_clean", "bloat_only") and gain_kg < 1.0:
+        band_label, face_cue, body_cue = _select_flux3_subtle_band(0.0)
+        proportion_clause = body_cue
+    else:
+        band_label, face_cue, body_cue = _select_flux3_subtle_band(gain_kg)
+        proportion_clause = f"{body_cue}, {regional_bias}"
+
+    # 3. Current Appearance: Post-Meal Belly Fullness vs. Settled Natural Softness
+    if bvg == "bloat_only":
+        if fill_pct >= 95.0 or bloat_cm >= 4.2:
+            belly_state_cue = (
+                "her otherwise trim frame shows a clearly rounded, firm post-feast tummy curve projecting smoothly forward in side profile"
+            )
+        elif fill_pct >= 45.0 or bloat_cm >= 2.0:
+            belly_state_cue = (
+                "her slender waist shows a gently rounded post-meal lower-tummy swell in three-quarter side profile"
+            )
+        else:
+            belly_state_cue = "her lower tummy shows a subtle warm post-snack curve in side profile"
+    elif bvg in ("gain_plus_bloat", "actual_gain_plus_bloat"):
+        if fill_pct >= 95.0 or bloat_cm >= 4.2:
+            belly_state_cue = (
+                "her soft midsection projects further forward with a rounded, full post-meal belly contour pressing firmly against her outfit"
+            )
+        else:
+            belly_state_cue = (
+                "her soft waist carries an added gentle post-meal tummy roundness visible in three-quarter side profile"
+            )
+    elif bvg == "actual_gain_unbloated":
+        belly_state_cue = (
+            "her midsection rests with natural, relaxed soft weight and smooth organic feminine drape in three-quarter side profile"
+        )
+    else:
+        belly_state_cue = "her waist and abdomen have a clean, smooth natural line in three-quarter side profile"
+
+    # 4. Subtle Fold / Muffin-Top / Hosiery Detail
+    muf_s = int(anatomy_folds.get("muffin_top_stage", 0))
+    lh_s = int(anatomy_folds.get("love_handles_stage", 0))
+    rol_s = int(anatomy_folds.get("rolls_stage", 0))
+    has_bb = bool(anatomy_folds.get("has_bosom_belly_crease"))
+    subtle_contour_bits: List[str] = []
+    if muf_s == 1:
+        subtle_contour_bits.append("a subtle soft waist cushion resting gently above her waistband edge")
+    elif muf_s == 2:
+        subtle_contour_bits.append("a soft rounded muffin-top contour cresting over her snug indented waistband")
+    elif muf_s >= 3:
+        subtle_contour_bits.append("a plush overhanging waist cushion resting over her deeply snug waistband")
+    if lh_s >= 2:
+        subtle_contour_bits.append("softly cushioned hip-crest curves")
+    if rol_s == 1:
+        subtle_contour_bits.append("a delicate natural horizontal tummy crease")
+    elif rol_s >= 2:
+        subtle_contour_bits.append("soft natural horizontal waist creases in side profile")
+    if has_bb:
+        subtle_contour_bits.append("her full bust resting warmly against her soft upper midsection")
+
+    low_outfit = outfit.lower()
+    if any(k in low_outfit for k in ("thigh-high", "stockings", "knee-high socks")) and gain_kg >= 5.0:
+        subtle_contour_bits.append("a gentle soft thigh indentation at the top band of her stockings")
+    contour_sentence = (", with " + ", ".join(subtle_contour_bits)) if subtle_contour_bits else ""
+
+    # 5. Flux 3.1 Garment Fit & Static-Geometry Wardrobe Malfunction Engine
+    safe_outfit = _sanitize_text_for_venice_flux3(outfit)
+    safe_underwear = _sanitize_text_for_venice_flux3(underwear)
+    fit_clause, fit_mode_badge = _build_flux31_garment_fit_and_malfunction(
+        outfit=outfit,
+        safe_outfit=safe_outfit,
+        top_f=top_f,
+        bot_f=bot_f,
+        is_cropped=is_cropped,
+        zone=zone,
+        sev=sev,
+        is_broken=is_broken,
+        gain_kg=gain_kg,
+        bloat_cm=bloat_cm,
+        bvg=bvg,
+    )
+
+    peeking_cues = (
+        "plunging", "keyhole", "bustier", "lace", "translucent", "chiffon", "bralette",
+        "low-cut", "lounge robe", "slip dress", "bodysuit", "corset", "bolero", "cutout",
+        "wrap crop", "tie-front", "camisole", "deeply scooped",
+    )
+    safe_low = safe_outfit.lower()
+    if is_u_broken and (any(k in safe_low for k in peeking_cues) or is_broken):
+        underlayer_clause = (
+            f" At the parted gap edge, a slightly shifted strap and snug lace border of {safe_underwear} peek subtly."
+        )
+    elif any(k in safe_low for k in peeking_cues) or is_broken:
+        underlayer_clause = f" Delicate trim of {safe_underwear} peeks subtly at the parted neckline or gap edge."
+    elif gain_kg >= 6.0 or sev >= 2:
+        underlayer_clause = " Smooth outer fabric contours hint subtly at a snug bra-band indentation line across her back."
+    else:
+        underlayer_clause = ""
+
+    # 6. Expression, Unobstructed 3/4 Side Pose & Clean Backdrop
+    if is_broken or is_u_broken:
+        expr_clause = (
+            "startled, shyly flustered anime expression with wide sparkling eyes glancing sideways at her parted outfit, parted lips in a tiny surprised blush, and warm rose-crimson cheeks"
+        )
+    elif sev == 3:
+        expr_clause = (
+            "shy flustered anime expression with a warm rose-pink blush across her cheeks and nose bridge, glancing sideways over her near shoulder toward the viewer"
+        )
+    elif sev == 2:
+        expr_clause = (
+            "poised yet slightly self-conscious warm anime expression with a soft rose blush on her cheeks, looking over her near shoulder toward the viewer"
+        )
+    else:
+        expr_clause = (
+            "warm, expressive character-authentic anime smile with soft natural cheek blush, looking over her near shoulder toward the viewer"
+        )
+
+    pose_prose = _sanitize_text_for_venice_flux3(posture.get("prose", "stands in an open three-quarter side turn"))
+    loc = LOCATIONS.get(location_id, LOCATIONS["gilded_finch"])
+    raw_backdrop = LOCATION_VISUAL_BACKDROPS.get(location_id, loc.get("desc", loc["name"]))
+    safe_backdrop = _sanitize_text_for_venice_flux3(raw_backdrop)
+    season = get_season_for_week(week)
+    is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in PRIVATE_LOCKED_LOCATION_IDS
+    if is_hideaway:
+        light_clause = "warm candlelit evening ambiance, soft golden bokeh lights, gentle rim lighting tracing her side silhouette, shallow depth of field"
+    else:
+        light_clause = f"warm golden {season['label'].lower()} slice-of-life lighting, soft side-rim highlights tracing her silhouette and fabric tension, shallow depth of field"
+
+    style_header = (
+        f"Polished modern anime light-novel character illustration, vertical 3:4 three-quarter side-angled portrait "
+        f"(head to mid-calf, body turned 55 degrees sideways in open space) of a solo {identity_anchor}."
+    )
+    face_and_expr = f"She has {face_cue}, and a {expr_clause}."
+    body_paragraph = f"Physique: {proportion_clause}; {belly_state_cue}{contour_sentence}."
+    pose_and_scene = (
+        f"Pose: she {pose_prose}, arms held clear of her waist so her full side torso profile and garment fit remain completely visible in the open. "
+        f"Setting: {safe_backdrop}, {light_clause}. "
+        f"Clean fine dark-brown anime lineart, luminous cel-and-soft-airbrush hybrid shading, detailed tactile cloth tension folds, multi-tone sparkling anime eyes."
+    )
+
+    unified_prompt = f"{style_header} {face_and_expr} {body_paragraph} {fit_clause}{underlayer_clause} {pose_and_scene}"
+    word_count = len(unified_prompt.split())
+
+    return {
+        "flux_unified_prompt": unified_prompt,
+        "flux_subtle_prompt": unified_prompt,
+        "flux_negative_prompt": VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT,
+        "flux_band_label": band_label,
+        "flux_fit_mode_badge": fit_mode_badge,
+        "flux_budget_badge": f"~{word_count} words · Flux 3.1 Unified",
+    }
+
+
 def build_visual_depiction_prompt(
     spec: Dict[str, Any],
     metrics: Dict[str, Any],
@@ -2278,386 +2856,26 @@ def build_visual_depiction_prompt(
     slot_idx: int,
 ) -> str:
     """
-    Builds a high-precision, zero-jargon, 1-click copy-paste Gemini image generation prompt
-    in Polished Modern Anime Light-Novel style, translating live curves, regional rolls/folds/
-    muffin-tops/love-handles, temporary bloat vs. permanent tissue, crop-top midriff physics,
-    outerwear & underwear fit/strains/persistent breaks, and unobstructed side/three-quarter posture.
+    Returns the default Venice AI (Flux 3) Subtle-Weight & Identity-Lock prompt string.
     """
-    stage = metrics["stage"]
-    bvg = metrics["bloat_vs_gain_state"]
-    sev = int(malfunction.get("severity", 0))
-    is_broken = bool(outfit_fit.get("is_broken_today")) or sev >= 4
-    is_u_broken = bool(underwear_fit.get("is_broken_today"))
-    times_rep = int(outfit_fit.get("times_replaced", 0))
-    u_times_rep = int(underwear_fit.get("times_replaced", 0))
-    bloat_cm = float(metrics["bloat_waist_cm"])
-    fill_pct = float(metrics["stomach_fill_pct"])
-    low_outfit = outfit.lower()
-    fasteners = _detect_garment_fasteners(outfit)
-    top_f = fasteners["top_fastener"]
-    bot_f = fasteners["bottom_fastener"]
-    is_cropped = fasteners["is_cropped_top"]
-
-    # 1. Stage-accurate face, chin, neck, shoulders, arms, bust, hips, and thighs
-    if bvg in ("baseline_clean", "bloat_only") or stage == 0:
-        face_vis = "defined cheekbones, sleek trim jawline, slender neck, zero under-chin fullness"
-        arms_vis = "slender, toned upper arms and delicate collarbones"
-        bust_vis = f"natural baseline bust ({metrics['bust_cm']:.0f} cm) sitting cleanly within her top"
-        hips_thighs_vis = (
-            f"trim baseline hips ({metrics['hips_cm']:.0f} cm) and slender, firm thighs ({metrics['thigh_cm']:.0f} cm)"
-        )
-    elif stage == 1:
-        face_vis = "subtly softened cheeks with a gentle youthful roundness along her jawline and smooth neck"
-        arms_vis = "lightly softened upper arms and smooth, gently rounded shoulders"
-        bust_vis = f"subtly fuller, softly rounded bust ({metrics['bust_cm']:.0f} cm) filling out her neckline more snugly"
-        hips_thighs_vis = (
-            f"softly rounded hips ({metrics['hips_cm']:.0f} cm) and gently fuller thighs ({metrics['thigh_cm']:.0f} cm)"
-        )
-    elif stage == 2:
-        face_vis = "permanently rounder, rosy cheeks and a softly cushioned jawline with mild under-chin softness"
-        arms_vis = "softly cushioned upper arms and fuller, gently sloped shoulders"
-        bust_vis = f"lush, noticeably fuller bust ({metrics['bust_cm']:.0f} cm) creating soft upper cleavage"
-        hips_thighs_vis = (
-            f"lush, curvaceously rounded hips ({metrics['hips_cm']:.0f} cm) and noticeably fuller, soft thighs ({metrics['thigh_cm']:.0f} cm)"
-        )
-    elif stage == 3:
-        face_vis = "plump rosy cheeks, rounded jawline, and a distinct soft curve under her chin"
-        arms_vis = "cushioned, plush upper arms and softened, fleshy shoulders"
-        bust_vis = f"generously full, heavy plush bust ({metrics['bust_cm']:.0f} cm) pressing warmly against her bodice"
-        hips_thighs_vis = (
-            f"generous, wide hips ({metrics['hips_cm']:.0f} cm) and thick, plush thighs ({metrics['thigh_cm']:.0f} cm)"
-        )
-    elif stage == 4:
-        face_vis = "plush, chubby-curvy rounded cheeks framing a clear soft double-curve under her chin"
-        arms_vis = "full, soft chubby-curvy upper arms and deeply cushioned shoulders"
-        bust_vis = f"heavy, voluptuously full bust ({metrics['bust_cm']:.0f} cm) with deep, plush cleavage and soft fullness above the cups"
-        hips_thighs_vis = (
-            f"wide, deeply cushioned hips ({metrics['hips_cm']:.0f} cm) and thick, soft thighs ({metrics['thigh_cm']:.0f} cm)"
-        )
-    elif stage in (5, 6):
-        face_vis = "very full, rosy round cheeks framing a soft, unmistakable double-chin"
-        arms_vis = "plush, dimpled upper arms and deeply cushioned, rounded shoulders"
-        bust_vis = f"very heavy, sumptuously full bust ({metrics['bust_cm']:.0f} cm) resting warmly over her rounded upper torso"
-        hips_thighs_vis = (
-            f"broad, heavily cushioned hips ({metrics['hips_cm']:.0f} cm) and thick, lush thighs pressing warmly together ({metrics['thigh_cm']:.0f} cm)"
-        )
-    else:
-        face_vis = "very full, pillowy rosy cheeks and a prominent, soft double-chin"
-        arms_vis = "heavily cushioned, doughy-soft upper arms and broad, plushly rounded shoulders"
-        bust_vis = f"sumptuously massive, heavy bust ({metrics['bust_cm']:.0f} cm) resting deeply against her upper belly"
-        hips_thighs_vis = (
-            f"expansively wide, pillowy hips ({metrics['hips_cm']:.0f} cm) and very thick, deeply cushioned thighs ({metrics['thigh_cm']:.0f} cm)"
-        )
-
-    if any(k in low_outfit for k in ("thigh-high", "stockings", "knee-high socks")) and stage >= 2:
-        hips_thighs_vis += ", showing a realistic soft indentation of plush flesh right above the hosiery tops"
-    elif any(k in low_outfit for k in ("tights", "leggings", "yoga pants")) and stage >= 2:
-        hips_thighs_vis += ", smoothly contoured under taut, stretched hosiery/athletic fabric showing every curve"
-
-    # 2. Facial expression, gaze, lips & blush intensity
-    if is_broken or is_u_broken:
-        expression_vis = (
-            "startled, deeply flustered anime light-novel expression — wide sparkling eyes glancing sideways/downward "
-            "at her popped fastener or split seam, eyebrows tilted in embarrassed alarm, lips parted in a tiny caught gasp, "
-            "and a vivid crimson blush glowing across her cheeks and ear tips"
-        )
-    elif sev == 3:
-        expression_vis = (
-            "flustered, blushing anime expression — rich rose-crimson flush across both cheeks and nose bridge, slightly "
-            "widened self-conscious eyes glancing over her shoulder toward the viewer, lips pressed in an embarrassed pout"
-        )
-    elif sev == 2:
-        expression_vis = (
-            "poised yet visibly self-conscious anime expression — warm rose-pink blush across her cheeks, "
-            "sideways glance trying to act composed despite her noticeably tight outfit"
-        )
-    else:
-        expression_vis = (
-            "warm, expressive, character-authentic anime light-novel expression looking sideways over her shoulder "
-            "with bright multi-tone eyes and soft natural cheek blush"
-        )
-
-    # 3. Explicit Sub-Stage Roll / Fold / Muffin-Top / Love-Handle Geometry
-    muf_s = int(anatomy_folds.get("muffin_top_stage", 0))
-    lh_s = int(anatomy_folds.get("love_handles_stage", 0))
-    rol_s = int(anatomy_folds.get("rolls_stage", 0))
-    fol_s = int(anatomy_folds.get("folds_stage", 0))
-    has_bb = bool(anatomy_folds.get("has_bosom_belly_crease"))
-    has_lap = bool(anatomy_folds.get("has_lap_belly_overlap"))
-
-    roll_geometry_bits = []
-    if muf_s == 1:
-        roll_geometry_bits.append("a soft, visible muffin-top curve cresting gently over the indented top edge of her waistband")
-    elif muf_s == 2:
-        roll_geometry_bits.append("a plush, rounded muffin-top roll spilling noticeably over her tight, indented waistband")
-    elif muf_s >= 3:
-        roll_geometry_bits.append("a heavy, pillowy overhanging muffin-top spilling deeply over and partially burying her pinched waistband")
-
-    if lh_s == 1:
-        roll_geometry_bits.append("soft love-handle curves padding her flank and upper hip crest")
-    elif lh_s == 2:
-        roll_geometry_bits.append("plush, rounded love-handles curving out above both hip crests in side/three-quarter profile")
-    elif lh_s >= 3:
-        roll_geometry_bits.append("thick, deeply cushioned love-handles flaring generously over her hip waistband")
-
-    if rol_s == 1:
-        roll_geometry_bits.append("a gentle horizontal tummy crease and subtle bra-band back indentation")
-    elif rol_s == 2:
-        roll_geometry_bits.append("distinct pillowy standing waist rolls and soft bra-band back cushions")
-    elif rol_s == 3:
-        roll_geometry_bits.append("thick, double-tiered horizontal waist rolls and visible cushioned bra-line back folds")
-    elif rol_s >= 4:
-        roll_geometry_bits.append("deep, multi-tiered stacked waist and ribcage rolls")
-
-    if has_bb and has_lap:
-        roll_geometry_bits.append(
-            "a deep crease where her heavy bust rests directly against her rounded upper belly, plus a heavy lower-belly apron fold draping down over her upper lap/thighs"
-        )
-    elif has_bb:
-        roll_geometry_bits.append("a warm horizontal crease where the underside of her full bust brushes her rounded upper belly")
-    elif fol_s >= 1:
-        roll_geometry_bits.append("a distinct soft under-navel lower-belly fold")
-
-    explicit_rolls_text = (
-        "Specific visible folds & rolls in side/three-quarter profile: " + "; ".join(roll_geometry_bits) + "."
-        if roll_geometry_bits
-        else ""
+    bundle = build_venice_flux3_prompt_bundle(
+        spec=spec,
+        metrics=metrics,
+        outfit=outfit,
+        outfit_key=outfit_key,
+        outfit_fit=outfit_fit,
+        underwear=underwear,
+        underwear_fit=underwear_fit,
+        anatomy_folds=anatomy_folds,
+        posture=posture,
+        malfunction=malfunction,
+        live_fit_action=live_fit_action,
+        location_id=location_id,
+        week=week,
+        day=day,
+        slot_idx=slot_idx,
     )
-
-    # Crop-top bare midriff visual interaction
-    crop_midriff_vis = ""
-    if is_cropped:
-        if bvg == "baseline_clean":
-            crop_midriff_vis = " Her cropped top cleanly exposes a neat band of smooth, flat, unbloated bare midriff above her high-rise waistband."
-        elif bvg == "bloat_only":
-            crop_midriff_vis = (
-                f" Her cropped top rides high up as her taut, smooth post-meal belly dome (+{bloat_cm:.1f} cm bloat) pushes visibly "
-                f"forward in bare skin between the stretched under-bust hem and her tight waistband."
-            )
-        elif bvg == "actual_gain_unbloated":
-            crop_midriff_vis = (
-                " Her cropped top rides higher over her wider ribcage and fuller bust, exposing a bare band of soft, plush permanent "
-                "tummy curves, natural navel depth, and muffin-top softness cresting directly above her waistband."
-            )
-        else:
-            crop_midriff_vis = (
-                f" Her cropped top rides sharply upward beneath her fuller bust, leaving her bare, plush, feast-swollen belly "
-                f"(+{bloat_cm:.1f} cm bloat atop permanent waist rolls) visibly protruding forward over her deeply indented waistband."
-            )
-
-    # 4. Permanent Tissue vs. Temporary Bloat Silhouette Mode
-    gain_pattern = spec.get("gain_pattern_prose", "").strip()
-    gain_pattern_cap = (gain_pattern[0].upper() + gain_pattern[1:] + ".") if gain_pattern else ""
-
-    if bvg == "baseline_clean":
-        silhouette_mode = (
-            f"BASELINE UNBLOATED PHYSIQUE ({metrics['true_weight_kg']:.1f} kg, {metrics['body_fat_pct']:.1f}% BF, "
-            f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm): "
-            f"Retains {spec['base_build']}. Completely flat, smooth midsection in side profile with zero permanent rolls and zero stomach bloat."
-        )
-        midsection_vis = f"Flat, smooth baseline waist and abdomen with clean natural lines and zero overhang.{crop_midriff_vis}"
-    elif bvg == "bloat_only":
-        bloat_dome_desc = (
-            "dramatically taut, high, round overstuffed food-baby belly dome"
-            if fill_pct >= 105.0 or bloat_cm >= 4.8
-            else "clearly rounded, firm, protruding post-meal belly swell"
-            if fill_pct >= 55.0 or bloat_cm >= 2.4
-            else "gently rounded warm post-snack tummy curve"
-        )
-        silhouette_mode = (
-            f"TEMPORARY POST-MEAL BLOAT ONLY — TRIM EVERYWHERE ELSE ({metrics['true_weight_kg']:.1f} kg baseline; "
-            f"resting {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm -> "
-            f"temporarily distended {metrics['waist_cm']:.1f} cm waist, +{bloat_cm:.1f} cm forward belly projection): "
-            f"STRICT VISUAL RULE: Keep her face, jawline, neck, shoulders, arms, bust, flanks, hips, and thighs 100% trim at baseline. "
-            f"In side/three-quarter profile, ONLY her stomach projects prominently forward in a {bloat_dome_desc} pushing tightly against her clothes."
-        )
-        midsection_vis = (
-            f"Unmistakable {bloat_dome_desc} projecting +{bloat_cm:.1f} cm outward in side profile (smooth taut skin/fabric tension, "
-            f"zero soft fat rolls on back or flanks), contrasting sharply with her trim limbs and hips.{crop_midriff_vis}"
-        )
-    elif bvg == "actual_gain_unbloated":
-        silhouette_mode = (
-            f"100% PERMANENT CURVES — ZERO ACTIVE BLOAT ({metrics['stage_label']}, {metrics['true_weight_kg']:.1f} kg, "
-            f"+{metrics['true_gain_kg']:.1f} kg permanent gain, {metrics['body_fat_pct']:.1f}% BF, resting "
-            f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm): "
-            f"STRICT VISUAL RULE: All fullness is soft, natural, gravity-draped permanent body fat on an unbloated stomach "
-            f"(soft plush rolls, cushioned love-handles, and relaxed belly drape — NOT a high, drum-taut balloon dome). "
-            f"{gain_pattern_cap}"
-        )
-        midsection_vis = (
-            f"{explicit_rolls_text} Soft, settled, gravity-draped permanent midsection curves resting naturally in side profile.{crop_midriff_vis}".strip()
-            if explicit_rolls_text
-            else f"Soft, gently cushioned permanent waistline ({metrics['resting_waist_cm']:.0f} cm) with natural unbloated drape in side profile.{crop_midriff_vis}"
-        )
-    else:
-        bloat_intensity = (
-            "dramatically swollen, heavy feast-distended belly dome"
-            if fill_pct >= 105.0 or bloat_cm >= 4.8
-            else "noticeably rounded, taut protruding post-treat belly"
-            if fill_pct >= 55.0 or bloat_cm >= 2.4
-            else "softly rounded post-snack belly swell"
-        )
-        silhouette_mode = (
-            f"PERMANENT CURVES + ACTIVE BLOAT ({metrics['stage_label']}, {metrics['true_weight_kg']:.1f} kg permanent "
-            f"[+{metrics['true_gain_kg']:.1f} kg real tissue], {metrics['body_fat_pct']:.1f}% BF; resting "
-            f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm -> "
-            f"live bloated waist {metrics['waist_cm']:.1f} cm [+{bloat_cm:.1f} cm forward bloat]): "
-            f"STRICT VISUAL RULE: Depict BOTH all-over permanent chubby/curvy softness (rounder face/chin, cushioned arms, fuller bust, "
-            f"wide hips, thick thighs, permanent rolls) AND a {bloat_intensity} pushing prominently outward in side/three-quarter profile. "
-            f"{gain_pattern_cap}"
-        )
-        midsection_vis = (
-            f"{explicit_rolls_text} Stacked atop those permanent curves, her stomach swells firmly forward in a {bloat_intensity} "
-            f"(+{bloat_cm:.1f} cm beyond resting waist), pressing heavily into her waistband and bodice.{crop_midriff_vis}".strip()
-        )
-
-    # 5. Outfit Fabric, Tailoring History, Fit Strain & Persistent Break Physics
-    clean_fit_action = (
-        live_fit_action.replace("Leo's", "the viewer's")
-        .replace("Leo", "the viewer")
-        .replace("💥", "")
-        .strip()
-    )
-    tailoring_note = (
-        f" (already upsized/replaced ×{times_rep}, yet outgrown again!)"
-        if (times_rep > 0 and (is_broken or sev >= 2))
-        else (f" (newly upsized replacement fit ×{times_rep})" if times_rep > 0 else "")
-    )
-    if is_broken:
-        persist_tag = (
-            "PERSISTENT ALL-DAY WARDROBE BREAK (STILL BROKEN OPEN)"
-            if outfit_fit.get("is_broken_today")
-            else "ACTIVE WARDROBE MALFUNCTION BREAK (POPPED FASTENER / SPLIT SEAM)"
-        )
-        fit_vis = (
-            f"{persist_tag}{tailoring_note} — {malfunction.get('headline', f'Popped {top_f} or split {bot_f}')}. "
-            f"Visibly depict the exact garment failure in unobstructed side/three-quarter view: {clean_fit_action}. "
-            f"Render crisp anime tension lines, stretched horizontal pull-creases radiating from the {top_f} and {bot_f}, "
-            f"a realistic popped button/unhooked clasp or V-shaped split seam gap with soft plush skin indenting cleanly through the opening."
-        )
-    elif sev == 3:
-        fit_vis = (
-            f"CRITICAL TIER-3 WARDROBE STRAIN (DRUM-TIGHT & GAPPING / UNHOOKED){tailoring_note} — fabric stretches at maximum tension "
-            f"across her bust, protruding belly, and hips with sharp horizontal stress folds, diamond pull-gaps between fasteners on her "
-            f"{top_f}, and her {bot_f} biting deeply into her soft waist/muffin-top: {clean_fit_action}."
-        )
-    elif sev == 2:
-        fit_vis = (
-            f"VISIBLE TIER-2 GARMENT STRAIN (TAUT, PULLING & RIDING UP){tailoring_note} — fabric clings drum-tight to her curves with "
-            f"clear diagonal pull creases from bust to hip, riding-up hem on her {top_f}, and her {bot_f} indenting visibly into her soft waist: "
-            f"{clean_fit_action}."
-        )
-    elif sev == 1:
-        fit_vis = (
-            f"SUBTLE TIER-1 SNUG FIT{tailoring_note} — closely contoured to her curves with gentle stretch tension across her {top_f} "
-            f"and {bot_f}: {clean_fit_action}."
-        )
-    else:
-        fit_vis = f"CLEAN, UNSTRAINED TAILORED DRAPE{tailoring_note} — smooth, comfortable fit with zero pulling, gaping, or waistband pinching."
-
-    # 6. Underwear / Lingerie Fit, Contour & Persistent Break Cues
-    peeking_cues = (
-        "plunging", "keyhole", "bustier", "sheer-paneled", "sheer lace", "sheer floral-lace",
-        "sheer plum", "sheer black", "sheer illusion", "gossamer-sheer", "translucent", "diaphanous",
-        "plunge halter", "peignoir", "bralette", "low-cut", "babydoll", "chemise", "bodysuit",
-        "corset", "romper", "cowl", "bolero", "cutout", "micro-slip", "wrap crop", "tie-front",
-        "camisole", "kimono", "deeply scooped", "wrap top",
-    )
-    u_status = underwear_fit.get("status_badge", "Snug").replace("💥", "").replace("🚨", "").replace("🔴", "").replace("🟠", "").replace("🟡", "").replace("🟢", "").strip()
-    u_rep_tag = f" (upsized set ×{u_times_rep})" if u_times_rep > 0 else ""
-
-    if is_u_broken:
-        if any(k in low_outfit for k in peeking_cues) or is_broken:
-            u_vis = (
-                f"BROKEN UNDERLAYER TODAY ({u_status}{u_rep_tag}): Wearing {underwear} — strained bra band/strap sits visibly "
-                f"askew with rich cup overflow and rolled brief elastic peeking subtly at her parted neckline or gapping waistband."
-            )
-        else:
-            u_vis = (
-                f"BROKEN HIDDEN UNDERLAYER TODAY ({u_status}{u_rep_tag}): Wearing {underwear} beneath opaque outer clothing — "
-                f"render only subtle exterior contour cues (a slackened back-bra strap outline under her knit back and rolled brief elastic contour under her hips) without X-ray transparency."
-            )
-    elif any(k in low_outfit for k in peeking_cues) or (
-        is_broken and any(k in low_outfit for k in ("bodice", "cardigan", "blouse", "shirt", "slip", "dress", "waistcoat", "blazer", "henley"))
-    ):
-        u_vis = (
-            f"TASTEFULLY PEEKING UNDERLAYER ({u_status}{u_rep_tag}): {underwear} — delicate lace trim, strap edge, or upper cup border "
-            f"peeks tastefully at the low neckline, sheer panel, or popped placket gap ({underwear_fit.get('prose', '')})."
-        )
-    else:
-        contour_note = (
-            "creating visible snug bra-band indentation cushions across her back/ribs and brief-elastic hip contour lines beneath her taut outer fabric"
-            if (stage >= 2 or sev >= 2)
-            else "sitting smoothly and invisibly beneath opaque outer clothing with natural silhouette contours"
-        )
-        u_vis = f"OPAQUE-COVERED UNDERLAYER ({u_status}{u_rep_tag}): {underwear} — {contour_note}."
-
-    # 7. Pose, Hands & Unobstructed Side/Three-Quarter Camera Framing
-    pose_label_clean = posture["label"].replace("Leo's", "the viewer's").replace("Leo", "the viewer").strip()
-    pose_clean = posture["prose"].replace("Leo's", "the viewer's").replace("Leo", "the viewer").strip()
-    is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in PRIVATE_LOCKED_LOCATION_IDS
-    framing_vis = (
-        "Vertical 3:4 portrait, three-quarter to full-body framing (head to mid-calf/knees) shot strictly from a "
-        "three-quarter side angle or full side-profile (body turned 45° to 85° sideways — NEVER facing straight-on at the camera, "
-        "and NEVER standing and leaning against a counter, display case, or table). Head turned over her near shoulder toward the "
-        "viewer so her anime eyes and blush are vivid while her complete side silhouette, outward belly/bloat projection, midsection "
-        "rolls/muffin-top, hips, thighs, and every strained button, riding hem, or split seam remain 100% in the open and unobstructed. "
-        "Solo adult woman only; no other people in frame."
-    )
-
-    # 8. Rich Environment, Seasonal Weather & Cinematic Lighting
-    loc = LOCATIONS.get(location_id, LOCATIONS["gilded_finch"])
-    backdrop = LOCATION_VISUAL_BACKDROPS.get(location_id, loc.get("desc", loc["name"]))
-    season = get_season_for_week(week)
-    weather = get_daily_canadian_weather(week, day)
-    if is_hideaway:
-        lighting_vis = (
-            "warm candlelit after-close evening lighting, soft golden fairy-light bokeh in the background, "
-            "rich warm rim-highlights tracing her side belly contour, hair, and satin/velvet textures, shallow depth of field"
-        )
-    elif location_id in ("campus_ice_rink", "maple_harvest_market", "founders_quad", "cabane_a_sucre"):
-        lighting_vis = (
-            f"crisp natural outdoor Canadian {season['label'].lower()} lighting ({weather['condition']}, {weather['precip_note']}), "
-            f"clear side-rim sunlight/lantern highlights defining her body silhouette and fabric tension, shallow depth of field"
-        )
-    else:
-        lighting_vis = (
-            f"warm inviting golden indoor lighting with Canadian {season['label'].lower()} ({weather['condition']}, {weather['precip_note']}) "
-            f"visible through tall windows, soft rim highlights defining her side midsection profile and fabric creases, shallow depth of field"
-        )
-
-    sweatdrop_cue = (
-        " Include a tiny classic anime sweat-drop on her cheek to heighten her flustered expression."
-        if (is_broken or is_u_broken or sev >= 3)
-        else ""
-    )
-    art_style_vis = (
-        "Polished modern anime light-novel / visual-novel character illustration (3:4 vertical portrait). "
-        "Clean, fine dark-brown/charcoal anime lineart with delicate line-weight variation; luminous cel-shaded "
-        "and soft-airbrush hybrid coloring; smooth, warm skin shading with soft rose-pink blush blended across "
-        "her cheeks and nose bridge; expressive large sparkling anime eyes with multi-tone irises, crisp white "
-        "specular highlights, and fine lashes."
-        f"{sweatdrop_cue} "
-        "Grounded, appealing semi-realistic anime adult proportions with tactile painterly fabric detail "
-        "(crisp knit weaves, velvet/satin sheen, denim stitching, realistic cloth tension creases and soft skin indentation), "
-        "set against a richly detailed painterly slice-of-life anime background with warm glowing light bokeh and soft rim lighting."
-    )
-
-    lines = [
-        f"ART STYLE & RENDERING: {art_style_vis}",
-        f"FRAMING & CAMERA ANGLE: {framing_vis} Subject: {spec['name']}, age {spec['age']} adult university woman ({spec['height_cm']:.0f} cm, {spec['build_archetype']}).",
-        f"HAIR, EYES & SKIN: {spec['hair']}; {spec['eyes']}; {spec['skin']}.",
-        f"FACE & EXPRESSION: {face_vis}. Expression: {expression_vis}.",
-        f"BODY SILHOUETTE & WEIGHT STATE: {silhouette_mode}",
-        f"ANATOMY, CURVES, ROLLS & FOLDS: Upper arms & shoulders — {arms_vis}. Bust — {bust_vis}. Midsection, bloat & rolls — {midsection_vis} Hips & thighs — {hips_thighs_vis}.",
-        f"OUTFIT & MATERIALS: Wearing {outfit}.",
-        f"GARMENT FIT, STRAIN & PERSISTENT BREAKS: {fit_vis}",
-        f"UNDERWEAR & CONTOUR STATE: {u_vis}",
-        f"SIDE-ANGLED POSTURE & GESTURE: {pose_label_clean} — she {pose_clean}. (Keep hands, arms, bags, notebooks, and furniture completely clear of her front/side torso so her belly curve and waistband fit are 100% visible.)",
-        f"SETTING & LIGHTING: {backdrop}. Lighting: {lighting_vis}.",
-        "VISUAL GUARDRAILS: Solo adult woman only (no other people). Strictly turned three-quarters or full side-profile (never straight-on, never leaning against a display/counter/table) so her exact belly/bloat projection, chubbiness stage, rolls/muffin-top, and every strained fastener, gapping placket, riding crop-hem, or broken seam are unmistakably clear. Maintain polished modern anime light-novel cel-and-soft-shading throughout with zero text, watermarks, speech bubbles, or UI overlays.",
-    ]
-    return "\n".join(lines).replace("Leo's", "the viewer's").replace("Leo", "the viewer")
+    return bundle["flux_subtle_prompt"]
 
 def describe_female_character(
     char_state: Dict[str, Any],
@@ -2991,7 +3209,7 @@ def describe_female_character(
     if possessive_quirk and not (cid == "delphine" and in_delphine_priv_ctx):
         extra_habit_blocks.append(possessive_quirk["spotlight_prose"])
     habit_suffix = ("\n\n" + "\n\n".join(extra_habit_blocks)) if extra_habit_blocks else ""
-    visual_prompt = build_visual_depiction_prompt(
+    flux_bundle = build_venice_flux3_prompt_bundle(
         spec=spec,
         metrics=metrics,
         outfit=outfit,
@@ -3008,6 +3226,7 @@ def describe_female_character(
         day=day,
         slot_idx=slot_idx,
     )
+    visual_prompt = flux_bundle["flux_subtle_prompt"]
 
     return {
         "id": cid,
@@ -3033,5 +3252,6 @@ def describe_female_character(
         "denial_mode": denial_mode,
         "full_description": f"{header_prose} {physique_prose} {fit_prose}{action_prose}{habit_suffix}",
         "visual_prompt": visual_prompt,
+        "flux_prompt_bundle": flux_bundle,
         "denial_quote": denial_line,
     }

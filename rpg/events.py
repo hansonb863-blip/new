@@ -1139,7 +1139,7 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
     """
     ione_days = get_ione_takeover_days(int(seed))
     seed_hash = int(
-        hashlib.sha256(f"weekly_heroine_takeover_90pct_v34|{int(seed)}".encode("utf-8")).hexdigest()[:16],
+        hashlib.sha256(f"weekly_heroine_takeover_178_124_v36|{int(seed)}".encode("utf-8")).hexdigest()[:16],
         16,
     )
     rng = random.Random(seed_hash)
@@ -1152,8 +1152,8 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
         and get_active_day_event(w, d) is None
         and (w, d) not in ione_days
     ]
-    # Keep Ione at 178 priority days and boost the 6 other girls to fill ~90% of the remaining open days!
-    target_count = min(len(all_open_days), int(round(len(all_open_days) * 0.90)))
+    # Ione at 178 priority days + 124 days for the other 6 girls (302 / 339 = 89.1% total 1-on-1 private days)!
+    target_count = min(len(all_open_days), 124)
     selected_pairs = set(rng.sample(all_open_days, k=target_count)) if target_count > 0 else set()
 
     schedule: Dict[Tuple[int, int], str] = {}

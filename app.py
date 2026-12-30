@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_lingerie_90pct_v34"
+_RPG_SCHEMA_TAG = "canadian_venice_flux31_v36"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -84,6 +84,7 @@ from rpg.appearance import (
     WARDROBE_LABELS,
     UNDERWEAR_LABELS,
     CHARACTER_POSTURES,
+    VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT,
     get_delphine_stage_habit_note,
     describe_female_character,
 )
@@ -1397,8 +1398,12 @@ with tab_play:
     with col_spotlights:
         st.subheader("👗 Live Appearance: Curves, Rolls/Folds, Underwear & Persistent Breaks")
         st.caption(
-            "Displays build-specific rolls/folds/muffin-tops/love-handles, 289 categorized outfits (30–58 per girl, including Ione's 18 crop-top-and-leggings sets, Ione's 20 Private Recovery Loft outfits & Delphine's 21 Secret Hideaway looks), 42 underwear sets (5–6 per girl) with persistent break & replacement tracking, side/three-quarter non-leaning postures, and 1-click copy Anime Light-Novel Gemini image prompts."
+            "Displays build-specific rolls/folds/muffin-tops/love-handles, categorized outfits & private looks, underwear sets with persistent break & replacement tracking, side/three-quarter non-leaning postures, and a unified 1-click copy Venice AI (Flux 3.1) image prompt."
         )
+
+        if any("flux_unified_prompt" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
+            refresh_scene_spotlights(game)
+            scene = game["current_scene"]
 
         w_overrides = game.setdefault("wardrobe_overrides", {})
         p_overrides = game.setdefault("posture_overrides", {})
@@ -1595,16 +1600,28 @@ with tab_play:
 
             st.markdown(spot["full_description"])
             if spot.get("visual_prompt"):
+                f_bundle = spot.get("flux_prompt_bundle", {})
+                first_nm = spot["name"].split()[0]
+                band_lbl = f_bundle.get("flux_band_label", m["stage_label"])
+                fit_mode_lbl = f_bundle.get("flux_fit_mode_badge", malf["tier_badge"])
+                budget_lbl = f_bundle.get("flux_budget_badge", "Flux 3.1 Unified")
+                folds_lbl = folds.get("summary_badge", "Smooth")
+                unified_txt = f_bundle.get("flux_unified_prompt", spot["visual_prompt"])
                 with st.expander(
-                    f"📋 1-Click Copy Gemini Image Prompt — {spot['name'].split()[0]} (Anime Light-Novel Style · Side/3-Quarter Unobstructed)",
+                    f"🎨 1-Click Copy Venice AI (Flux 3.1) Prompt — {first_nm} ({band_lbl} · {fit_mode_lbl})",
                     expanded=True,
                 ):
                     st.caption(
-                        f"✨ **Click the copy icon (top-right of box) & paste into Gemini:** "
-                        f"`{m['stage_label']}` · `{posture['label']}` · `{spot['outfit_label']}` ({rep_pill_txt}) · "
-                        f"`{folds.get('summary_badge', 'Smooth')}` · `{malf['tier_badge']}`"
+                        f"✨ **Click the copy icon (top-right of box) & paste into Venice AI (Flux 3.1):** "
+                        f"`{band_lbl}` · `{fit_mode_lbl}` · `{budget_lbl}` · `{posture['label']}` · `{spot['outfit_label']}` ({rep_pill_txt}) · `{folds_lbl}`"
                     )
-                    st.code(spot["visual_prompt"], language=None)
+                    st.code(unified_txt, language=None)
+                    st.caption(
+                        "⚙️ **Venice AI Flux 3.1 Settings:** Aspect `3:4 Portrait` · Steps `25–30` · Guidance/CFG `3.0–3.5` · "
+                        "Turn **OFF** *Prompt Enhance / Rewrite* so Flux 3.1 preserves exact subtle curves & fastener/seam geometry. "
+                        "*(Optional Negative Prompt if enabled in Venice settings)*:"
+                    )
+                    st.code(f_bundle.get("flux_negative_prompt", VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT), language=None)
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Unaware / In Denial:</b> {spot["denial_quote"]}</div>',
                 unsafe_allow_html=True,
@@ -1766,16 +1783,27 @@ with tab_dossiers:
             )
             st.markdown(spot["full_description"])
             if spot.get("visual_prompt"):
+                f_bundle_d = spot.get("flux_prompt_bundle", {})
+                first_nm_d = spec["name"].split()[0]
+                band_lbl_d = f_bundle_d.get("flux_band_label", m["stage_label"])
+                fit_mode_lbl_d = f_bundle_d.get("flux_fit_mode_badge", malf["tier_badge"])
+                budget_lbl_d = f_bundle_d.get("flux_budget_badge", "Flux 3.1 Unified")
+                folds_lbl_d = folds.get("summary_badge", "Smooth")
+                unified_txt_d = f_bundle_d.get("flux_unified_prompt", spot["visual_prompt"])
                 with st.expander(
-                    f"📋 1-Click Copy Gemini Image Prompt — {spec['name'].split()[0]} (Anime Light-Novel Style · Side/3-Quarter Unobstructed)",
+                    f"🎨 1-Click Copy Venice AI (Flux 3.1) Prompt — {first_nm_d} ({band_lbl_d} · {fit_mode_lbl_d})",
                     expanded=False,
                 ):
                     st.caption(
-                        f"✨ **Click the copy icon (top-right of box) & paste into Gemini:** "
-                        f"`{m['stage_label']}` · `{spot['posture']['label']}` · `{spot['outfit_label']}` ({malf['replacement_badge']}) · "
-                        f"`{folds.get('summary_badge', 'Smooth')}` · `{malf['tier_badge']}`"
+                        f"✨ **Click the copy icon (top-right of box) & paste into Venice AI (Flux 3.1):** "
+                        f"`{band_lbl_d}` · `{fit_mode_lbl_d}` · `{budget_lbl_d}` · `{spot['posture']['label']}` · `{spot['outfit_label']}` ({malf['replacement_badge']}) · `{folds_lbl_d}`"
                     )
-                    st.code(spot["visual_prompt"], language=None)
+                    st.code(unified_txt_d, language=None)
+                    st.caption(
+                        "⚙️ **Venice AI Flux 3.1 Settings:** Aspect `3:4 Portrait` · Steps `25–30` · Guidance/CFG `3.0–3.5` · "
+                        "Turn **OFF** *Prompt Enhance / Rewrite*. Optional Venice AI Negative Prompt:"
+                    )
+                    st.code(f_bundle_d.get("flux_negative_prompt", VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT), language=None)
             st.markdown(
                 f'<div class="denial-box">🗣️ <b>Current Denial Excuse:</b> {spot["denial_quote"]}</div>',
                 unsafe_allow_html=True,

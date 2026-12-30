@@ -257,15 +257,10 @@ def select_present_girls(
             selected.append(preferred_girl)
         return selected[:3]
 
-    # Ione is an everyday daytime regular — always guarantee her presence during daytime shifts!
-    selected = ["ione"]
+    # Guarantee both Ione and Delphine on 100% of remaining regular daytime shifts so Delphine's daytime crop tops & possessiveness always shine!
+    selected = ["ione", "delphine"]
     if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
         selected.append(preferred_girl)
-    # Once Delphine reaches late Stage 2 (+6.5+ kg), she becomes fiercely possessive during daytime shifts too!
-    d_state = char_states.get("delphine", {})
-    d_gain = max(0.0, float(d_state.get("fat_gain_kg", 0.0)) + float(d_state.get("lean_gain_kg", 0.0)))
-    if d_gain >= 6.5 and "delphine" in pool and "delphine" not in selected:
-        selected.append("delphine")
 
     candidates = [g for g in pool if g not in selected]
     if safe_loc_id in ("valecourt_house", "caldemere_grand_pavilion") and week in (7, 11, 14, 32):
