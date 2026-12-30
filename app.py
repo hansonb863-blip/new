@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_439_outfits_119_183_v37"
+_RPG_SCHEMA_TAG = "canadian_venice_anime_wai_v38"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -1398,10 +1398,10 @@ with tab_play:
     with col_spotlights:
         st.subheader("👗 Live Appearance: Curves, Rolls/Folds, Underwear & Persistent Breaks")
         st.caption(
-            "Displays build-specific rolls/folds/muffin-tops/love-handles, categorized outfits & private looks, underwear sets with persistent break & replacement tracking, side/three-quarter non-leaning postures, and a unified 1-click copy Venice AI (Flux 3.1) image prompt."
+            "Displays build-specific rolls/folds/muffin-tops/love-handles, categorized outfits & private looks, underwear sets with persistent break & replacement tracking, side/three-quarter non-leaning postures, and a 1-click copy Venice AI Anime (WAI) image & dynamic negative prompt."
         )
 
-        if any("flux_unified_prompt" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
+        if any("wai_model" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
             refresh_scene_spotlights(game)
             scene = game["current_scene"]
 
@@ -1604,22 +1604,21 @@ with tab_play:
                 first_nm = spot["name"].split()[0]
                 band_lbl = f_bundle.get("flux_band_label", m["stage_label"])
                 fit_mode_lbl = f_bundle.get("flux_fit_mode_badge", malf["tier_badge"])
-                budget_lbl = f_bundle.get("flux_budget_badge", "Flux 3.1 Unified")
+                budget_lbl = f_bundle.get("flux_budget_badge", "Anime (WAI) Weighted Tags")
                 folds_lbl = folds.get("summary_badge", "Smooth")
                 unified_txt = f_bundle.get("flux_unified_prompt", spot["visual_prompt"])
                 with st.expander(
-                    f"🎨 1-Click Copy Venice AI (Flux 3.1) Prompt — {first_nm} ({band_lbl} · {fit_mode_lbl})",
+                    f"🎨 1-Click Copy Venice AI — Anime (WAI) Prompt — {first_nm} ({band_lbl} · {fit_mode_lbl})",
                     expanded=True,
                 ):
                     st.caption(
-                        f"✨ **Click the copy icon (top-right of box) & paste into Venice AI (Flux 3.1):** "
+                        f"✨ **1. Main Prompt — Paste into Venice AI with model `Anime (WAI)` selected:** "
                         f"`{band_lbl}` · `{fit_mode_lbl}` · `{budget_lbl}` · `{posture['label']}` · `{spot['outfit_label']}` ({rep_pill_txt}) · `{folds_lbl}`"
                     )
                     st.code(unified_txt, language=None)
                     st.caption(
-                        "⚙️ **Venice AI Flux 3.1 Settings:** Aspect `3:4 Portrait` · Steps `25–30` · Guidance/CFG `3.0–3.5` · "
-                        "Turn **OFF** *Prompt Enhance / Rewrite* so Flux 3.1 preserves exact subtle curves & fastener/seam geometry. "
-                        "*(Optional Negative Prompt if enabled in Venice settings)*:"
+                        "🚫 **2. Dynamic Stage-Aware Negative Prompt — Paste into Venice AI's `Negative Prompt` box (in Settings):** "
+                        "*(Automatically blocks `skinny, slim, flat stomach` as she gains weight! Recommended `Anime (WAI)` Settings: Aspect `3:4 Portrait` / `832×1216` · Steps `28` · Adherence/CFG `5.5–6.5` · Style `None` · Prompt Enhance `OFF`)*"
                     )
                     st.code(f_bundle.get("flux_negative_prompt", VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT), language=None)
             st.markdown(
@@ -1787,21 +1786,21 @@ with tab_dossiers:
                 first_nm_d = spec["name"].split()[0]
                 band_lbl_d = f_bundle_d.get("flux_band_label", m["stage_label"])
                 fit_mode_lbl_d = f_bundle_d.get("flux_fit_mode_badge", malf["tier_badge"])
-                budget_lbl_d = f_bundle_d.get("flux_budget_badge", "Flux 3.1 Unified")
+                budget_lbl_d = f_bundle_d.get("flux_budget_badge", "Anime (WAI) Weighted Tags")
                 folds_lbl_d = folds.get("summary_badge", "Smooth")
                 unified_txt_d = f_bundle_d.get("flux_unified_prompt", spot["visual_prompt"])
                 with st.expander(
-                    f"🎨 1-Click Copy Venice AI (Flux 3.1) Prompt — {first_nm_d} ({band_lbl_d} · {fit_mode_lbl_d})",
+                    f"🎨 1-Click Copy Venice AI — Anime (WAI) Prompt — {first_nm_d} ({band_lbl_d} · {fit_mode_lbl_d})",
                     expanded=False,
                 ):
                     st.caption(
-                        f"✨ **Click the copy icon (top-right of box) & paste into Venice AI (Flux 3.1):** "
+                        f"✨ **1. Main Prompt — Paste into Venice AI with model `Anime (WAI)` selected:** "
                         f"`{band_lbl_d}` · `{fit_mode_lbl_d}` · `{budget_lbl_d}` · `{spot['posture']['label']}` · `{spot['outfit_label']}` ({malf['replacement_badge']}) · `{folds_lbl_d}`"
                     )
                     st.code(unified_txt_d, language=None)
                     st.caption(
-                        "⚙️ **Venice AI Flux 3.1 Settings:** Aspect `3:4 Portrait` · Steps `25–30` · Guidance/CFG `3.0–3.5` · "
-                        "Turn **OFF** *Prompt Enhance / Rewrite*. Optional Venice AI Negative Prompt:"
+                        "🚫 **2. Dynamic Stage-Aware Negative Prompt (`Anime (WAI)` Settings → Negative Prompt):** "
+                        "*(Aspect `3:4 Portrait` / `832×1216` · Steps `28` · Adherence/CFG `5.5–6.5` · Style `None` · Prompt Enhance `OFF`)*"
                     )
                     st.code(f_bundle_d.get("flux_negative_prompt", VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT), language=None)
             st.markdown(
