@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_venice_anime_wai_v38"
+_RPG_SCHEMA_TAG = "canadian_venice_anime_wai_1500cap_v39"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -1401,7 +1401,7 @@ with tab_play:
             "Displays build-specific rolls/folds/muffin-tops/love-handles, categorized outfits & private looks, underwear sets with persistent break & replacement tracking, side/three-quarter non-leaning postures, and a 1-click copy Venice AI Anime (WAI) image & dynamic negative prompt."
         )
 
-        if any("wai_model" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
+        if any("wai_1500_cap" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
             refresh_scene_spotlights(game)
             scene = game["current_scene"]
 

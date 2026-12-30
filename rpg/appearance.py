@@ -2330,23 +2330,25 @@ LOCATION_VISUAL_BACKDROPS: Dict[str, str] = {
 
 
 # ===========================================================================
-# VENICE AI — ANIME (WAI / wai-Illustrious) WEIGHTED TAG & DYNAMIC NEGATIVE ENGINE
+# VENICE AI — ANIME (WAI / wai-Illustrious) <1500-CHAR WEIGHTED TAG ENGINE
 # ===========================================================================
 
+WAI_MAX_PROMPT_CHARS = 1180
+WAI_MAX_NEG_CHARS = 300
+
 VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT = (
-    "worst quality, low quality, bad quality, lowres, photorealistic, 3d, realistic, western cartoon, "
-    "chibi, child, bad anatomy, bad hands, extra digits, missing fingers, extra limbs, crying, tears, teardrops, "
-    "multiple girls, 2girls, 1boy, crowd, front view, straight-on, table blocking waist, counter covering stomach, "
-    "arms crossed over belly, text, watermark, signature, logo, speech bubble, blurry"
+    "worst quality, low quality, lowres, 3d, photorealistic, chibi, child, bad anatomy, bad hands, "
+    "extra digits, extra limbs, crying, tears, 2girls, 1boy, crowd, front view, table blocking waist, "
+    "arms over belly, text, watermark, speech bubble, blurry"
 )
 
 _WAI_CLEAN_PROPER_NOUNS: Tuple[Tuple[str, str], ...] = (
-    ("Caldemere's", "university"),
-    ("Caldemere", "university"),
-    ("Valecourt House", "ornate grand ballroom"),
-    ("Valecourt", "grand heritage"),
-    ("The Gilded Finch", "cozy wood-and-brass pastry cafe"),
-    ("The Vauclair Velvet Mezzanine", "private candlelit velvet mezzanine lounge"),
+    ("Caldemere's", "campus"),
+    ("Caldemere", "campus"),
+    ("Valecourt House", "grand ballroom"),
+    ("Valecourt", "grand"),
+    ("The Gilded Finch", "warm pastry cafe"),
+    ("The Vauclair Velvet Mezzanine", "candlelit velvet lounge"),
     ("Delphine's", "private"),
     ("Nessa's", "cozy"),
     ("Ione's", "private"),
@@ -2359,138 +2361,67 @@ _WAI_CLEAN_PROPER_NOUNS: Tuple[Tuple[str, str], ...] = (
     ("Leo", "viewer"),
 )
 
+_WAI_LOCATION_TAGS: Dict[str, str] = {
+    "gilded_finch": "cozy wood cafe interior, pastry display case, warm amber bokeh, espresso steam",
+    "vauclair_alcove": "private candlelit plum velvet lounge, fairy light bokeh, warm intimate shadows",
+    "vauclair_vip_suite": "candlelit luxury champagne suite, velvet sofa, crystal chandelier bokeh",
+    "maple_harvest_market": "outdoor autumn harvest market, red gold maple leaves, string lights, bakery stall",
+    "campus_ice_rink": "outdoor winter skating rink, snow evergreens, warm lantern string lights",
+    "holiday_hearth_lounge": "cozy stone fireplace lounge, evergreen garlands, twinkle lights, velvet armchair",
+    "cabane_a_sucre": "rustic cedar maple sugar shack, snowy pines outside, warm lantern glow",
+    "founders_quad": "gothic stone campus quadrangle, maple trees, cobblestone path, soft daylight",
+    "marlowe_hall": "classic wood-paneled university hall, arched windows, warm daylight",
+    "ashdown_library": "dark oak university library, bookshelves, brass reading lamps, golden light",
+    "student_commons": "modern timber-and-glass student lounge, warm pendant lights",
+    "lantern_dice": "cozy tabletop hobby shop, wooden shelves, warm pendant lighting",
+    "valecourt_house": "ornate crystal chandelier ballroom, arched windows, velvet drapery, golden bokeh",
+    "caldemere_grand_pavilion": "glass-domed botanical ballroom, lush orchids, chandelier twinkle lights",
+    "ione_recovery_loft": "private red-cedar sauna recovery loft, warm steam, amber sconce bokeh, skylight",
+    "nessa_psych_parlor": "cozy sunroom tea lounge, terracotta cushions, indoor plants, warm lamp glow",
+    "maelys_media_penthouse": "noir charcoal-velvet screening lounge, moody warm sconce bokeh",
+    "elowen_art_atelier": "sunlit top-floor art studio loft, oil canvases on easels, rose-velvet settee",
+    "yselle_debate_chambers": "mahogany wood-paneled parlour, tufted leather sofa, warm brass lamp",
+    "saskia_observatory_dome": "rooftop copper observatory dome, brass telescope, star maps, fairy lights",
+    "leonie_events_suite": "executive conservatory lounge, arched windows, emerald velvet sofa, golden bokeh",
+}
+
 _WAI_HEROINE_IDENTITY_TAGS: Dict[str, str] = {
-    "delphine": (
-        "tall female, very long hair, champagne blonde hair, silky hair, blue eyes, sapphire eyes, "
-        "long eyelashes, porcelain pale skin, luminous skin"
-    ),
-    "nessa": (
-        "medium hair, wavy brown hair, chestnut brown hair, warm amber eyes, playful smile, "
-        "fair skin, warm skin tone"
-    ),
-    "ione": (
-        "tall female, short hair, messy dark red hair, burgundy hair, bright green eyes, emerald eyes, "
-        "lightly tanned skin"
-    ),
-    "maelys": (
-        "short black hair, sleek chin-length bob cut, hair tucked behind ear, silver grey eyes, "
-        "cool composed gaze, pale porcelain skin"
-    ),
-    "elowen": (
-        "long strawberry blonde hair, soft curls, hair ribbon, bright sky blue eyes, "
-        "rosy cheeks, fair skin"
-    ),
-    "yselle": (
-        "tall female, very long straight hair, silver white hair, purple eyes, piercing violet eyes, "
-        "porcelain pale skin, dignified aura"
-    ),
-    "saskia": (
-        "petite, short stature, long midnight blue hair, dark blue hair, loose side braid, "
-        "golden amber eyes, glasses, thin-framed reading glasses, fair skin"
-    ),
-    "leonie": (
-        "tall female, long dark green hair, emerald green hair, high ponytail, "
-        "sharp amber eyes, lightly tanned skin"
-    ),
+    "delphine": "tall female, very long champagne blonde hair, silky hair, sapphire blue eyes, long eyelashes, porcelain pale skin",
+    "nessa": "medium wavy chestnut brown hair, warm amber eyes, mischievous smile, fair warm-toned skin",
+    "ione": "tall female, short messy dark red burgundy hair, bright emerald green eyes, lightly tanned skin",
+    "maelys": "short sleek raven black bob cut, hair behind ear, cool silver grey eyes, pale porcelain skin",
+    "elowen": "long curly strawberry blonde hair, hair ribbon, bright sky blue eyes, rosy cheeks, fair skin",
+    "yselle": "tall female, very long straight silver white hair, piercing violet purple eyes, porcelain pale skin",
+    "saskia": "petite short stature, long midnight dark blue hair, loose side braid, golden amber eyes, thin-framed glasses, fair skin",
+    "leonie": "tall female, long dark emerald green hair, high ponytail, sharp amber eyes, lightly tanned skin",
 }
 
 _WAI_REGIONAL_CURVE_TAGS: Dict[str, str] = {
-    "delphine": "hourglass figure, emphasis on full breasts and wide curvy hips",
-    "nessa": "softly curvy waist, emphasis on plush tummy, love handles, and rounded hips",
-    "ione": "toned-curvy athletic build, emphasis on thick thighs, full glutes, and softened core",
-    "maelys": "pear-shaped figure, bottom-heavy, emphasis on wide hips, thick thighs, and soft lower belly",
-    "elowen": "soft romantic top-curvy figure, emphasis on full breasts, soft upper arms, and rounded belly",
-    "yselle": "tall curvy figure, emphasis on softened waist, wide hips, and full thighs",
-    "saskia": "petite soft build, emphasis on round soft belly, full chest, and soft cheeks",
-    "leonie": "shapely curvy executive figure, emphasis on full bust, softened waist, and curvy hips",
+    "delphine": "hourglass figure, full breasts, wide curvy hips",
+    "nessa": "softly curvy waist, plush tummy, love handles, rounded hips",
+    "ione": "toned-curvy build, thick thighs, full glutes, softened core",
+    "maelys": "pear-shaped bottom-heavy figure, wide hips, thick thighs, soft lower belly",
+    "elowen": "top-curvy romantic figure, full breasts, soft arms, rounded belly",
+    "yselle": "tall curvy figure, softened waist, wide hips, full thighs",
+    "saskia": "petite soft build, round soft belly, full chest, soft cheeks",
+    "leonie": "shapely curvy figure, full bust, softened waist, curvy hips",
 }
 
-# 14 smooth Illustrious XL weighted body-progression bands keyed by exact true_gain_kg
 _WAI_WEIGHT_BANDS: Tuple[Tuple[float, str, str, str], ...] = (
-    (
-        1.0,
-        "Band 1/14 · Trim Baseline",
-        "slim face, defined jawline",
-        "slim, slender waist, flat stomach, trim thighs",
-    ),
-    (
-        2.4,
-        "Band 2/14 · Early Stage 1 Whisper of Softness",
-        "youthful face, hint of soft cheeks",
-        "(curvy:0.78), natural soft waist, gently rounded hips, (soft thighs:0.75)",
-    ),
-    (
-        4.0,
-        "Band 3/14 · Late Stage 1 Subtle Fullness",
-        "(soft cheeks:0.72), smooth youthful jawline",
-        "(curvy:0.92), (slightly chubby:0.68), (soft belly:0.68), medium breasts, rounded hips, soft thighs",
-    ),
-    (
-        5.8,
-        "Band 4/14 · Early Stage 2 Gentle Curves",
-        "(soft rounded cheeks:0.82)",
-        "curvy, (slightly chubby:0.84), (soft belly:0.8), medium-large breasts, wide hips, soft full thighs",
-    ),
-    (
-        7.8,
-        "Band 5/14 · Late Stage 2 Softly Curvy",
-        "soft rosy cheeks, gentle jawline",
-        "curvy, slightly chubby, (plump:0.82), soft belly, stomach, medium-large breasts, wide hips, thick thighs",
-    ),
-    (
-        10.0,
-        "Band 6/14 · Stage 3 Softly Plump",
-        "round rosy cheeks, (soft chin:0.75)",
-        "slightly chubby, (plump:0.95), (chubby:0.85), soft belly, stomach, large breasts, wide hips, thick thighs, soft upper arms",
-    ),
-    (
-        12.5,
-        "Band 7/14 · Early Stage 4 Plush Curvy",
-        "plump rosy cheeks, soft under-chin curve",
-        "plump, (chubby:1.0), round belly, soft waist, (muffin top:0.85), large breasts, wide hips, thick thighs, soft arms",
-    ),
-    (
-        15.2,
-        "Band 8/14 · Mid Stage 4 Chubby-Curvy",
-        "plump cheeks, (double chin:0.65)",
-        "plump, (chubby:1.12), round belly, soft stomach, muffin top, love handles, large heavy breasts, wide hips, very thick thighs, plush upper arms",
-    ),
-    (
-        18.2,
-        "Band 9/14 · Late Stage 4 / Early Stage 5 Chubby",
-        "plump rosy cheeks, (double chin:0.78)",
-        "(chubby:1.22), plump, big round belly, (stomach rolls:0.92), muffin top, love handles, voluptuous breasts, wide hips, very thick thighs, soft plump arms",
-    ),
-    (
-        21.5,
-        "Band 10/14 · Late Stage 5 Plush Chubby",
-        "chubby cheeks, (double chin:0.88)",
-        "(chubby:1.30), (fat:0.86), plump, big belly, belly rolls, overhanging muffin top, love handles, huge breasts, wide hips, very thick thighs, plush arms",
-    ),
-    (
-        25.5,
-        "Band 11/14 · Stage 6 Deeply Plush",
-        "chubby rosy face, double chin",
-        "(chubby:1.35), (fat:1.0), big soft belly, (belly rolls:1.08), deep muffin top, thick love handles, huge heavy breasts, wide plush hips, very thick thighs, plump arms",
-    ),
-    (
-        30.0,
-        "Band 12/14 · Stage 7 Generously Heavy",
-        "chubby cheeks, soft double chin",
-        "(chubby:1.35), (fat:1.14), (very chubby:1.15), large round overhanging belly, (stacked belly rolls:1.15), deep muffin top, huge breasts resting on upper belly, wide heavy hips, very thick thighs",
-    ),
-    (
-        35.5,
-        "Band 13/14 · Stage 8 Heavily Cushioned",
-        "very full chubby cheeks, double chin",
-        "(fat:1.25), (very chubby:1.26), large overhanging belly, (belly folds:1.2), stacked waist rolls, huge heavy breasts resting on stomach, very wide cushioned hips, thick plush thighs, thick soft arms",
-    ),
-    (
-        999.0,
-        "Band 14/14 · Stage 9+ Sumptuously Plus-Size",
-        "full pillowy rosy cheeks, prominent soft double chin",
-        "(fat:1.34), (very chubby:1.32), (obese:0.96), massive soft overhanging belly, (belly apron:1.18), deep stacked waist rolls, huge heavy breasts resting on belly, very wide plush hips, very thick thighs, thick cushioned arms",
-    ),
+    (1.0, "Band 1/14 · Trim Baseline", "slim face, defined jawline", "slim, slender waist, flat stomach, trim thighs"),
+    (2.4, "Band 2/14 · Early Stage 1 Softness", "youthful face, hint of soft cheeks", "(curvy:0.78), soft natural waist, rounded hips, (soft thighs:0.75)"),
+    (4.0, "Band 3/14 · Late Stage 1 Subtle Fullness", "(soft cheeks:0.72), smooth jawline", "(curvy:0.92), (slightly chubby:0.68), (soft belly:0.68), medium breasts, rounded hips, soft thighs"),
+    (5.8, "Band 4/14 · Early Stage 2 Gentle Curves", "(soft rounded cheeks:0.82)", "curvy, (slightly chubby:0.84), (soft belly:0.8), medium-large breasts, wide hips, soft full thighs"),
+    (7.8, "Band 5/14 · Late Stage 2 Softly Curvy", "soft rosy cheeks", "curvy, slightly chubby, (plump:0.82), soft belly, stomach, medium-large breasts, wide hips, thick thighs"),
+    (10.0, "Band 6/14 · Stage 3 Softly Plump", "round rosy cheeks, (soft chin:0.75)", "slightly chubby, (plump:0.95), (chubby:0.85), soft belly, large breasts, wide hips, thick thighs, soft arms"),
+    (12.5, "Band 7/14 · Early Stage 4 Plush Curvy", "plump rosy cheeks, soft under-chin", "plump, (chubby:1.0), round belly, (muffin top:0.85), large breasts, wide hips, thick thighs, soft arms"),
+    (15.2, "Band 8/14 · Mid Stage 4 Chubby-Curvy", "plump cheeks, (double chin:0.65)", "plump, (chubby:1.12), round belly, soft stomach, muffin top, love handles, large breasts, wide hips, very thick thighs"),
+    (18.2, "Band 9/14 · Late Stage 4 / Early Stage 5", "plump rosy cheeks, (double chin:0.78)", "(chubby:1.22), plump, big round belly, (stomach rolls:0.92), muffin top, love handles, voluptuous breasts, wide hips, very thick thighs"),
+    (21.5, "Band 10/14 · Late Stage 5 Plush Chubby", "chubby cheeks, (double chin:0.88)", "(chubby:1.30), (fat:0.86), plump, big belly, belly rolls, overhanging muffin top, love handles, huge breasts, wide hips, very thick thighs"),
+    (25.5, "Band 11/14 · Stage 6 Deeply Plush", "chubby rosy face, double chin", "(chubby:1.35), (fat:1.0), big soft belly, (belly rolls:1.08), deep muffin top, love handles, huge breasts, wide hips, very thick thighs"),
+    (30.0, "Band 12/14 · Stage 7 Generously Heavy", "chubby cheeks, soft double chin", "(chubby:1.35), (fat:1.14), (very chubby:1.15), large overhanging belly, (stacked belly rolls:1.15), deep muffin top, huge breasts on belly, wide hips, very thick thighs"),
+    (35.5, "Band 13/14 · Stage 8 Heavily Cushioned", "full chubby cheeks, double chin", "(fat:1.25), (very chubby:1.26), large overhanging belly, (belly folds:1.2), stacked waist rolls, huge breasts on stomach, very wide hips, thick plush thighs"),
+    (999.0, "Band 14/14 · Stage 9+ Sumptuously Plus-Size", "pillowy rosy cheeks, soft double chin", "(fat:1.34), (very chubby:1.32), (obese:0.96), massive overhanging belly, (belly apron:1.18), deep waist rolls, huge breasts on belly, very wide hips, very thick thighs"),
 )
 
 
@@ -2510,6 +2441,18 @@ def _clean_for_wai_illustrious(text: str) -> str:
     return cleaned
 
 
+def _cap_wai_tag_string(text: str, max_chars: int) -> str:
+    """Strictly caps a comma-separated tag prompt below `max_chars` on a clean comma boundary."""
+    s = re.sub(r"\s+", " ", str(text or "")).strip(" ,")
+    if len(s) <= max_chars:
+        return s
+    cut = s[:max_chars]
+    last_comma = cut.rfind(",")
+    if last_comma >= int(max_chars * 0.7):
+        return cut[:last_comma].strip(" ,")
+    return cut.rsplit(" ", 1)[0].strip(" ,")
+
+
 def _select_wai_weight_band(true_gain_kg: float) -> Tuple[str, str, str]:
     g = max(0.0, float(true_gain_kg))
     for max_kg, label, face_tags, body_tags in _WAI_WEIGHT_BANDS:
@@ -2520,28 +2463,18 @@ def _select_wai_weight_band(true_gain_kg: float) -> Tuple[str, str, str]:
 
 
 def _build_wai_dynamic_negative_prompt(gain_kg: float, bvg: str) -> str:
-    """
-    Builds a stage-aware Negative Prompt for Venice AI's `Anime (WAI)` (`wai-Illustrious`).
-    Actively blocks `skinny, slim, flat stomach, slender waist` once a girl gains weight so
-    WAI-Illustrious never slims her back down, and always blocks `crying, tears, teardrops`
-    so `torn clothes` tags never trigger teary eyes.
-    """
     base = VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT
     if bvg == "bloat_only":
-        return f"{base}, fat face, double chin, fat arms, obese, back fat rolls, flat stomach"
-    if gain_kg < 1.5 and bvg == "baseline_clean":
-        return f"{base}, fat, obese, chubby, belly rolls, muffin top, double chin, bloated stomach"
-    if gain_kg < 5.5:
-        return f"{base}, emaciated, skeletal, visible ribs, anorexic, morbidly obese, pregnant"
-    if gain_kg < 13.5:
-        return (
-            f"{base}, (skinny:1.25), (slim:1.25), (flat stomach:1.25), (slender waist:1.2), "
-            "thin thighs, thigh gap, visible ribs, athletic abs, pregnant"
-        )
-    return (
-        f"{base}, (skinny:1.4), (slim:1.4), (flat stomach:1.4), (slender waist:1.35), "
-        "thin arms, thin thighs, thigh gap, petite skinny build, athletic abs, pregnant"
-    )
+        neg = f"{base}, fat face, double chin, fat arms, obese, flat stomach"
+    elif gain_kg < 1.5 and bvg == "baseline_clean":
+        neg = f"{base}, fat, obese, chubby, belly rolls, muffin top, double chin, bloated stomach"
+    elif gain_kg < 5.5:
+        neg = f"{base}, emaciated, skeletal, visible ribs, morbidly obese, pregnant"
+    elif gain_kg < 13.5:
+        neg = f"{base}, (skinny:1.25), (slim:1.25), (flat stomach:1.25), slender waist, thigh gap, athletic abs, pregnant"
+    else:
+        neg = f"{base}, (skinny:1.4), (slim:1.4), (flat stomach:1.4), (slender waist:1.35), thin arms, thigh gap, pregnant"
+    return _cap_wai_tag_string(neg, WAI_MAX_NEG_CHARS)
 
 
 def _build_wai_outfit_and_malfunction(
@@ -2557,11 +2490,6 @@ def _build_wai_outfit_and_malfunction(
     gain_kg: float,
     bloat_cm: float,
 ) -> Tuple[str, str]:
-    """
-    Builds WAI-Illustrious native Danbooru wardrobe tags + clear descriptive cloth-fit cues,
-    using native Illustrious malfunction tags (`popped button`, `button gap`, `unfastened zipper`,
-    `torn clothes`, `split seam`, `skindentation`, `tight clothes`, `taut shirt`) that WAI renders reliably.
-    """
     clean_outfit = _clean_for_wai_illustrious(outfit)
     clean_underwear = _clean_for_wai_illustrious(underwear)
     low = outfit.lower()
@@ -2572,14 +2500,14 @@ def _build_wai_outfit_and_malfunction(
 
     extra_cloth_tags: List[str] = []
     if any(k in low for k in ("lingerie", "boudoir", "teddy", "bustier", "garter", "chemise", "babydoll", "peignoir", "torsolett")):
-        extra_cloth_tags.append("lingerie, boudoir attire")
+        extra_cloth_tags.append("lingerie")
     if any(k in low for k in ("garter", "thigh-high", "stockings")):
         extra_cloth_tags.append("thighhighs, garter straps")
         if gain_kg >= 3.5:
             extra_cloth_tags.append("(skindentation:1.15)")
     if is_cropped:
         if gain_kg >= 3.5 or bloat_cm >= 1.8:
-            extra_cloth_tags.append("crop top, riding up shirt, exposed soft bare midriff, visible navel")
+            extra_cloth_tags.append("crop top, riding up shirt, bare soft midriff, navel")
         else:
             extra_cloth_tags.append("crop top, bare midriff, navel")
 
@@ -2588,12 +2516,13 @@ def _build_wai_outfit_and_malfunction(
         "low-cut", "peignoir", "robe", "babydoll", "chemise", "slip", "bodysuit", "corset",
         "bolero", "cutout", "wrap crop", "tie-front", "camisole", "deeply scooped",
     )
+    short_u = _cap_wai_tag_string(clean_underwear, 58)
     if is_u_broken and (any(k in low for k in peeking_cues) or is_broken):
-        under_tag = f", peeking strained underlayer ({clean_underwear}), askew bra strap"
+        under_tag = f", peeking askew {short_u}"
     elif any(k in low for k in peeking_cues) or is_broken:
-        under_tag = f", subtle peeking lace trim ({clean_underwear})"
+        under_tag = f", peeking {short_u}"
     elif gain_kg >= 5.5 or sev >= 2:
-        under_tag = ", visible snug bra band indentation under clothes"
+        under_tag = ", snug bra band outline"
     else:
         under_tag = ""
 
@@ -2602,67 +2531,42 @@ def _build_wai_outfit_and_malfunction(
     if is_broken:
         malf_tags: List[str] = ["(tight clothes:1.3)", "(clothes tension:1.25)", "too small clothes", "skindentation"]
         if has_buttons and (zone in ("bust", "midriff") or not has_zip):
-            malf_tags.extend([
-                "(popped button:1.3)",
-                "(button gap:1.25)",
-                "flying button",
-                "taut shirt",
-                "straining front placket gaping open over soft belly and chest",
-                "empty buttonhole",
-            ])
+            malf_tags.extend(["(popped button:1.3)", "(button gap:1.25)", "flying button", "taut shirt", "open front placket gap"])
         if has_zip or zone == "zipper":
-            malf_tags.extend([
-                "(unfastened zipper:1.25)",
-                "half-unzipped",
-                "parted V-shaped open zipper track",
-                "straining zipper teeth parted over soft skin",
-            ])
+            malf_tags.extend(["(unfastened zipper:1.25)", "half-unzipped", "parted V-shaped zipper teeth"])
         if has_clasp_or_lace or zone in ("waist", "hips") or (not has_buttons and not has_zip):
-            malf_tags.extend([
-                "(torn clothes:1.2)",
-                "split side seam",
-                "burst seam stitches",
-                "unfastened open waistband",
-                "muffin top spilling over tight waistband",
-            ])
-        tag_block = ", ".join(malf_tags)
+            malf_tags.extend(["(torn clothes:1.2)", "split side seam", "unfastened open waistband"])
         return (
-            f"wearing {clean_outfit}{extra_str}, {tag_block}{under_tag}",
+            f"{clean_outfit}{extra_str}, {', '.join(malf_tags)}{under_tag}",
             "Tier 4 · WAI Popped Button / Split Seam / Open Zipper",
         )
 
     if sev == 3:
         malf_tags = ["(tight clothes:1.22)", "(clothes tension:1.2)", "taut fabric", "skindentation"]
         if has_buttons:
-            malf_tags.extend(["(button gap:1.2)", "straining buttons", "taut shirt", "diamond gaps between buttons"])
+            malf_tags.extend(["(button gap:1.2)", "straining buttons", "taut shirt"])
         elif has_zip or zone == "zipper":
-            malf_tags.extend(["(unfastened zipper:1.15)", "snagged half-open zipper", "straining zipper"])
+            malf_tags.extend(["(unfastened zipper:1.15)", "snagged half-open zipper"])
         else:
-            malf_tags.extend(["unhooked top waistband clasp", "pinching tight waistband", "deep horizontal stretch creases"])
+            malf_tags.extend(["unhooked top waistband", "pinching tight waistband"])
         return (
-            f"wearing {clean_outfit}{extra_str}, {', '.join(malf_tags)}{under_tag}",
-            "Tier 3 · High Cloth Tension & Gapping Fasteners",
+            f"{clean_outfit}{extra_str}, {', '.join(malf_tags)}{under_tag}",
+            "Tier 3 · High Cloth Tension & Gapping",
         )
 
     if sev == 2:
-        malf_tags = ["(tight clothes:1.12)", "form-fitting", "taut clothes", "clothes tension", "snug indented waistband", "skindentation"]
+        malf_tags = ["(tight clothes:1.12)", "form-fitting", "taut clothes", "clothes tension", "snug waistband", "skindentation"]
         if has_buttons:
             malf_tags.append("(button gap:1.05)")
         return (
-            f"wearing {clean_outfit}{extra_str}, {', '.join(malf_tags)}{under_tag}",
+            f"{clean_outfit}{extra_str}, {', '.join(malf_tags)}{under_tag}",
             "Tier 2 · Tight Form-Fitting Strain",
         )
 
     if sev == 1:
-        return (
-            f"wearing {clean_outfit}{extra_str}, form-fitting, snug fit across curves{under_tag}",
-            "Tier 1 · Snug Contoured Fit",
-        )
+        return f"{clean_outfit}{extra_str}, form-fitting, snug fit{under_tag}", "Tier 1 · Snug Fit"
 
-    return (
-        f"wearing {clean_outfit}{extra_str}, well-fitted tailored drape{under_tag}",
-        "Tier 0 · Tailored Fit",
-    )
+    return f"{clean_outfit}{extra_str}, tailored fit{under_tag}", "Tier 0 · Tailored Fit"
 
 
 def build_venice_flux3_prompt_bundle(
@@ -2683,13 +2587,9 @@ def build_venice_flux3_prompt_bundle(
     slot_idx: int,
 ) -> Dict[str, str]:
     """
-    Builds a single unified prompt + dynamic stage-aware Negative Prompt engineered specifically
-    for Venice AI's `Anime (WAI)` (`wai-Illustrious`) checkpoint:
-      - Exact Danbooru character identity tags locked up front
-      - 14-step weighted body-mass progression (`(slightly chubby:0.68)` -> `(fat:1.34)`) + regional build tags
-      - Live post-meal stomach bloat vs. settled permanent curves
-      - Native Illustrious wardrobe strain & malfunction tags (`popped button`, `button gap`, `unfastened zipper`, `torn clothes`, `skindentation`)
-      - Dynamic Negative Prompt that actively blocks `skinny, slim, flat stomach` as she gains weight
+    Builds a compact (<1,180 chars positive, <300 chars negative, <1,480 chars combined)
+    prompt bundle for Venice AI's `Anime (WAI)` (`wai-Illustrious`) model, staying strictly
+    under Venice AI's 1,500-character cap every single turn.
     """
     cid = str(spec.get("id", "")).lower()
     gain_kg = max(0.0, float(metrics.get("true_gain_kg", 0.0)))
@@ -2706,18 +2606,15 @@ def build_venice_flux3_prompt_bundle(
     bot_f = _clean_for_wai_illustrious(fasteners["bottom_fastener"])
     is_cropped = bool(fasteners["is_cropped_top"])
 
-    # 1. Quality & Framing Header + Locked Identity Tags
     quality_and_angle = (
-        "masterpiece, best quality, amazing quality, very aesthetic, absurdres, "
-        "modern anime light novel illustration, luminous cel and soft shading, clean fine lineart, "
-        "1girl, solo, mature female, college student, cowboy shot, vertical 3:4 portrait, "
-        "(from side:1.15), three-quarter view, looking back over shoulder, looking at viewer, unobstructed torso"
+        "masterpiece, best quality, amazing quality, very aesthetic, anime light novel illustration, "
+        "cel and soft shading, 1girl, solo, mature female, cowboy shot, (from side:1.15), "
+        "three-quarter view, looking back at viewer, unobstructed torso"
     )
     fallback_id = _clean_for_wai_illustrious(f"{spec.get('hair', '')}, {spec.get('eyes', '')}, {spec.get('skin', '')}")
     identity_tags = _WAI_HEROINE_IDENTITY_TAGS.get(cid, fallback_id)
-    regional_tags = _WAI_REGIONAL_CURVE_TAGS.get(cid, "curvy feminine proportions")
+    regional_tags = _WAI_REGIONAL_CURVE_TAGS.get(cid, "curvy proportions")
 
-    # 2. 14-Band Weighted Body Progression + Regional Build + Active Meal Bloat
     if bvg in ("baseline_clean", "bloat_only") and gain_kg < 1.0:
         band_label, face_tags, body_tags = _select_wai_weight_band(0.0)
         physique_block = f"{face_tags}, {body_tags}"
@@ -2726,21 +2623,22 @@ def build_venice_flux3_prompt_bundle(
         physique_block = f"{face_tags}, {body_tags}, {regional_tags}"
 
     if bvg == "bloat_only":
-        if fill_pct >= 95.0 or bloat_cm >= 4.2:
-            bloat_tags = "(bloated stomach:1.25), (stuffed round belly:1.2), food baby, taut protruding stomach in side profile, slim arms and hips"
-        else:
-            bloat_tags = "(bloated stomach:1.1), gently rounded post-meal lower tummy bulge in side profile"
+        bloat_tags = (
+            "(bloated stomach:1.25), (stuffed round belly:1.2), taut protruding belly, slim arms"
+            if (fill_pct >= 95.0 or bloat_cm >= 4.2)
+            else "(bloated stomach:1.1), rounded post-meal tummy bulge"
+        )
     elif bvg in ("gain_plus_bloat", "actual_gain_plus_bloat"):
-        if fill_pct >= 95.0 or bloat_cm >= 4.2:
-            bloat_tags = "(bloated stomach:1.2), (stuffed round belly:1.2), distended full stomach pushing firmly forward in side profile"
-        else:
-            bloat_tags = "(bloated stomach:1.08), extra rounded post-meal belly fullness in side profile"
+        bloat_tags = (
+            "(bloated stomach:1.2), (stuffed round belly:1.2), distended belly pushing forward"
+            if (fill_pct >= 95.0 or bloat_cm >= 4.2)
+            else "(bloated stomach:1.08), rounded post-meal belly fullness"
+        )
     elif bvg == "actual_gain_unbloated":
-        bloat_tags = "soft relaxed belly, natural plush body fat drape in side profile"
+        bloat_tags = "soft relaxed belly, natural plush fat drape"
     else:
-        bloat_tags = "smooth flat waistline in side profile"
+        bloat_tags = "smooth flat waistline"
 
-    # 3. Sub-Stage Folds / Rolls / Muffin-Top Tags
     muf_s = int(anatomy_folds.get("muffin_top_stage", 0))
     lh_s = int(anatomy_folds.get("love_handles_stage", 0))
     rol_s = int(anatomy_folds.get("rolls_stage", 0))
@@ -2753,26 +2651,22 @@ def build_venice_flux3_prompt_bundle(
     elif muf_s >= 3:
         fold_tags.append("(overhanging muffin top:1.25)")
     if lh_s >= 2:
-        fold_tags.append("love handles, plush hip flanks")
-    if rol_s == 1:
-        fold_tags.append("subtle waist crease")
-    elif rol_s >= 2:
-        fold_tags.append("(stomach rolls:1.1), soft waist folds")
+        fold_tags.append("love handles")
+    if rol_s >= 2:
+        fold_tags.append("(stomach rolls:1.1)")
     if has_bb:
-        fold_tags.append("heavy breasts resting on upper belly")
+        fold_tags.append("breasts resting on belly")
     fold_str = (", " + ", ".join(fold_tags)) if fold_tags else ""
 
-    # 4. Expression Tags
     if is_broken or is_u_broken:
-        expr_tags = "flustered, embarrassed, heavy blush, wide eyes, parted lips, surprised blush, sweatdrop"
+        expr_tags = "flustered, embarrassed, heavy blush, wide eyes, parted lips, sweatdrop"
     elif sev == 3:
-        expr_tags = "shy, embarrassed blush, rosy cheeks, self-conscious glance"
+        expr_tags = "shy, embarrassed blush, rosy cheeks"
     elif sev == 2:
-        expr_tags = "light blush, poised self-conscious expression"
+        expr_tags = "light blush, self-conscious expression"
     else:
-        expr_tags = "warm gentle smile, soft blush, expressive sparkling eyes"
+        expr_tags = "warm gentle smile, soft blush, sparkling eyes"
 
-    # 5. Outfit & Malfunction Block
     outfit_block, fit_mode_badge = _build_wai_outfit_and_malfunction(
         outfit=outfit,
         underwear=underwear,
@@ -2787,36 +2681,32 @@ def build_venice_flux3_prompt_bundle(
         bloat_cm=bloat_cm,
     )
 
-    # 6. Unobstructed Pose & Backdrop
-    pose_prose = _clean_for_wai_illustrious(posture.get("prose", "standing in an open three-quarter side turn"))
-    loc = LOCATIONS.get(location_id, LOCATIONS["gilded_finch"])
-    raw_backdrop = LOCATION_VISUAL_BACKDROPS.get(location_id, loc.get("desc", loc["name"]))
-    clean_backdrop = _clean_for_wai_illustrious(raw_backdrop)
+    pose_lbl = _clean_for_wai_illustrious(posture.get("label", "standing three-quarter side pose")).lower()
+    pose_tags = f"{pose_lbl}, arms clear of waist"
+    backdrop_tags = _WAI_LOCATION_TAGS.get(location_id, "cozy warm cafe interior, golden bokeh")
     season = get_season_for_week(week)
     is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in PRIVATE_LOCKED_LOCATION_IDS
-    if is_hideaway:
-        light_tags = "candlelight, warm evening lighting, golden bokeh, rim lighting, depth of field"
-    else:
-        light_tags = f"warm {season['label'].lower()} indoor-outdoor lighting, soft rim lighting, depth of field"
+    light_tags = "candlelight, warm bokeh, rim lighting" if is_hideaway else f"warm {season['label'].lower()} light, rim lighting, depth of field"
 
-    unified_prompt = (
+    raw_unified = (
         f"{quality_and_angle}, {identity_tags}, {expr_tags}, "
         f"{physique_block}, {bloat_tags}{fold_str}, "
-        f"{outfit_block}, "
-        f"pose: {pose_prose} with hands and arms kept clear of her waist and belly, "
-        f"background: {clean_backdrop}, {light_tags}"
+        f"{outfit_block}, {pose_tags}, {backdrop_tags}, {light_tags}"
     )
+    unified_prompt = _cap_wai_tag_string(raw_unified, WAI_MAX_PROMPT_CHARS)
     dynamic_neg = _build_wai_dynamic_negative_prompt(gain_kg=gain_kg, bvg=bvg)
-    word_count = len(unified_prompt.split())
+    p_len = len(unified_prompt)
+    n_len = len(dynamic_neg)
 
     return {
         "wai_model": "Anime (WAI)",
+        "wai_1500_cap": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
         "flux_negative_prompt": dynamic_neg,
         "flux_band_label": band_label,
         "flux_fit_mode_badge": fit_mode_badge,
-        "flux_budget_badge": f"~{word_count} words · Anime (WAI) Weighted Tags",
+        "flux_budget_badge": f"{p_len}/1500 chars · Neg {n_len} chars (Total {p_len + n_len}/1500)",
     }
 
 
