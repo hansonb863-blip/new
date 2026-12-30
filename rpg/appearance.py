@@ -372,456 +372,503 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
     }
 
 
-CHARACTER_POSTURES: Dict[str, List[Dict[str, str]]] = {
+CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
     "delphine": [
         {
             "id": "counter_perch",
-            "label": "Side-Profile High Espresso Stool Perch",
+            "angle_deg": 90,
+            "label": "90° Side-Profile High Espresso Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "perches completely sideways in full side-profile on an open backless high stool with her hands resting behind her "
-                "on the seat rim, sweeping her champagne-blonde hair back over her far shoulder while glancing over her near shoulder "
-                "so her full side silhouette, midsection, and waistband stay completely unobstructed"
+                "perches at an exact 90-degree perpendicular side profile across the frame on an open backless high stool "
+                "with her chest and stomach facing cleanly sideways across the camera, hands resting on the seat rim beside her hips "
+                "and her face turned gently toward the viewer so her full front-to-side silhouette and waistband stay completely unobstructed"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Three-Quarter Open-Floor Couture Stance",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Couture Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands free in open café floor space turned three-quarters to the side with her weight shifted onto her back heel "
-                "and one hand tucked lightly behind her hip, holding her chin tilted gracefully over her shoulder with nothing "
-                "blocking her bodice, stomach, or hem"
+                "stands free in open café floor space angled at a 45-degree front-facing three-quarter view toward the camera "
+                "with her chest and stomach facing forward-sideways toward the lens, one hand tucked lightly behind her hip and "
+                "her gaze directed toward the viewer with her bodice, stomach, and hem completely clear"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Side-Angled Velvet Bench Sit",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Velvet Bench Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits turned sideways at a forty-five-degree angle on the edge of a sunlit velvet bench with no table in front of her, "
-                "resting one gloved palm beside her thigh and her other hand lightly on the cushion behind her so her full midsection "
-                "and hip silhouette remain clearly visible"
+                "sits angled forward at a 45-degree front-three-quarter view toward the camera on the front edge of a sunlit velvet bench "
+                "with her front torso and side belly contour facing toward the lens, resting both hands beside her thighs on the cushion"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Full Side-Profile Paris Runway Pause",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Paris Runway Pause",
             "stress_zone": "zipper",
             "prose": (
-                "stands tall in full side-profile in the open aisle away from any display case, one knee softly ahead of the other "
-                "and her designer strap hooked over her far wrist behind her hip, glancing sideways toward the viewer with crisp "
-                "Paris-salon poise"
+                "stands tall at an exact 90-degree perpendicular side profile across the open aisle with her chest and belly facing "
+                "cleanly sideways across the frame, one knee softly ahead of the other and her designer strap hooked low by her hip "
+                "while turning her face slightly toward the viewer"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Three-Quarter Crossed-Ankle Bistro Chair Pose",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Bistro Chair Pose",
             "stress_zone": "hips",
             "prose": (
-                "sits turned three-quarters sideways on an open bistro chair with her ankles crossed cleanly to the side and her hands "
-                "resting on the wooden seat edge beside her thighs, keeping her entire torso and skirt fit completely unobstructed"
+                "sits angled forward at a 60-degree front-three-quarter angle toward the camera on an open bistro chair with her ankles "
+                "crossed neatly to the side and her hands resting on the seat edge beside her thighs, showing her front bodice and side waist clearly"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Side-Profile Frosty Promenade Stance",
+            "angle_deg": 75,
+            "label": "75° Front-Side Frosty Promenade Stance",
             "stress_zone": "midriff",
             "prose": (
-                "pauses mid-stroll in full side-profile on the open snowy walkway, holding her takeaway cup down at her far side "
-                "with her cashmere scarf tossed cleanly back over her shoulder so her full coat silhouette and midsection remain in plain sight"
+                "pauses mid-stroll at a 75-degree front-side angle toward the camera on the open snowy walkway, holding her takeaway cup "
+                "low at her side with her cashmere scarf draped loosely around her neck so her front coat placket and side midsection stay in plain view"
             ),
         },
     ],
     "nessa": [
         {
             "id": "booth_lounge",
-            "label": "Three-Quarter Relaxed Corner Bench Sit",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Corner Bench Sit",
             "stress_zone": "waist",
             "prose": (
-                "sits turned three-quarters to the side on an open wooden bench with no table blocking her lap, resting one hand "
-                "loosely on the seat behind her hip and glancing sideways with a slow, knowing grin"
+                "sits angled forward at a 60-degree front-three-quarter view toward the camera on an open wooden bench, "
+                "resting one hand on the cushion beside her hip and smiling knowingly toward the viewer with her front and side midsection clear"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Full Side-Profile Tucked-Boot Bench Pose",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Tucked-Boot Bench Pose",
             "stress_zone": "hips",
             "prose": (
-                "turns completely sideways in full side-profile on the cushioned bench with one boot tucked neatly under her knee "
-                "and her ceramic mug held off to her far side, leaving her entire torso, waist, and hips completely unobstructed"
+                "sits at an exact 90-degree perpendicular side profile across the cushioned bench with her chest and tummy facing "
+                "cleanly sideways across the frame, one boot tucked neatly under her knee and her mug set beside her hip"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Three-Quarter Open-Floor Teasing Stance",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Teasing Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands free in open café space angled forty-five degrees to the side with her psychology reader dangling down by "
-                "her far thigh and one eyebrow raised over her shoulder in delighted spectator mode"
+                "stands free in open café space angled forward at a 45-degree front-three-quarter view toward the camera with her "
+                "psychology reader held low at her side and one eyebrow raised playfully toward the viewer"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Side-Profile Swivel Stool Perch",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Swivel Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "sits turned completely sideways on an open backless counter stool with one elbow hooked back toward the rear edge "
-                "and her free hand resting on her outer thigh, showcasing her unobstructed side profile"
+                "sits at an exact 90-degree perpendicular side profile across an open backless counter stool with her chest and stomach "
+                "facing sideways across the frame, one hand resting on the seat rim behind her hip and her face turned slightly toward the camera"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Three-Quarter Casual Walk-Pause Stance",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Walk-Pause Stance",
             "stress_zone": "zipper",
             "prose": (
-                "stands completely upright and free in the open café walkway turned three-quarters to the side, one thumb hooked "
-                "into her back pocket with laid-back warmth and zero furniture near her torso"
+                "stands upright in the open café walkway angled forward at a 60-degree front-three-quarter view toward the camera, "
+                "one thumb hooked into her hip pocket with her front torso and side belly silhouette completely clear"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Side-Profile Frosty Quad Stroll Pause",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Frosty Quad Stroll Pause",
             "stress_zone": "midriff",
             "prose": (
-                "stands in crisp side-profile on the open snowy quad with her warm cup held low at her far side and her knit scarf "
-                "wrapped snugly around her neck only, leaving her full winter silhouette completely clear"
+                "stands at an exact 90-degree perpendicular side profile on the open snowy quad with her chest and belly facing cleanly "
+                "across the frame, warm cup held low at her side and her face turned gently toward the viewer"
             ),
         },
     ],
     "ione": [
         {
             "id": "forward_lean",
-            "label": "Three-Quarter Post-Workout Open Stance",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Post-Workout Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands free in open floor space turned three-quarters to the side with her shoulders rolled back and both hands "
-                "resting loosely behind her waist, glancing sideways with bright post-practice energy"
+                "stands free in open floor space angled forward at a 60-degree front-three-quarter view toward the camera with her "
+                "shoulders rolled back and both hands resting lightly at her lower hips, smiling brightly toward the viewer"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Full Side-Profile Overhead Athlete Stretch",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Overhead Athlete Stretch",
             "stress_zone": "midriff",
             "prose": (
-                "stands in full side-profile in the open aisle lacing her fingers high overhead in an unselfconscious athlete's "
-                "stretch, lifting her ribs cleanly so her entire unobstructed side silhouette, midsection, and waistband are in clear view"
+                "stands at an exact 90-degree perpendicular side profile across the open aisle lacing her fingers high overhead in an "
+                "athlete's stretch, keeping her chest and midsection facing cleanly across the frame so her side belly and waistband stay in clear view"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Side-Profile Open Stool Perch",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Open Stool Perch",
             "stress_zone": "hips",
             "prose": (
-                "sits turned completely sideways on an open backless counter stool with both hands bracing the seat edge behind her "
-                "hips and her gym bag on the floor by her sneakers, leaving her full side silhouette unobstructed"
+                "sits at an exact 90-degree perpendicular side profile across an open backless counter stool with both hands bracing "
+                "the seat rim beside her hips and her face turned gently toward the camera, showcasing her unobstructed side torso profile"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Three-Quarter Relaxed Refuel Bench Sit",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Refuel Bench Sit",
             "stress_zone": "waist",
             "prose": (
-                "sits turned three-quarters sideways on an open cushioned bench with no table in front of her, draping one arm "
-                "back along the backrest rail in warm, well-fed athletic contentment"
+                "sits angled forward at a 45-degree front-three-quarter view toward the camera on an open cushioned bench, "
+                "draping one arm along the seat backrest while her front chest, belly, and waistband face toward the viewer"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Three-Quarter Hands-on-Hips Sideline Stance",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Hands-on-Hips Stance",
             "stress_zone": "zipper",
             "prose": (
-                "stands free in open space turned forty-five degrees to the side with her hands planted back on her outer hips "
-                "and elbows angled behind her, scanning the room sideways with her burgundy-red hair catching the light"
+                "stands free in open space angled forward at a 45-degree front-three-quarter view toward the camera with her hands "
+                "planted on her outer hip crests and elbows angled outward, grinning confidently toward the viewer"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Full Side-Profile Rink-Side Athlete Stance",
+            "angle_deg": 75,
+            "label": "75° Front-Side Rink-Side Athlete Stance",
             "stress_zone": "zipper",
             "prose": (
-                "stands in full side-profile beside the open snowy walkway, shifting her weight lightly from boot to boot with "
-                "her mittened hands relaxed at her sides and her head turned sideways in a cheerful grin"
+                "stands at a 75-degree front-side angle toward the camera beside the open snowy walkway, hands relaxed at her sides "
+                "with her front torso and side belly silhouette clearly visible as she grins toward the viewer"
             ),
         },
     ],
     "maelys": [
         {
             "id": "side_cross",
-            "label": "Side-Profile Feline Chair Leg-Cross",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Feline Chair Leg-Cross",
             "stress_zone": "hips",
             "prose": (
-                "sits turned completely sideways in full side-profile on an open minimalist café chair with one leg crossed smoothly "
-                "over the other and her hands resting lightly on the chair edge behind her hip, gazing sidelong with feline stillness"
+                "sits at an exact 90-degree perpendicular side profile across an open minimalist café chair with her chest and tummy "
+                "facing cleanly sideways across the frame, one leg crossed smoothly over the other and her gaze turned coolly toward the viewer"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Three-Quarter Gallery-Observer Stance",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Gallery-Observer Stance",
             "stress_zone": "zipper",
             "prose": (
-                "stands completely free in open gallery-style floor space turned three-quarters to the side with both arms relaxed "
-                "at her sides and her chin angled gracefully over her near shoulder, missing nothing in the room"
+                "stands free in open floor space angled forward at a 60-degree front-three-quarter view toward the camera with both arms "
+                "relaxed at her sides, facing forward-sideways toward the viewer with her front placket and side waist in plain sight"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Three-Quarter Velvet Armchair Perch",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Velvet Armchair Perch",
             "stress_zone": "waist",
             "prose": (
-                "sits turned forty-five degrees sideways on the front half of a low velvet armchair with her designer handbag set "
-                "on the cushion behind her hip rather than her lap, leaving her full torso and waist completely unobstructed"
+                "sits angled forward at a 45-degree front-three-quarter view toward the camera on the front half of a low velvet armchair "
+                "with her handbag set beside her hip on the cushion, keeping her front bodice and side midsection completely unobstructed"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Full Side-Profile Composed Standing Pause",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Composed Standing Pause",
             "stress_zone": "bust",
             "prose": (
-                "stands tall in full side-profile in the open sunlit aisle with her fingers loosely laced behind her lower back "
-                "and her raven bob framing a cool, unreadable sidelong half-smile"
+                "stands tall at an exact 90-degree perpendicular side profile across the sunlit aisle with her chest and stomach facing "
+                "cleanly sideways across the frame, fingers loosely laced behind her lower waist and her face turned slightly toward the viewer"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Three-Quarter Bar-Stool Silhouette",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Bar-Stool Silhouette",
             "stress_zone": "hips",
             "prose": (
-                "perches at a composed forty-five-degree side angle on an open backless end stool, tucking her raven bob behind "
-                "her near ear with one hand while her other hand rests beside her hip on the stool"
+                "perches angled forward at a 45-degree front-three-quarter angle toward the camera on an open backless end stool, "
+                "tucking her raven bob behind her ear with one hand while her front torso and side hip contour face the lens"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Full Side-Profile Belted Coat Promenade",
+            "angle_deg": 75,
+            "label": "75° Front-Side Belted Coat Promenade",
             "stress_zone": "midriff",
             "prose": (
-                "stands in crisp full side-profile beneath the open lantern-lit snowfall with her hands slipped into her coat's "
-                "side pockets behind the hip line, exhaling a slow ribbon of silver vapor while looking sideways"
+                "stands at a 75-degree front-side angle toward the camera beneath the lantern-lit snowfall with her hands resting at "
+                "her outer coat pockets, keeping her front closure and side belly profile clearly visible to the viewer"
             ),
         },
     ],
     "elowen": [
         {
             "id": "counter_perch",
-            "label": "Side-Profile Swinging-Legs Stool Perch",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Swinging-Legs Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "sits turned completely sideways in full side-profile on an open tall stool swinging her legs cheerfully, gripping "
-                "the stool rim beside her hips while turning her head with a bright smile as her satin ribbon bobs"
+                "sits at an exact 90-degree perpendicular side profile across an open tall stool swinging her legs cheerfully, "
+                "chest and tummy facing cleanly sideways across the frame while she grips the stool rim beside her hips and smiles toward the camera"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Three-Quarter Tiptoe Excitement Stance",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Tiptoe Stance",
             "stress_zone": "midriff",
             "prose": (
-                "rises eagerly onto her tiptoes in open café floor space turned three-quarters to the side with her arms angled "
-                "happily behind her back, her sky-blue eyes sparkling sideways over her shoulder"
+                "rises eagerly onto her tiptoes in open café floor space angled forward at a 60-degree front-three-quarter view toward "
+                "the camera with her hands clasped lightly behind her lower waist and her sky-blue eyes beaming directly at the viewer"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Three-Quarter Open Bench Sketchbook Sit",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Open Bench Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits turned forty-five degrees sideways on an open warm bench with her Art History sketchbook resting on the seat "
-                "beside her rather than in front of her, wiggling her shoulders happily with her entire silhouette clear"
+                "sits angled forward at a 45-degree front-three-quarter view toward the camera on an open warm bench with her sketchbook "
+                "set beside her hip on the seat, keeping her front bodice, soft tummy, and waistband completely clear"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Full Side-Profile Hands-Behind-Back Twirl",
+            "angle_deg": 75,
+            "label": "75° Front-Side Hands-Behind-Waist Pose",
             "stress_zone": "bust",
             "prose": (
-                "stands free in open space turned in full side-profile with her hands clasped brightly behind her back, rocking "
-                "lightly from heel to toe while beaming back over her shoulder with little-sister sunshine"
+                "stands free in open space at a 75-degree front-side angle toward the camera with her hands clasped lightly behind her "
+                "lower waist, chest and stomach angled forward-sideways toward the lens as she smiles warmly at the viewer"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Three-Quarter Knees-Together Bistro Sit",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Knees-Together Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits turned three-quarters to the side on an open bistro chair with her knees pressed neatly together and her "
-                "palms resting lightly on her outer thighs, giggling sideways with nothing obstructing her torso"
+                "sits angled forward at a 60-degree front-three-quarter view toward the camera on an open bistro chair with her knees "
+                "pressed neatly together and her palms resting on her outer thighs, smiling toward the viewer"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Three-Quarter Snowy Mitten Wave Stance",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Snowy Mitten Wave",
             "stress_zone": "zipper",
             "prose": (
-                "bounces lightly in crisp three-quarter side angle on the open snowy path with rosy pink cheeks, holding her warm "
-                "pastry bag down at her far side while waving brightly with her other mitten"
+                "stands at a 45-degree front-three-quarter angle toward the camera on the open snowy path with rosy pink cheeks, "
+                "holding her pastry bag low at her side while waving cheerfully with her other mitten clear of her torso"
             ),
         },
     ],
     "yselle": [
         {
             "id": "booth_lounge",
-            "label": "Side-Profile Ruler-Straight Bench Posture",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Ruler-Straight Bench Posture",
             "stress_zone": "waist",
             "prose": (
-                "sits turned completely sideways in full side-profile on an open wooden bench with ruler-straight parliamentary "
-                "posture and her hands folded neatly behind her hip on the seat, her waist-length silver hair cascading down her back"
+                "sits at an exact 90-degree perpendicular side profile across an open wooden bench with ruler-straight posture, "
+                "her chest and stomach facing cleanly sideways across the frame and her hands folded beside her hip on the seat"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Three-Quarter Parliamentary Standing Stance",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Parliamentary Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands free in open floor space turned three-quarters to the side with immaculate upright posture, hands clasped "
-                "behind her lower back and her chin level as she glances sidelong with composed authority"
+                "stands free in open floor space angled forward at a 60-degree front-three-quarter view toward the camera with immaculate "
+                "upright posture, hands clasped behind her lower waist and her violet eyes looking directly toward the viewer"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Three-Quarter Academic Ankle-Cross Sit",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Ankle-Cross Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits turned forty-five degrees sideways on an open wooden chair with one ankle crossed precisely behind the other "
-                "and her philosophy volume resting on the seat beside her, keeping her entire waist and bodice unobstructed"
+                "sits angled forward at a 45-degree front-three-quarter view toward the camera on an open wooden chair with one ankle "
+                "crossed neatly behind the other and her book set beside her hip, keeping her front waistcoat and side waist unobstructed"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Full Side-Profile Analytical Standing Pause",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Analytical Standing Pause",
             "stress_zone": "bust",
             "prose": (
-                "stands tall in full side-profile in the open aisle with one hand tucked neatly behind her back and one fingertip "
-                "resting thoughtfully near her chin, her piercing violet eyes glancing sideways"
+                "stands tall at an exact 90-degree perpendicular side profile across the open aisle with her chest and stomach facing "
+                "cleanly sideways across the frame, one hand resting at her side and one fingertip near her chin as she looks toward the viewer"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Side-Profile Upright Stool Perch",
+            "angle_deg": 75,
+            "label": "75° Front-Side Upright Stool Perch",
             "stress_zone": "zipper",
             "prose": (
-                "sits arrow-straight and turned completely sideways on an open backless stool, holding her teacup lightly out to "
-                "her far side so her full side silhouette and tailored seams remain completely visible"
+                "sits arrow-straight at a 75-degree front-side angle toward the camera on an open backless stool, holding her teacup "
+                "out to the side away from her torso so her front buttons and side belly silhouette remain completely visible"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Full Side-Profile Greatcoat Stride",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Greatcoat Stride",
             "stress_zone": "midriff",
             "prose": (
-                "pauses mid-stride in crisp full side-profile along the open snowy walkway, holding her leather briefcase down at "
-                "her far side with her silver hair swept back behind her shoulders"
+                "pauses mid-stride at an exact 90-degree perpendicular side profile along the open snowy walkway with her chest and "
+                "midsection facing cleanly across the frame, briefcase held low at her side and her face turned gently toward the camera"
             ),
         },
     ],
     "saskia": [
         {
             "id": "booth_lounge",
-            "label": "Three-Quarter Lamp-Lit Armchair Sit",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Lamp-Lit Armchair Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits turned three-quarters to the side in an open lamp-lit armchair with her star charts set on the side table "
-                "behind her elbow, nudging her thin reading glasses up with one hand while her midnight-blue braid hangs down her back"
+                "sits angled forward at a 60-degree front-three-quarter view toward the camera in an open lamp-lit armchair with her "
+                "star charts on a side table beside her, nudging her thin-framed glasses up with one finger while her front and side tummy stay clear"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Full Side-Profile Shy Stargazer Stance",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Shy Stargazer Stance",
             "stress_zone": "waist",
             "prose": (
-                "stands free in open floor space turned in full side-profile with her astrophysics notebook held down at her far "
-                "side rather than against her chest, peeking shyly sideways over her thin-framed glasses"
+                "stands free at an exact 90-degree perpendicular side profile across the floor with her chest and round tummy facing "
+                "cleanly sideways across the frame, notebook held low by her thigh as she glances shyly toward the viewer through her glasses"
             ),
         },
         {
             "id": "standing_poise",
-            "label": "Three-Quarter Quiet Open-Aisle Stance",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Quiet Aisle Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands shyly in open café space turned forty-five degrees to the side with her hands loosely clasped behind her "
-                "back and her toes angled inward, glancing warmly back over her shoulder"
+                "stands shyly in open café space angled forward at a 45-degree front-three-quarter view toward the camera with her hands "
+                "loosely clasped behind her lower waist and her toes angled slightly inward, looking warmly toward the viewer"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Side-Profile Quiet Stool Perch",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Quiet Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "perches quietly in full side-profile on an open backless stool with her sweater sleeves pulled to her knuckles "
-                "and both hands resting on the seat edge beside her thighs, keeping her full side profile unobstructed"
+                "perches quietly at an exact 90-degree perpendicular side profile across an open backless stool with her chest and tummy "
+                "facing sideways across the frame and both hands resting on the seat rim beside her thighs"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Full Side-Profile Window-Gaze Sit",
+            "angle_deg": 75,
+            "label": "75° Front-Side Window-Light Chair Sit",
             "stress_zone": "hips",
             "prose": (
-                "turns completely sideways in full side-profile on an open cushioned chair to watch snow drift past the tall "
-                "window, absentmindedly twirling the tip of her dark-blue braid near her back shoulder"
+                "sits angled forward at a 75-degree front-side angle toward the camera on an open cushioned chair near the tall window, "
+                "hands resting softly on her outer thighs so her front cardigan placket and side tummy curve remain in clear view"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Three-Quarter Stargazer Sky-Gaze Stance",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Stargazer Stance",
             "stress_zone": "zipper",
             "prose": (
-                "stands in three-quarter side angle on the open snowy quad tilting her chin toward the clear Canadian sky, "
-                "holding her hot mocha down at her far side so her full winter knit silhouette remains completely clear"
+                "stands angled forward at a 60-degree front-three-quarter view toward the camera on the open snowy quad, holding her "
+                "warm mocha low at her side so her front and side winter silhouette stays completely unobstructed"
             ),
         },
     ],
     "leonie": [
         {
             "id": "standing_poise",
-            "label": "Three-Quarter Executive Open-Floor Stance",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Executive Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands briskly in open floor space turned three-quarters to the side with her tablet held low at her far hip "
-                "and her dark-emerald ponytail swinging back as she glances sideways toward the wall clock"
+                "stands briskly in open floor space angled forward at a 60-degree front-three-quarter view toward the camera with her "
+                "tablet held low by her outer hip and her gaze directed toward the viewer, keeping her front bodice and side waist clear"
             ),
         },
         {
             "id": "counter_perch",
-            "label": "Side-Profile Rapid-Fire Stool Perch",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Rapid-Fire Stool Perch",
             "stress_zone": "waist",
             "prose": (
-                "perches decisively in full side-profile on an open backless stool with her stylus tucked behind her near ear "
-                "and both hands braced lightly on the stool edge behind her hips for a quick refuel"
+                "perches decisively at an exact 90-degree perpendicular side profile across an open backless stool with her chest and "
+                "stomach facing cleanly sideways across the frame and both hands braced on the stool edge beside her hips"
             ),
         },
         {
             "id": "forward_lean",
-            "label": "Full Side-Profile Brisk Briefing Stance",
+            "angle_deg": 75,
+            "label": "75° Front-Side Brisk Briefing Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands upright in crisp full side-profile in the open walkway with one hand tucked behind her lower back and "
-                "her free hand gesturing crisply out to the side, keeping her tailored blazer and waist completely unobstructed"
+                "stands upright at a 75-degree front-side angle toward the camera in the open walkway with one hand tucked behind her "
+                "lower waist and her free hand gesturing out to the side, keeping her front jacket closure and side waist unobstructed"
             ),
         },
         {
             "id": "side_cross",
-            "label": "Three-Quarter Crossed-Leg Executive Chair Sit",
+            "angle_deg": 45,
+            "label": "45° Front-Three-Quarter Executive Chair Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits briskly upright turned forty-five degrees to the side on an open structured chair with her legs crossed at "
-                "the knee and her clipboard resting on the seat beside her hip rather than across her lap"
+                "sits briskly upright angled forward at a 45-degree front-three-quarter view toward the camera on an open structured chair "
+                "with her legs crossed at the knee and her clipboard set beside her hip on the seat"
             ),
         },
         {
             "id": "booth_lounge",
-            "label": "Side-Profile Unwinding Bench Exhale",
+            "angle_deg": 90,
+            "label": "90° Side-Profile Unwinding Bench Exhale",
             "stress_zone": "waist",
             "prose": (
-                "sits turned completely sideways in full side-profile on an open wooden bench with no table blocking her, letting "
-                "her shoulders drop half an inch with one hand resting behind her on the bench cushion"
+                "sits at an exact 90-degree perpendicular side profile across an open wooden bench with her chest and midsection facing "
+                "cleanly sideways across the frame, resting her hands on the bench cushion beside her hips as she looks toward the viewer"
             ),
         },
         {
             "id": "outdoor_winter",
-            "label": "Full Side-Profile Snowy Campus Power-Stride",
+            "angle_deg": 60,
+            "label": "60° Front-Three-Quarter Campus Power-Stride",
             "stress_zone": "zipper",
             "prose": (
-                "pauses mid-stride in crisp full side-profile on the open snowy walkway with her clipboard held down at her far "
-                "side and her hot cup extended lightly away from her coat, glancing briskly sideways"
+                "pauses mid-stride at a 60-degree front-three-quarter angle toward the camera on the open snowy walkway with her clipboard "
+                "held low at her side, keeping her front coat closure and side waist contour clearly visible"
             ),
         },
     ],
@@ -2338,8 +2385,9 @@ VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT = (
     "photorealistic photograph, real human photo, skin pores, 3D CGI render, Unreal Engine, 3D doll, "
     "western cartoon, oil painting, rough sketch, chibi, childlike proportions, bad anatomy, deformed hands, "
     "extra fingers, extra limbs, crying, tears on cheeks, watery eyes, multiple people, crowd, "
-    "straight-on front angle, foreground table or counter blocking waist, arms crossed over stomach, "
-    "text, watermark, signature, logo, speech bubble, blurry"
+    "from behind, back view, rear view, rear three-quarter angle, back turned to camera, turned away from camera, "
+    "looking back over shoulder, dorsal spine view, straight-on 0-degree passport front view, "
+    "foreground table or counter blocking waist, arms crossed over stomach, text, watermark, signature, logo, speech bubble, blurry"
 )
 
 _QWEN3_CLEAN_PROPER_NOUNS: Tuple[Tuple[str, str], ...] = (
@@ -2762,12 +2810,17 @@ def build_venice_flux3_prompt_bundle(
     bot_f = _clean_for_qwen3(fasteners["bottom_fastener"])
     is_cropped = bool(fasteners["is_cropped_top"])
 
-    # 1. Strong 2D Japanese Anime Light-Novel Style & Camera Framing Lock
+    # 1. Strong 2D Japanese Anime Light-Novel Style & Strict 45-to-90-Degree Front-Side Camera Lock
+    angle_deg = min(90, max(45, int(posture.get("angle_deg", 60))))
+    angle_desc = (
+        "an exact 90-degree perpendicular side profile across the frame with her chest and stomach facing cleanly left-or-right across the camera (strictly 90 degrees lateral, front torso visible in profile and chest oriented across the lens)"
+        if angle_deg >= 85
+        else f"a {angle_deg}-degree front-facing three-quarter angle toward the camera with her chest, front bodice, and side belly contour angled forward toward the lens"
+    )
     style_and_camera = (
         "2D Japanese anime light-novel character illustration, modern visual-novel CG artwork with crisp fine dark-brown ink lineart, "
         "luminous cel-shaded and soft-airbrush hybrid 2D anime coloring, smooth illustrated skin shading, and expressive multi-tone sparkling anime eyes. "
-        "Vertical 3:4 three-quarter portrait (head to mid-calf) shot from an unobstructed three-quarter side angle (body turned 55 degrees sideways in open space, "
-        "head turned over her near shoulder looking toward the viewer)."
+        f"Vertical 3:4 three-quarter portrait (head to mid-calf) shot at {angle_desc}, face turned gently toward the viewer."
     )
 
     fallback_id = _clean_for_qwen3(
@@ -2833,23 +2886,23 @@ def build_venice_flux3_prompt_bundle(
         fold_bits.append("a warm crease where her heavy bust rests against her rounded upper belly")
     folds_sentence = (" Visible side-profile contours include " + ", ".join(fold_bits) + ".") if fold_bits else ""
 
-    # 5. Expression
+    # 5. Expression (facing toward viewer — zero 'over shoulder' rear-turn cues)
     if is_broken or is_u_broken:
         expr_desc = (
-            "startled, deeply flustered anime expression with wide sparkling eyes glancing sideways at her parted fastener, "
+            "startled, deeply flustered anime expression with wide sparkling eyes glancing toward her parted front fastener, "
             "parted lips in an embarrassed gasp, a tiny anime sweat-drop on her temple, and a bright rose-crimson blush across her cheeks"
         )
     elif sev == 3:
         expr_desc = (
-            "flustered, blushing anime expression with a warm crimson-rose flush across her cheeks and nose bridge, glancing self-consciously over her shoulder"
+            "flustered, blushing anime expression with a warm crimson-rose flush across her cheeks and nose bridge, gazing self-consciously toward the viewer"
         )
     elif sev == 2:
         expr_desc = (
-            "poised yet slightly self-conscious anime expression with a soft rose-pink blush on her cheeks, looking sideways over her shoulder"
+            "poised yet slightly self-conscious anime expression with a soft rose-pink blush on her cheeks, looking gently toward the viewer"
         )
     else:
         expr_desc = (
-            "warm, expressive character-authentic anime smile with soft natural cheek blush, looking over her near shoulder toward the viewer"
+            "warm, expressive character-authentic anime smile with soft natural cheek blush, looking directly toward the viewer"
         )
 
     # 6. Full Outfit & Malfunction Geometry
@@ -2885,7 +2938,7 @@ def build_venice_flux3_prompt_bundle(
         f"Subject: Solo {identity_desc}; she has {face_desc}, and a {expr_desc}. "
         f"Body & Proportions: {physique_desc}. {belly_state}{folds_sentence} "
         f"{outfit_section} "
-        f"Pose: She {pose_prose}, keeping both hands and arms clear of her waist and stomach so her complete side torso contour and garment fit remain unobstructed in open view. "
+        f"Pose ({angle_deg}-degree front-side orientation): She {pose_prose}, keeping both hands and arms clear of her waist and stomach so her front bodice, outward belly contour, and waistband fit remain unobstructed toward the camera. "
         f"Background & Style Finish: Set {clean_backdrop} with {light_desc}. "
         f"Rendered strictly in clean 2D Japanese anime light-novel illustration style with fine dark-brown linework, cel-and-soft-airbrush shading, and detailed illustrated fabric folds."
     )
@@ -2894,12 +2947,13 @@ def build_venice_flux3_prompt_bundle(
 
     return {
         "qwen3_model": "Qwen Image 3 / Pro",
+        "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
         "flux_negative_prompt": dynamic_neg,
         "flux_band_label": band_label,
         "flux_fit_mode_badge": fit_mode_badge,
-        "flux_budget_badge": f"{c_len:,} / 10,000 chars · Qwen Image 3 / Pro",
+        "flux_budget_badge": f"{c_len:,} / 10,000 chars · {angle_deg}° Front-Side Lock",
     }
 
 
