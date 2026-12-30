@@ -118,6 +118,7 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
             "after_close_burgundy_velvet_corset_shorts",
             "after_close_ivory_silk_camisole_slit",
             "after_close_obsidian_sheer_cardigan_mini",
+            *[f"after_close_{i}" for i in range(22, 42)],
         ],
     },
     {
@@ -125,7 +126,7 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
         "label": "⚡ Ione's Private Sauna & Recovery Loft Outfits",
         "short": "Ione Private Loft",
         "badge_icon": "⚡",
-        "keys": [f"ione_private_{i}" for i in range(1, 21)],
+        "keys": [f"ione_private_{i}" for i in range(1, 31)],
     },
     {
         "id": "heroine_private_takeover",
@@ -135,7 +136,7 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
         "keys": [
             f"{cid}_private_{idx}"
             for cid in ("nessa", "maelys", "elowen", "yselle", "saskia", "leonie")
-            for idx in range(1, 11)
+            for idx in range(1, 21)
         ],
     },
 ]
@@ -888,13 +889,13 @@ IONE_TAKEOVER_EXCUSES: List[str] = [
 ]
 
 
-IONE_TAKEOVER_TARGET_DAYS = 178
+IONE_TAKEOVER_TARGET_DAYS = 119
 
 
 @functools.lru_cache(maxsize=64)
 def get_ione_takeover_days(seed: int = 2026) -> FrozenSet[Tuple[int, int]]:
     """
-    Deterministically selects exactly 178 random non-event days across the 52-week (364-day) year
+    Deterministically selects exactly 119 random non-event days across the 52-week (364-day) year
     (out of the 339 eligible days after excluding Week 1 Day 1 and the 24 fixed special-event days).
     """
     eligible: List[Tuple[int, int]] = [
@@ -939,7 +940,7 @@ def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[D
         return None
     idx = (int(week) * 7 + int(day) * 3 + int(seed)) % len(IONE_TAKEOVER_EXCUSES)
     excuse = IONE_TAKEOVER_EXCUSES[idx]
-    outfit_pool = [f"ione_private_{i}" for i in range(1, 21)]
+    outfit_pool = [f"ione_private_{i}" for i in range(1, 31)]
     return {
         "id": f"ione_takeover_w{int(week)}_d{int(day)}",
         "kind": "ione_takeover",
@@ -1139,7 +1140,7 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
     """
     ione_days = get_ione_takeover_days(int(seed))
     seed_hash = int(
-        hashlib.sha256(f"weekly_heroine_takeover_178_124_v36|{int(seed)}".encode("utf-8")).hexdigest()[:16],
+        hashlib.sha256(f"weekly_heroine_takeover_119_183_v37|{int(seed)}".encode("utf-8")).hexdigest()[:16],
         16,
     )
     rng = random.Random(seed_hash)
@@ -1152,8 +1153,8 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
         and get_active_day_event(w, d) is None
         and (w, d) not in ione_days
     ]
-    # Ione at 178 priority days + 124 days for the other 6 girls (302 / 339 = 89.1% total 1-on-1 private days)!
-    target_count = min(len(all_open_days), 124)
+    # Ione at 119 priority days + 183 days for the other 6 girls (302 / 339 = 89.1% total 1-on-1 private days)!
+    target_count = min(len(all_open_days), 183)
     selected_pairs = set(rng.sample(all_open_days, k=target_count)) if target_count > 0 else set()
 
     schedule: Dict[Tuple[int, int], str] = {}
@@ -1178,13 +1179,13 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
 def _resolve_heroine_private_outfit_pool(cid: str, char_state: Optional[Dict[str, Any]] = None, is_special_invite: bool = False) -> List[str]:
     """
     Enforces each heroine's explicit minimum private-day threshold (`HEROINE_REVEALING_UNLOCK_DAYS`, 5..10 days):
-    - Once `private_days_with_leo >= min_days`: returns her 10 fairly revealing private outfits (`{cid}_private_1..10`).
+    - Once `private_days_with_leo >= min_days`: returns her 20 fairly revealing private outfits (`{cid}_private_1..20`).
     - Before reaching `min_days`: returns cozy/date non-revealing attire.
     """
     priv_days = int(char_state.get("private_days_with_leo", 0)) if isinstance(char_state, dict) else 0
     min_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 5))
     if priv_days >= min_days:
-        return [f"{cid}_private_{i}" for i in range(1, 11)]
+        return [f"{cid}_private_{i}" for i in range(1, 21)]
     if is_special_invite:
         return ["fancy_cocktail_soiree", "lounge_evening", "cafe_weekend", "daily_6"]
     return ["lounge_evening", "cafe_weekend", "casual", "daily_1", "daily_2", "daily_6"]
@@ -1211,7 +1212,7 @@ def get_heroine_weekly_takeover_event(
     unlocked = priv_days >= min_days
     outfit_pool = _resolve_heroine_private_outfit_pool(cid, char_state, is_special_invite=False)
     wardrobe_note = (
-        f"Having now spent {priv_days}+ private 1-on-1 days with Leo (meeting her {min_days}-day threshold!), she boldly wears one of her 10 fairly revealing private outfits!"
+        f"Having now spent {priv_days}+ private 1-on-1 days with Leo (meeting her {min_days}-day threshold!), she boldly wears one of her 20 fairly revealing private outfits!"
         if unlocked
         else f"At {priv_days}/{min_days} private days before her revealing private wardrobe unlocks, she wears cozy off-duty loungewear."
     )
@@ -1326,7 +1327,7 @@ def scan_and_queue_heroine_milestone_invites(game: Dict[str, Any]) -> List[Dict[
             (
                 f"priv_unlock_{min_rev_days}",
                 min_rev_days,
-                f"🔓 {min_rev_days} Private Days — 10 Revealing Private Outfits Debut!",
+                f"🔓 {min_rev_days} Private Days — 20 Revealing Private Outfits Debut!",
             ),
             (
                 f"priv_anniv_{min_rev_days + 4}",
@@ -1389,9 +1390,9 @@ def build_heroine_milestone_invite_event(
     unlocked = priv_days >= min_days
     outfit_pool = _resolve_heroine_private_outfit_pool(cid, char_state, is_special_invite=True)
     outfit_clause = (
-        f"Having reached {priv_days} private days with Leo (threshold: {min_days}), she explicitly dressed in one of her 10 fairly revealing private outfits just for him!"
+        f"Having reached {priv_days} private days with Leo (threshold: {min_days}), she explicitly dressed in one of her 20 fairly revealing private outfits just for him!"
         if unlocked
-        else f"At {priv_days}/{min_days} private days before unlocking her 10 revealing private outfits, she dressed in a flattering cocktail/date look."
+        else f"At {priv_days}/{min_days} private days before unlocking her 20 revealing private outfits, she dressed in a flattering cocktail/date look."
     )
     return {
         "id": invite_entry["invite_uid"],

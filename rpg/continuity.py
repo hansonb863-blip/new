@@ -544,8 +544,8 @@ def scan_and_record_campaign_beats(
             _try_add(
                 f"rev_priv_unlocked_{cid}",
                 "🔓",
-                f"{fname} Unlocked Her 10 Revealing Private Outfits ({priv_days_c} Private Days)",
-                f"After {priv_days_c} 1-on-1 private days with Leo (threshold: {req_rev_c}), {fname} began wearing her 10 fairly revealing private outfits exclusively for him.",
+                f"{fname} Unlocked Her 20 Revealing Private Outfits ({priv_days_c} Private Days)",
+                f"After {priv_days_c} 1-on-1 private days with Leo (threshold: {req_rev_c}), {fname} began wearing her 20 fairly revealing private outfits exclusively for him.",
                 prio=1,
             )
 

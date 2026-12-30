@@ -98,6 +98,26 @@ WARDROBE_LABELS: Dict[str, str] = {
     "after_close_burgundy_velvet_corset_shorts": "🕯️ Hideaway Lingerie #19: Lace-Up Burgundy Velvet Boudoir Corset & Lace Tap-Panties",
     "after_close_ivory_silk_camisole_slit": "🕯️ Hideaway Lingerie #20: Plunging Ivory French-Lace Boudoir Cami & High-Cut Panties",
     "after_close_obsidian_sheer_cardigan_mini": "🕯️ Hideaway Lingerie #21: Open Gossamer Black Lace Robe, Emerald Plunge Bra & Garters",
+    "after_close_22": "🕯️ Hideaway Lingerie #22: Pearl-Button Champagne Chantilly-Lace Boudoir Corset & Garters",
+    "after_close_23": "🕯️ Hideaway Lingerie #23: Ruby-Satin Front-Clasp Eyelash-Lace Balconette & Thigh-Highs",
+    "after_close_24": "🕯️ Hideaway Lingerie #24: Midnight-Sapphire Lace-Cup Silk Chemise & Lace Briefs",
+    "after_close_25": "🕯️ Hideaway Lingerie #25: Ivory Organza Robe, Rose-Champagne Plunge Bustier & Ribbon Briefs",
+    "after_close_26": "🕯️ Hideaway Lingerie #26: Black Velvet & Floral-Lace Gold-Clasp Plunge Teddy & Garters",
+    "after_close_27": "🕯️ Hideaway Lingerie #27: Wine-Burgundy Buttoned Longline Bralette & Lace Tap Shorts",
+    "after_close_28": "🕯️ Hideaway Lingerie #28: Blush-Gold Ribbon-Laced Sweetheart Corset & Pearl Garters",
+    "after_close_29": "🕯️ Hideaway Lingerie #29: Deep-Plunge Emerald Silk Slip Nightdress & Black Lace Panels",
+    "after_close_30": "🕯️ Hideaway Lingerie #30: Cranberry French-Lace Plunge Bra & Hooked Garter Waist-Cincher",
+    "after_close_31": "🕯️ Hideaway Lingerie #31: Translucent Plum-Chiffon Pearl-Button Boudoir Nightdress",
+    "after_close_32": "🕯️ Hideaway Lingerie #32: Boned Ivory Satin & Gold-Lace Plunge Torsolette & Stockings",
+    "after_close_33": "🕯️ Hideaway Lingerie #33: Backless Obsidian Satin & Rose-Gold Lace Plunge Teddy",
+    "after_close_34": "🕯️ Hideaway Lingerie #34: Parted Sapphire Chiffon Robe & Silver-Clasp Ivory Lace Set",
+    "after_close_35": "🕯️ Hideaway Lingerie #35: Front-Zipped Garnet Velvet Boudoir Bustier & Silk Thigh-Highs",
+    "after_close_36": "🕯️ Hideaway Lingerie #36: Pearl-Button Champagne Silk Plunge Cami & French-Lace Briefs",
+    "after_close_37": "🕯️ Hideaway Lingerie #37: Dark-Amethyst Floral-Lace Bow-Hook Garter Corset & Briefs",
+    "after_close_38": "🕯️ Hideaway Lingerie #38: Rose-Ivory Keyhole-Clasp Silk Chemise & Ribbon Briefs",
+    "after_close_39": "🕯️ Hideaway Lingerie #39: Black Satin & Champagne-Lace Gold-Clip Plunge Bustier",
+    "after_close_40": "🕯️ Hideaway Lingerie #40: Ruby Chiffon Tie Shrug, Black Chantilly Plunge Bra & Garters",
+    "after_close_41": "🕯️ Hideaway Lingerie #41: Royal-Blue Satin & Ivory-Lace Plunge Corset Bodysuit & Pearl Stockings",
     "ione_private_1": "⚡ Ione Private Loft #1: Plunging Emerald Mesh Bralette & Studio Micro-Shorts",
     "ione_private_2": "⚡ Ione Private Loft #2: Deep-Scoop Micro-Crop Tank & Low-Slung Recovery Shorts",
     "ione_private_3": "⚡ Ione Private Loft #3: Sheer-Panel Plunge Zip Crop Vest & Second-Skin Shorts",
@@ -118,6 +138,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "ione_private_18": "⚡ Ione Private Loft #18: Sheer Mesh Bolero, Emerald Plunge Bra & V-Seam Leggings",
     "ione_private_19": "⚡ Ione Private Loft #19: Bare-Back Cream Halter Micro-Crop & Velvet-Piped Shorts",
     "ione_private_20": "⚡ Ione Private Loft #20: Loosely Knotted Pine Terry Spa Wrap & Plunge Bralette",
+    "ione_private_21": "⚡ Ione Private Loft #21: Half-Zipped Emerald Mesh Crop Vest, Plunge Bra & Studio Shorts",
+    "ione_private_22": "⚡ Ione Private Loft #22: Buttoned Cropped Varsity Henley Tank & Burgundy Recovery Shorts",
+    "ione_private_23": "⚡ Ione Private Loft #23: Front-Zipped Hunter-Green Athletic Bustier & Compression Leggings",
+    "ione_private_24": "⚡ Ione Private Loft #24: Off-Shoulder Cream Sauna Crop Pullover & Velvet-Trim Shorts",
+    "ione_private_25": "⚡ Ione Private Loft #25: Plunging Wine Keyhole Sports Crop & Side-Zip Pleated Skort",
+    "ione_private_26": "⚡ Ione Private Loft #26: Gold-Clasp Olive Hydro-Spa Plunge Halter & Stretch Shorts",
+    "ione_private_27": "⚡ Ione Private Loft #27: Open Cropped Cedar Hoodie, Lace-Trim Emerald Plunge Bra & Bike Shorts",
+    "ione_private_28": "⚡ Ione Private Loft #28: Tie-Under-Bust Terracotta Studio Crop & Low-Slung Satin Shorts",
+    "ione_private_29": "⚡ Ione Private Loft #29: Deep-Scoop Sapphire Corset-Seam Sports Cami & Yoga Shorts",
+    "ione_private_30": "⚡ Ione Private Loft #30: Parted Ivory Waffle Sauna Robe & Crimson Strappy Plunge Set",
     "nessa_private_1": "🦊 Nessa Revealing Private #1: Plunging Cinnamon Wrap Crop & Velvet Micro-Shorts",
     "nessa_private_2": "🦊 Nessa Revealing Private #2: Open Burgundy Cashmere Bolero, Sheer Lace Bralette & Booty Shorts",
     "nessa_private_3": "🦊 Nessa Revealing Private #3: Backless Amber Keyhole Halter & Low-Slung Satin Shorts",
@@ -128,6 +158,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "nessa_private_8": "🦊 Nessa Revealing Private #8: Low-Cut Chestnut Crisscross Halter Micro-Dress",
     "nessa_private_9": "🦊 Nessa Revealing Private #9: Sheer-Mesh Cinnamon Crop, Copper Balconette & V-Dip Leggings",
     "nessa_private_10": "🦊 Nessa Revealing Private #10: Parted Garnet Velvet Peignoir, Plunge Cami & Tap Shorts",
+    "nessa_private_11": "🦊 Nessa Revealing Private #11: Pearl-Button Cinnamon Crop Cardigan, Lace Plunge Bra & Velvet Shorts",
+    "nessa_private_12": "🦊 Nessa Revealing Private #12: Gold-Clasp Terracotta Satin Wrap Crop & Spiced-Plum Shorts",
+    "nessa_private_13": "🦊 Nessa Revealing Private #13: Front-Zipped Amber Velvet Crop Bustier & Copper Satin Tap Shorts",
+    "nessa_private_14": "🦊 Nessa Revealing Private #14: Off-Shoulder Burgundy Waffle Crop & Buttoned Denim Lounge Shorts",
+    "nessa_private_15": "🦊 Nessa Revealing Private #15: Deep-Keyhole Honey Silk Halter & Side-Zip Suede Mini-Skirt",
+    "nessa_private_16": "🦊 Nessa Revealing Private #16: Front-Hooked Rust Satin Plunge Corset & Flare Lounge Leggings",
+    "nessa_private_17": "🦊 Nessa Revealing Private #17: Knotted Plaid Crop Shirt, Burgundy Lace Plunge Bra & Shorts",
+    "nessa_private_18": "🦊 Nessa Revealing Private #18: Plunging Spiced-Berry Velvet Bodysuit & Cream Cashmere Shrug",
+    "nessa_private_19": "🦊 Nessa Revealing Private #19: Tie-Front Copper Chiffon Crop & Garnet Velvet Mini-Skort",
+    "nessa_private_20": "🦊 Nessa Revealing Private #20: Single-Clasp Amber Satin Lounge Cami & Lace-Hem Satin Shorts",
     "maelys_private_1": "🐈‍⬛ Maëlys Revealing Private #1: Plunging Obsidian Cowl Cami, Micro-Shorts & Sheer Kimono",
     "maelys_private_2": "🐈‍⬛ Maëlys Revealing Private #2: Boned Dark-Plum Plunge Bustier & Low-Rise Slit Silk Trousers",
     "maelys_private_3": "🐈‍⬛ Maëlys Revealing Private #3: Bare-Back Charcoal Keyhole Crop & High-Slit Satin Micro-Skirt",
@@ -138,6 +178,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "maelys_private_8": "🐈‍⬛ Maëlys Revealing Private #8: Sheer Smoke-Organza Tie-Front Crop, Lace Bra & Satin Shorts",
     "maelys_private_9": "🐈‍⬛ Maëlys Revealing Private #9: Strappy Crisscross Amethyst Velvet Crop & Bias Tap Shorts",
     "maelys_private_10": "🐈‍⬛ Maëlys Revealing Private #10: Unfastened Black Silk-Velvet Robe & Ringed Plunge Bustier",
+    "maelys_private_11": "🐈‍⬛ Maëlys Revealing Private #11: Knotted Charcoal Silk Shirt, Dark-Plum Lace Bra & Satin Shorts",
+    "maelys_private_12": "🐈‍⬛ Maëlys Revealing Private #12: Side-Zipped Obsidian Velvet Corset Crop & Pewter Slit Mini",
+    "maelys_private_13": "🐈‍⬛ Maëlys Revealing Private #13: Deep-Plunge Amethyst Silk Halter & Black Velvet Lounge Shorts",
+    "maelys_private_14": "🐈‍⬛ Maëlys Revealing Private #14: Front-Hooked Noir Lace Bustier, Smoke-Chiffon Shrug & Shorts",
+    "maelys_private_15": "🐈‍⬛ Maëlys Revealing Private #15: Off-Shoulder Slate-Satin Wrap Crop & Side-Zip Onyx Lounge Pants",
+    "maelys_private_16": "🐈‍⬛ Maëlys Revealing Private #16: Keyhole-Clasp Midnight-Plum Velvet Bodysuit & Organza Wrap Skirt",
+    "maelys_private_17": "🐈‍⬛ Maëlys Revealing Private #17: Half-Zipped Matte-Black Satin Bustier & Amethyst Velvet Tap Shorts",
+    "maelys_private_18": "🐈‍⬛ Maëlys Revealing Private #18: Single-Button Noir Bolero, Silver-Chain Plunge Bra & Leggings",
+    "maelys_private_19": "🐈‍⬛ Maëlys Revealing Private #19: Backless Pewter Silk Cowl-Neck Short Lounge Slip Dress",
+    "maelys_private_20": "🐈‍⬛ Maëlys Revealing Private #20: Lace-Up Dark-Violet Satin Corset Cami & Black Velvet Shorts",
     "elowen_private_1": "🍓 Elowen Revealing Private #1: Single-Ribbon Pink Bolero, Plunge Lace Bra & Ruffled Micro-Shorts",
     "elowen_private_2": "🍓 Elowen Revealing Private #2: Low Off-Shoulder Blush Crop Sweater & Gingham Micro-Skort",
     "elowen_private_3": "🍓 Elowen Revealing Private #3: Plunging Pastel-Berry Velvet Babydoll Cami & Satin Tap Shorts",
@@ -148,6 +198,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "elowen_private_8": "🍓 Elowen Revealing Private #8: Keyhole Peppermint Rib Halter Bodysuit & Open Cropped Cardigan",
     "elowen_private_9": "🍓 Elowen Revealing Private #9: Low-Cut Peach Satin Lace-Trimmed Corset Mini-Romper",
     "elowen_private_10": "🍓 Elowen Revealing Private #10: Off-Shoulder Blush Silk Studio Robe & Lace Plunge Set",
+    "elowen_private_11": "🍓 Elowen Revealing Private #11: Pearl-Button Strawberry Crop Cardigan, Lace Bra & Satin Shorts",
+    "elowen_private_12": "🍓 Elowen Revealing Private #12: Side-Zipped Pastel-Rose Velvet Corset Crop & Eyelet Mini-Skort",
+    "elowen_private_13": "🍓 Elowen Revealing Private #13: Off-Shoulder Cherry-Blossom Tie Crop & Blush Velvet Shorts",
+    "elowen_private_14": "🍓 Elowen Revealing Private #14: Plunging Lilac Ribbon-Laced Cami & White Pointelle Shorts",
+    "elowen_private_15": "🍓 Elowen Revealing Private #15: Front-Hooked Peach Lace Bustier, Angora Bolero & Tap Shorts",
+    "elowen_private_16": "🍓 Elowen Revealing Private #16: Low-Cut Sky-Blue Pearl-Button Satin Crop & Ruffled Mini-Skirt",
+    "elowen_private_17": "🍓 Elowen Revealing Private #17: Backless Berry-Pink Heart-Clasp Halter & Cream Lounge Leggings",
+    "elowen_private_18": "🍓 Elowen Revealing Private #18: Half-Buttoned Mint-Rose Ribbed Crop Henley & Gingham Shorts",
+    "elowen_private_19": "🍓 Elowen Revealing Private #19: Blush-Chiffon Lace-Plunge Empire Short Studio Slip Dress",
+    "elowen_private_20": "🍓 Elowen Revealing Private #20: Bow-Clasp Strawberry Satin Bandeau, Lace Shrug & Velvet Shorts",
     "yselle_private_1": "⚖️ Yselle Revealing Private #1: Deep-Plunge Imperial-Plum Silk Wrap Crop & Velvet Micro-Shorts",
     "yselle_private_2": "⚖️ Yselle Revealing Private #2: Bare-Shoulder Navy Satin Plunge Corset Waistcoat & Slit Trousers",
     "yselle_private_3": "⚖️ Yselle Revealing Private #3: Backless Ivory Silk Keyhole Halter & Burgundy Velvet Micro-Skirt",
@@ -158,6 +218,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "yselle_private_8": "⚖️ Yselle Revealing Private #8: Front-Laced Dark-Plum Corset Cami & Black Silk Leggings",
     "yselle_private_9": "⚖️ Yselle Revealing Private #9: Off-Shoulder Ivory Draped Satin Crop & Wine-Velvet Mini-Skort",
     "yselle_private_10": "⚖️ Yselle Revealing Private #10: Parted Midnight-Plum Velvet Robe & Lace-Satin Plunge Bustier",
+    "yselle_private_11": "⚖️ Yselle Revealing Private #11: Gold-Button Cropped Navy Satin Plunge Waistcoat & Velvet Shorts",
+    "yselle_private_12": "⚖️ Yselle Revealing Private #12: Knotted Ivory Silk Shirt, Imperial-Plum Lace Bra & Tailored Shorts",
+    "yselle_private_13": "⚖️ Yselle Revealing Private #13: Side-Zipped Oxblood Velvet Bustier & Charcoal Satin Tap Shorts",
+    "yselle_private_14": "⚖️ Yselle Revealing Private #14: Brass-Clasp Amethyst Wrap Crop & Side-Slit Velvet Mini-Skirt",
+    "yselle_private_15": "⚖️ Yselle Revealing Private #15: Front-Hooked Navy Chantilly-Lace Corset Cami & Silk Leggings",
+    "yselle_private_16": "⚖️ Yselle Revealing Private #16: Backless Ivory Satin Keyhole Halter & Buttoned Velvet Shorts",
+    "yselle_private_17": "⚖️ Yselle Revealing Private #17: Single-Clasp Pinstripe Bolero, Wine Balconette & Mini-Skort",
+    "yselle_private_18": "⚖️ Yselle Revealing Private #18: Half-Zipped Midnight Satin Corset Crop & Plum Velvet Shorts",
+    "yselle_private_19": "⚖️ Yselle Revealing Private #19: Off-Shoulder Burgundy Lace-Plunge Short Silk Slip Dress",
+    "yselle_private_20": "⚖️ Yselle Revealing Private #20: Ribbon-Laced Imperial-Violet Velvet Bustier & Ivory Silk Robe",
     "saskia_private_1": "🔭 Saskia Revealing Private #1: Low Off-Shoulder Constellation Micro-Crop & Starry Booty Shorts",
     "saskia_private_2": "🔭 Saskia Revealing Private #2: Plunging Twilight-Violet Tie-Under-Bust Top & Micro-Shorts",
     "saskia_private_3": "🔭 Saskia Revealing Private #3: Crescent-Clasp Indigo Velvet Plunge Cami & Celestial Micro-Skirt",
@@ -168,6 +238,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "saskia_private_8": "🔭 Saskia Revealing Private #8: Deep-Scoop Indigo Velvet Corset Crop & Sheer-Panel Leggings",
     "saskia_private_9": "🔭 Saskia Revealing Private #9: Strappy Crisscross Starlight Satin Crop & Velvet Mini-Skort",
     "saskia_private_10": "🔭 Saskia Revealing Private #10: Parted Midnight-Velvet Observatory Robe & Twilight Lace Plunge Set",
+    "saskia_private_11": "🔭 Saskia Revealing Private #11: Silver-Button Midnight Crop Cardigan, Star-Lace Bra & Velvet Shorts",
+    "saskia_private_12": "🔭 Saskia Revealing Private #12: Side-Zipped Starry Twilight-Violet Corset Crop & Tap Shorts",
+    "saskia_private_13": "🔭 Saskia Revealing Private #13: Off-Shoulder Moonlight Wrap Crop & Buttoned Corduroy Shorts",
+    "saskia_private_14": "🔭 Saskia Revealing Private #14: Crescent-Clasp Indigo Velvet Plunge Cami & Starry Mini-Skort",
+    "saskia_private_15": "🔭 Saskia Revealing Private #15: Front-Hooked Celestial Lace Bustier, Fleece Shrug & Satin Shorts",
+    "saskia_private_16": "🔭 Saskia Revealing Private #16: Tie-Front Cosmic-Plum Chiffon Crop & Midnight Lounge Leggings",
+    "saskia_private_17": "🔭 Saskia Revealing Private #17: Half-Buttoned Starlight Waffle Crop Henley & Violet Velvet Shorts",
+    "saskia_private_18": "🔭 Saskia Revealing Private #18: Backless Sapphire Satin Halter Crop & Side-Zip Velvet Mini-Skirt",
+    "saskia_private_19": "🔭 Saskia Revealing Private #19: Twilight-Blue Star-Lace Plunge Short Satin Slip Dress",
+    "saskia_private_20": "🔭 Saskia Revealing Private #20: Ribbon-Tied Indigo Satin Bandeau, Constellation Shrug & Shorts",
     "leonie_private_1": "📋 Léonie Revealing Private #1: Knotted Emerald Satin Blouse, Sheer Lace Plunge Bra & Micro-Shorts",
     "leonie_private_2": "📋 Léonie Revealing Private #2: Deep-V Forest-Green Off-Shoulder Wrap Crop & High-Cut Shorts",
     "leonie_private_3": "📋 Léonie Revealing Private #3: Boned Black Satin Plunge Bustier & Tight Pine-Velvet Micro-Skirt",
@@ -178,6 +258,16 @@ WARDROBE_LABELS: Dict[str, str] = {
     "leonie_private_8": "📋 Léonie Revealing Private #8: Strappy Crisscross Emerald-Ivory Crop Cami & Slit Mini-Skort",
     "leonie_private_9": "📋 Léonie Revealing Private #9: Off-Shoulder Olive Keyhole Bodysuit & Sheer Chiffon Wrap Skirt",
     "leonie_private_10": "📋 Léonie Revealing Private #10: Parted Emerald Satin Executive Robe & Black Lace Plunge Bustier",
+    "leonie_private_11": "📋 Léonie Revealing Private #11: Gold-Button Cropped Forest Satin Plunge Waistcoat & Velvet Shorts",
+    "leonie_private_12": "📋 Léonie Revealing Private #12: Side-Zipped Bottle-Green Velvet Corset Crop & Ivory Mini-Skort",
+    "leonie_private_13": "📋 Léonie Revealing Private #13: Knotted Ivory Silk Blouse, Emerald Lace Plunge Bra & Shorts",
+    "leonie_private_14": "📋 Léonie Revealing Private #14: Front-Hooked Emerald Lace Bustier, Blazer-Shrug & Tap Shorts",
+    "leonie_private_15": "📋 Léonie Revealing Private #15: Gold-Buckle Malachite Silk Wrap Crop & Matte-Black Leggings",
+    "leonie_private_16": "📋 Léonie Revealing Private #16: Half-Zipped Dark-Pine Satin Bustier & Buttoned Olive Shorts",
+    "leonie_private_17": "📋 Léonie Revealing Private #17: Backless Emerald Collar-Halter Crop & Side-Zip Pencil Mini-Skirt",
+    "leonie_private_18": "📋 Léonie Revealing Private #18: Off-Shoulder Sage-Forest Ribbed Wrap Crop & Velvet Shorts",
+    "leonie_private_19": "📋 Léonie Revealing Private #19: Hunter-Green Silk & Black Chantilly-Lace Short Slip Dress",
+    "leonie_private_20": "📋 Léonie Revealing Private #20: Lace-Up Dark-Emerald Satin Corset Cami & Black Satin Shorts",
 }
 
 UNDERWEAR_LABELS: Dict[str, str] = {
@@ -812,7 +902,7 @@ def select_character_outfit(
                 return locked_broken, WARDROBE_LABELS.get(locked_broken, locked_broken.title()), wardrobe[locked_broken]
 
     if is_ione_loft_turn:
-        ione_priv_keys = [f"ione_private_{i}" for i in range(1, 21) if f"ione_private_{i}" in wardrobe]
+        ione_priv_keys = [f"ione_private_{i}" for i in range(1, 31) if f"ione_private_{i}" in wardrobe]
         unbroken_ip = [ik for ik in ione_priv_keys if ik not in broken_today]
         ip_pool = unbroken_ip if unbroken_ip else ione_priv_keys
         if ip_pool:
@@ -821,7 +911,7 @@ def select_character_outfit(
 
     if is_heroine_private_turn:
         if revealing_private_unlocked:
-            rev_priv_keys = [f"{cid}_private_{i}" for i in range(1, 11) if f"{cid}_private_{i}" in wardrobe]
+            rev_priv_keys = [f"{cid}_private_{i}" for i in range(1, 21) if f"{cid}_private_{i}" in wardrobe]
             unbroken_rp = [rk for rk in rev_priv_keys if rk not in broken_today]
             rp_pool = unbroken_rp if unbroken_rp else rev_priv_keys
             if rp_pool:
@@ -842,33 +932,11 @@ def select_character_outfit(
                 return pick_e, WARDROBE_LABELS.get(pick_e, pick_e.title()), wardrobe[pick_e]
 
     if is_hideaway_turn:
-        revealing_keys = [
-            "after_close_velvet_slip",
-            "after_close_lace_bustier",
-            "after_close_cropped_wrap",
-            "after_close_silk_halter",
-            "after_close_offshoulder_knit",
-            "after_close_satin_peignoir",
-            "after_close_emerald_corset_mini",
-            "after_close_chiffon_babydoll",
-            "after_close_gold_chain_bandeau",
-            "after_close_sheer_mesh_bodysuit",
-            "after_close_crimson_kimono_lounge",
-            "after_close_midnight_velvet_bustier_dress",
-            "after_close_rose_silk_cowl_mini",
-            "after_close_black_lace_corset_romper",
-            "after_close_wine_satin_wrap_bralette",
-            "after_close_champagne_mesh_cutout_dress",
-            "after_close_sapphire_chiffon_slip_set",
-            "after_close_pearl_halter_chain_mini",
-            "after_close_burgundy_velvet_corset_shorts",
-            "after_close_ivory_silk_camisole_slit",
-            "after_close_obsidian_sheer_cardigan_mini",
-        ]
-        # 100% of after-close hideaway nights: Delphine ALWAYS wears her lingerie-like revealing hideaway clothes!
-        unbroken_rev = [rk for rk in revealing_keys if rk in wardrobe and rk not in broken_today]
-        pool = unbroken_rev if unbroken_rev else [rk for rk in revealing_keys if rk in wardrobe]
-        pick_key = pool[(int(week) * 5 + int(day) * 3 + int(seed)) % len(pool)]
+        revealing_keys = [k for k in wardrobe.keys() if k.startswith("after_close_")]
+        # 100% of after-close hideaway nights: Delphine ALWAYS wears one of her 41 lingerie-like hideaway outfits!
+        unbroken_rev = [rk for rk in revealing_keys if rk not in broken_today]
+        pool = unbroken_rev if unbroken_rev else revealing_keys
+        pick_key = pool[(int(week) * 7 + int(day) * 5 + int(seed)) % len(pool)]
         return pick_key, WARDROBE_LABELS.get(pick_key, pick_key.title()), wardrobe[pick_key]
 
     weather = get_daily_canadian_weather(week, day, seed)

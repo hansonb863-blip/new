@@ -1,7 +1,7 @@
 """
 Caldemere Café Chronicles — Slice-of-Life Streamlit RPG
 Featuring Live Daily Canadian Weather & Statutory/Campus Holiday Tracker, Canadian Event Foods & Places,
-289 Categorized Outfits (30–58 per Heroine), 48 Side-Angled Dynamic Postures (6 per Heroine),
+439 Categorized Outfits (40–81 per Heroine), 48 Side-Angled Dynamic Postures (6 per Heroine),
 Highlighted Wardrobe Malfunction Alerts (Tiers 0–4), and Trainable Consumption Limits.
 """
 
@@ -14,7 +14,7 @@ import altair as alt
 import streamlit as st
 
 # Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_venice_flux31_v36"
+_RPG_SCHEMA_TAG = "canadian_439_outfits_119_183_v37"
 if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
     for _m in [
         "rpg.leo_persona",
@@ -1288,9 +1288,9 @@ with tab_play:
                     inv_pdays = int(game["characters"][inv_cid].get("private_days_with_leo", 0)) + 1
                     inv_req = int(HEROINE_REVEALING_UNLOCK_DAYS.get(inv_cid, 5))
                     rev_note = (
-                        f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **10 fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
+                        f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **20 fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
                         if inv_pdays >= inv_req
-                        else f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 10 revealing private outfits)"
+                        else f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 20 revealing private outfits)"
                     )
                     st.info(
                         f"💝 **Milestone 1-on-1 Private Special-Event Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
@@ -1337,12 +1337,12 @@ with tab_play:
                     next_pdays = int(game["characters"][tk_cid].get("private_days_with_leo", 0)) + 1
                     req_pdays = int(HEROINE_REVEALING_UNLOCK_DAYS.get(tk_cid, 0))
                     attire_note = (
-                        f"wearing one of her **10 fairly revealing private outfits** (Private Day #{next_pdays} ≥ {req_pdays} min!)"
+                        f"wearing one of her **20 fairly revealing private outfits** (Private Day #{next_pdays} ≥ {req_pdays} min!)"
                         if (req_pdays > 0 and next_pdays >= req_pdays)
                         else (
-                            f"cozy private loungewear (Private Day #{next_pdays}/{req_pdays} before her 10 revealing private outfits unlock)"
+                            f"cozy private loungewear (Private Day #{next_pdays}/{req_pdays} before her 20 revealing private outfits unlock)"
                             if req_pdays > 0
-                            else "in her private recovery-loft attire"
+                            else "in one of her 30 private recovery-loft outfits"
                         )
                     )
                     st.warning(
@@ -1458,9 +1458,9 @@ with tab_play:
             req_pdays_disp = int(m.get("revealing_private_unlock_days", 0))
             if req_pdays_disp > 0:
                 rev_outfits_html = (
-                    " · <b>10 Revealing Private Outfits:</b> 🔓 <b>Unlocked!</b>"
+                    " · <b>20 Revealing Private Outfits:</b> 🔓 <b>Unlocked!</b>"
                     if m.get("revealing_private_unlocked")
-                    else f" · <b>10 Revealing Private Outfits:</b> 🔒 Locked ({pdays_disp}/{req_pdays_disp} private days)"
+                    else f" · <b>20 Revealing Private Outfits:</b> 🔒 Locked ({pdays_disp}/{req_pdays_disp} private days)"
                 )
             else:
                 rev_outfits_html = ""
@@ -1771,9 +1771,9 @@ with tab_dossiers:
                 st.caption(
                     f"🔒 **1-on-1 Private Days with Leo:** **{m['private_days_with_leo']}** · "
                     + (
-                        f"🔓 **10 Fairly Revealing Private Outfits UNLOCKED** (threshold: {m['revealing_private_unlock_days']} private days)"
+                        f"🔓 **20 Fairly Revealing Private Outfits UNLOCKED** (threshold: {m['revealing_private_unlock_days']} private days)"
                         if m.get("revealing_private_unlocked")
-                        else f"🔒 **10 Fairly Revealing Private Outfits Locked** ({m['private_days_with_leo']}/{m['revealing_private_unlock_days']} private days needed)"
+                        else f"🔒 **20 Fairly Revealing Private Outfits Locked** ({m['private_days_with_leo']}/{m['revealing_private_unlock_days']} private days needed)"
                     )
                 )
             st.markdown(
