@@ -1132,15 +1132,15 @@ HEROINE_PRIVATE_TAKEOVER_SPECS: Dict[str, Dict[str, Any]] = {
 @functools.lru_cache(maxsize=64)
 def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, int], str]:
     """
-    Schedules 1–2 random 1-on-1 private daytime takeover days per week across the 6 heroines
+    Schedules 200 random 1-on-1 private daytime takeover days across the 52-week year for the 6 heroines
     (`nessa`, `maelys`, `elowen`, `yselle`, `saskia`, `leonie`) strictly AFTER:
       1. Week 1 Day 1 and the 24 fixed special-event days, AND
-      2. Ione's 178 priority private takeover days (`get_ione_takeover_days(seed)`),
-    while leaving ~1–2 open days per week as normal multi-girl café/campus shifts whenever open days allow.
+      2. Ione's 119 priority private takeover days (`get_ione_takeover_days(seed)`),
+    leaving the remaining 20 open days as regular multi-heroine shifts.
     """
     ione_days = get_ione_takeover_days(int(seed))
     seed_hash = int(
-        hashlib.sha256(f"weekly_heroine_takeover_119_183_v37|{int(seed)}".encode("utf-8")).hexdigest()[:16],
+        hashlib.sha256(f"weekly_heroine_takeover_119_200_v43|{int(seed)}".encode("utf-8")).hexdigest()[:16],
         16,
     )
     rng = random.Random(seed_hash)
@@ -1153,8 +1153,8 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
         and get_active_day_event(w, d) is None
         and (w, d) not in ione_days
     ]
-    # Ione at 119 priority days + 183 days for the other 6 girls (302 / 339 = 89.1% total 1-on-1 private days)!
-    target_count = min(len(all_open_days), 183)
+    # Ione at 119 priority days + 200 days for the other 6 heroines (319 / 339 = 94.1% total 1-on-1 private days)!
+    target_count = min(len(all_open_days), 200)
     selected_pairs = set(rng.sample(all_open_days, k=target_count)) if target_count > 0 else set()
 
     schedule: Dict[Tuple[int, int], str] = {}
@@ -1164,6 +1164,8 @@ def get_weekly_heroine_takeover_schedule(seed: int = 2026) -> Dict[Tuple[int, in
         chosen_days = [d for d in range(1, DAYS_PER_WEEK + 1) if (w, d) in selected_pairs]
         used_this_week = set()
         for d_pick in chosen_days:
+            if len(used_this_week) >= len(WEEKLY_TAKEOVER_HEROINES):
+                used_this_week.clear()
             if not bag or all(g in used_this_week for g in bag):
                 refill = list(WEEKLY_TAKEOVER_HEROINES)
                 rng.shuffle(refill)
