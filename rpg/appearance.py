@@ -2667,37 +2667,37 @@ _QWEN3_WEIGHT_BANDS: Tuple[Tuple[float, str, str, str, str], ...] = (
     (
         6.9,
         "Band 7/18 · Mid Stage 2 Noticeably Softer Waist & Hips (+5.7–6.9 kg)",
-        "Mid Stage 2: Clearly noticeable weight gain at a glance — continuous soft rounded tummy mound, thicker soft waist, softer upper arms, and full touching thighs.",
+        "Mid Stage 2: Clearly noticeable natural softness — wider softened waist, gentle lower-abdomen curve, softer upper arms, and full touching thighs.",
         "noticeably rounder, soft rosy cheeks above a smooth feminine jawline",
-        "a clearly filled-out, noticeably soft-curvy feminine build where weight gain stands out at a glance across a continuous soft rounded tummy mound projecting outward in profile, a visibly thicker softened waist, softly padded upper arms, a fuller bust, and wide rounded hips with full thighs pressing smoothly together",
+        "a clearly filled-out, noticeably soft-curvy feminine build where natural weight gain spreads across softly padded upper arms, a fuller bust, a visibly wider softened waist, a flat-sloped upper midriff easing into a soft lower-abdomen curve below the navel (never a protruding dome), and wider rounded hips with full thighs pressing smoothly together",
     ),
     (
         8.0,
         "Band 8/18 · Late Stage 2 Filled-Out Soft-Curvy (+6.9–8.0 kg)",
-        "Late Stage 2: Distinctly soft-thick and curvy all over — prominent soft rounded belly curve, gentle hip-crest padding, cushioned arms, and thick touching thighs.",
+        "Late Stage 2: Distinctly filled-out soft-curvy build — wider waist, gentle hip-crest padding, soft lower-tummy layer, cushioned arms, and thick touching thighs.",
         "fuller, softly rounded rosy cheeks framing a smooth soft jawline",
-        "a distinctly soft-thick, generously filled-out curvy build right on the cusp of early chubbiness, featuring softly cushioned upper arms, a prominent soft rounded belly curve in side profile, gentle soft flank padding above wide plush hips, and thick soft thighs pressing closely together without a thigh gap",
+        "a distinctly filled-out, soft-thick curvy build (+7 to 8 kg spread naturally over her frame) featuring softly cushioned upper arms, a fuller bust, a wider un-pinched waist with gentle hip-crest softness, a smooth flat-sloped upper stomach leading into a soft layer of lower-abdomen subcutaneous fullness (never a round ball belly), and wide rounded hips with thick touching thighs",
     ),
     (
         10.2,
-        "Band 9/18 · Early Stage 3 Soft Rounded & Early Chubby-Curvy (+8.0–10.2 kg)",
-        "Early Stage 3: Harmonious early chubby-curvy proportions head-to-calf — soft cheeks/jaw, smooth cushioned arms & shoulders, thick soft waist, rounded tummy, and full hips & touching thighs.",
+        "Band 9/18 · Early Stage 3 Natural Mid-Size Soft-Curvy (+8.0–10.2 kg)",
+        "Early Stage 3 (+8.0–10.2 kg / ~18–22.5 lbs): Natural mid-size thick-curvy distribution across hips, thighs, bust, arms, and wider soft waist — natural lower-tummy softness, zero pregnant-like dome.",
         "softly rounded rosy cheeks, a smooth gently filled lower jawline, and a softly cushioned neck and collarbone without sharp hollows",
-        "a harmoniously proportioned soft-rounded, early chubby-curvy feminine figure across every body part: softly rounded shoulders, visibly plump smooth upper arms and softly filled forearms, a full rounded bust, a thickened soft un-pinched waist with gentle flank love-handles, a clearly rounded soft chubby tummy curving smoothly forward in side profile (self-supporting without an overhanging apron), wide rounded hips and full glutes, and thick soft thighs pressing smoothly together above softly rounded calves",
+        "a natural mid-size, thick-curvy soft feminine figure carrying +8 to 10.2 kg (~18 to 22 lbs) distributed evenly across her entire body rather than sticking out at the stomach: softly rounded shoulders, plump smooth upper arms and forearms, a full bust, a wider softly padded waist with gentle flank love-handles, a natural flat-sloped upper abdomen beneath her ribs transitioning into a soft, relaxed layer of lower-tummy subcutaneous fat below the navel (pliable and flat-sloped, never a spherical or pregnant-like bump), and wide curvy hips with thick soft thighs pressing smoothly together above softly filled calves",
     ),
     (
         12.5,
-        "Band 10/18 · Late Stage 3 Pinchably Soft Chubby-Curvy (+10.2–12.5 kg)",
-        "Late Stage 3: Cohesively rounded chubby-curvy proportions everywhere — rounder cheeks, plush arms, fuller round belly with seated waist crease, squeezable flanks, and thick thighs/calves.",
+        "Band 10/18 · Late Stage 3 Soft Chubby-Curvy Mid-Size (+10.3–12.5 kg)",
+        "Late Stage 3 (+10.3–12.5 kg / ~22.5–27.5 lbs): Cohesive soft chubby-curvy build spread across limbs, wide hips, flanks, and pliable subcutaneous tummy — zero pregnant dome.",
         "noticeably rounder rosy cheeks, a soft smooth under-jaw contour, and a plushly smoothed collarbone line",
-        "a cohesively proportioned, clearly rounded chubby-curvy feminine build where every limb and curve matches in softness: plush rounded shoulders, thick soft upper arms and smooth forearms, a lush heavy bust, a wide pinchably soft waist with clear soft flank love-handles and a faint natural horizontal crease when seated, a full round soft belly projecting clearly in side profile (without deep standing rolls or lap overhang), and broad plush hips with thick soft thighs pressing together down toward the knees and softly filled calves",
+        "a natural, cohesively soft chubby-curvy feminine figure carrying +10.3 to 12.5 kg (~23 to 27 lbs) spread evenly across limbs, hips, bust, and torso: plush rounded shoulders, thick soft upper arms and smooth forearms, a lush full bust, a wide pinchably soft waist with squeezable flank love-handles, and pliable gravity-settled subcutaneous tummy softness that stays smoothly sloped under the bust with soft lower-abdomen cushioning and a light crease when seated (never a taut round ball or pregnant-like dome), paired with broad rounded hips, thick touching thighs, and softly rounded calves",
     ),
     (
         15.2,
         "Band 11/18 · Early Stage 4 Visibly Chubby (+12.5–15.2 kg)",
         "Early Stage 4: Visibly chubby silhouette with rounder cheeks, cushioned arms, soft horizontal waist crease, and squeezable love-handles.",
         "plump rosy cheeks and a gentle soft under-chin cushion",
-        "a visibly chubby, plushly curved feminine build with soft rounded shoulders and upper arms, a round soft stomach projecting clearly forward in side profile, squeezable flank love-handles, and wide plush hips with thick thighs",
+        "a visibly chubby, plushly curved feminine build with soft rounded shoulders and thick soft upper arms, a wide doughy-soft waist with a natural horizontal waist crease and squeezable flank love-handles, pliable gravity-relaxed subcutaneous belly fullness (soft and fleshy rather than a taut pregnant dome), and wide plush hips with thick thighs",
     ),
     (
         18.0,
@@ -2856,106 +2856,106 @@ def _build_qwen3_regional_proportion_clause(
         s2_tier = 2 if gain_kg >= 6.9 else (1 if gain_kg >= 5.7 else 0)
         s2_map = {
             "delphine": (
-                "At late Stage 2 her voluptuous hourglass gain is unmistakably prominent in a lush heavy bust, wide plush hips, thick touching thighs, and a clearly protruding soft rounded tummy curve framing her softened hourglass waist."
+                "At late Stage 2 her voluptuous hourglass gain shows naturally across a lush fuller bust, wider curvy hips, thick touching thighs, a wider softened hourglass waist, and a soft lower-abdomen subcutaneous curve below the navel."
                 if s2_tier == 2 else (
-                    "At mid Stage 2 her hourglass curves look visibly thicker and softer with a fuller bust, wider rounded hips, touching upper thighs, and a continuous soft rounded lower-to-mid tummy mound in side profile."
+                    "At mid Stage 2 her hourglass curves look visibly thicker and softer with a fuller bust, wider rounded hips, touching upper thighs, a thicker waist taper, and gentle soft lower-tummy padding."
                     if s2_tier == 1 else
-                    "Entering Stage 2, her hourglass figure looks noticeably softer than baseline with a plumper bust, wider hip flare, touching upper thighs, and a clearly visible soft rounded lower-tummy curve."
+                    "Entering Stage 2, her hourglass figure looks noticeably softer than baseline with a plumper bust, wider hip flare, touching upper thighs, and a gentle soft lower-tummy curve."
                 )
             ),
             "nessa": (
-                "At late Stage 2 her cozy weight gain stands out clearly across a prominent soft rounded belly curve, gentle soft flank love-handle padding, cushioned upper arms, and wide plush hips and thighs."
+                "At late Stage 2 her cozy weight gain spreads naturally across cushioned upper arms, a wider soft waist with gentle flank padding, soft lower-tummy subcutaneous fullness, and wide rounded hips and touching thighs."
                 if s2_tier == 2 else (
-                    "At mid Stage 2 her gain is clearly visible at a glance in a continuous soft rounded tummy mound, a noticeably thicker softened waist, and fuller rounded hips and touching thighs."
+                    "At mid Stage 2 her gain is clearly visible across a noticeably wider softened waist, gentle lower-abdomen softness, and fuller rounded hips and touching thighs."
                     if s2_tier == 1 else
-                    "Entering Stage 2, her soft weight gain becomes clearly noticeable as a rounded soft lower-belly curve, a wider waist taper, and visibly fuller hips and touching upper thighs."
+                    "Entering Stage 2, her soft weight gain becomes noticeable in a gentle lower-abdomen curve, a wider waist taper, and visibly fuller hips and touching upper thighs."
                 )
             ),
             "ione": (
-                "At late Stage 2 her softened athletic frame looks distinctly thick-curvy through wide hips, thick plush thighs and glutes pressing together, softer upper arms, and a prominent soft rounded belly curve."
+                "At late Stage 2 her softened athletic frame looks naturally thick-curvy through wide hips, thick thighs and glutes pressing together, softer upper arms, and a wider un-toned waist with soft lower-abdomen padding."
                 if s2_tier == 2 else (
-                    "At mid Stage 2 her athletic lower body and core show unmistakable soft gain across thick full thighs without a thigh gap, rounder hips, and a continuous soft rounded tummy mound."
+                    "At mid Stage 2 her athletic lower body and core show natural soft gain across thick full thighs without a thigh gap, rounder hips, and a wider softened waist."
                     if s2_tier == 1 else
-                    "Entering Stage 2, her athletic frame shows noticeable soft weight gain across thicker touching thighs, fuller glutes and hips, and a clearly rounded soft lower-abdomen curve."
+                    "Entering Stage 2, her athletic frame shows noticeable soft weight gain across thicker touching thighs, fuller glutes and hips, and a soft lower-abdomen curve."
                 )
             ),
             "maelys": (
-                "At late Stage 2 her pear-shaped gain is unmistakably prominent—keeping narrower shoulders while wide plush hips, thick touching thighs, and a clearly rounded soft lower belly stand out strongly."
+                "At late Stage 2 her pear-shaped gain shows naturally—keeping narrower shoulders while wide rounded hips, thick touching thighs, and soft lower-abdomen subcutaneous padding stand out clearly."
                 if s2_tier == 2 else (
-                    "At mid Stage 2 her bottom-heavy pear softness is clearly visible at a glance in wide rounded lower hips, thick touching upper thighs, and a continuous soft lower-tummy mound."
+                    "At mid Stage 2 her bottom-heavy pear softness is clearly visible in wide rounded lower hips, thick touching upper thighs, and a gentle soft lower-tummy layer."
                     if s2_tier == 1 else
-                    "Entering Stage 2, her pear-shaped build shows noticeable soft gain across visibly wider rounded hips, fuller touching thighs, and a clear soft lower-belly curve."
+                    "Entering Stage 2, her pear-shaped build shows noticeable soft gain across visibly wider rounded hips, fuller touching thighs, and a gentle soft lower-belly curve."
                 )
             ),
             "elowen": (
-                "At late Stage 2 her petite top-curvy frame looks distinctly plump-curvy with a heavy lush bust, softly cushioned upper arms, a prominent round cherub tummy curve, and full touching thighs."
+                "At late Stage 2 her petite top-curvy frame looks naturally soft-curvy with a heavy lush bust, softly cushioned upper arms, a wider soft waist with gentle lower-tummy softness, and full touching thighs."
                 if s2_tier == 2 else (
-                    "At mid Stage 2 her compact petite figure shows unmistakable soft fullness in a large full bust, softer upper arms, a continuous rounded tummy mound, and fuller hips."
+                    "At mid Stage 2 her compact petite figure shows natural soft fullness in a large full bust, softer upper arms, a wider waist, and fuller hips and thighs."
                     if s2_tier == 1 else
-                    "Entering Stage 2, her petite top-curvy frame visibly fills out with a noticeably fuller bust, wider softened waist, and a cute, clearly rounded soft lower tummy."
+                    "Entering Stage 2, her petite top-curvy frame visibly fills out with a noticeably fuller bust, wider softened waist, and gentle lower-tummy softness."
                 )
             ),
             "yselle": (
-                "At late Stage 2 her tall 172 cm frame clearly displays substantial soft curves across wide regal hips, thick touching thighs, a fuller bust, and a prominent soft rounded tummy curve."
+                "At late Stage 2 her tall 172 cm frame displays natural soft curves across wide regal hips, thick touching thighs, a fuller bust, and a wider softened waist with gentle lower-abdomen padding."
                 if s2_tier == 2 else (
-                    "At mid Stage 2 her statuesque build shows clearly visible soft fullness across wider hips, full thighs pressing smoothly together, a thicker waist, and a continuous soft tummy mound."
+                    "At mid Stage 2 her statuesque build shows natural soft fullness across wider hips, full thighs pressing smoothly together, and a thicker un-toned waist."
                     if s2_tier == 1 else
-                    "Entering Stage 2, her tall frame shows noticeable emerging softness in visibly wider hips, touching upper thighs, and a clear soft rounded lower-belly curve."
+                    "Entering Stage 2, her tall frame shows noticeable emerging softness in visibly wider hips, touching upper thighs, and a gentle soft lower-abdomen curve."
                 )
             ),
             "leonie": (
-                "At late Stage 2 her torso-focused gain looks distinctly soft-thick across a heavy full bust, a wide softened waist, gentle flank padding, and a prominent rounded belly curve above curvy hips."
+                "At late Stage 2 her torso-and-hip gain looks naturally soft-thick across a heavy full bust, a wider softened waist with gentle flank padding, soft lower-abdomen fullness, and curvy hips and touching thighs."
                 if s2_tier == 2 else (
-                    "At mid Stage 2 her executive midsection gain stands out clearly in a fuller bust, a visibly thicker un-toned waist, and a continuous soft rounded tummy mound."
+                    "At mid Stage 2 her executive gain stands out naturally in a fuller bust, a visibly wider un-toned waist, gentle lower-tummy softness, and fuller hips."
                     if s2_tier == 1 else
-                    "Entering Stage 2, her torso-centered gain becomes clearly visible in a noticeably thicker waist taper, fuller bust, and a clear soft rounded lower tummy."
+                    "Entering Stage 2, her gain becomes clearly visible in a noticeably wider waist taper, fuller bust, and gentle soft lower-tummy padding."
                 )
             ),
         }
-        return s2_map.get(cid, "Across Stage 2, her emerging soft rounded tummy curve, thicker waist, and fuller hips and touching thighs become clearly visible.")
+        return s2_map.get(cid, "Across Stage 2, her wider softened waist, gentle lower-tummy softness, and fuller hips and touching thighs become clearly visible.")
 
     if gain_kg < 12.5:
         late_s3 = gain_kg >= 10.2
         s3_map = {
             "delphine": (
-                "At late Stage 3 her voluptuous chubby-hourglass proportions stay balanced from head to calf: rounder cheeks, softly cushioned shoulders and plump upper arms, a lush heavy bust, a noticeably thick yet softly curved hourglass waist with plush hip-crest love-handles, a full rounded soft belly in profile, and wide rounded hips with thick touching thighs and soft calves."
+                "At +10.3 to 12.5 kg (late Stage 3), her weight distributes naturally across a plush mid-size hourglass frame: rounder cheeks, softly cushioned shoulders and plump upper arms, a lush heavy bust, a wider soft hourglass waist with squeezable hip-crest love-handles, a smooth flat-sloped upper midriff easing into soft, pliable lower-tummy subcutaneous padding (never a forward-jutting pregnant dome), and wide rounded hips with thick touching thighs and soft calves."
                 if late_s3 else
-                "At early Stage 3 every aspect of her hourglass build shares cohesive early chubby-curvy softness: gently rounded cheeks, smooth cushioned shoulders and upper arms, a full heavy bust, a softened thickened hourglass waist without a sharp pinch, a clearly rounded soft tummy curve, and wide curvy hips with thick touching thighs and softly filled calves."
+                "At +8.0 to 10.2 kg (early Stage 3), her weight distributes naturally across a thick-curvy hourglass build: gently rounded cheeks, smooth cushioned shoulders and upper arms, a full heavy bust, a wider softly padded hourglass waist, a flat-sloped upper stomach leading into soft lower-abdomen subcutaneous fullness below the navel (never a spherical bump), and wide curvy hips with thick touching thighs and softly filled calves."
             ),
             "nessa": (
-                "At late Stage 3 her cozy chubby-curvy figure is evenly proportioned everywhere: round rosy cheeks, soft cushioned upper arms and forearms, a full soft bust, a wide pinchably soft midsection with clear flank love-handles and a full round tummy mound, and broad cozy hips with thick soft thighs pressing smoothly together."
+                "At +10.3 to 12.5 kg (late Stage 3), her cozy chubby-curvy weight spreads naturally everywhere: round rosy cheeks, soft cushioned upper arms and forearms, a full soft bust, a wide pinchably soft waist and flanks (love-handles) with pliable, gravity-relaxed subcutaneous tummy softness (sloped smoothly under the bust rather than sticking out like a pregnant ball), and broad cozy hips with thick soft thighs pressing together."
                 if late_s3 else
-                "At early Stage 3 her frame carries harmonious early chubby-curvy proportions across every feature: softly rounded cheeks, smooth plump upper arms, a fuller bust, a thickened soft waist with gentle love-handle padding and a rounded soft belly curve, and wide rounded hips with thick touching thighs."
+                "At +8.0 to 10.2 kg (early Stage 3), her natural mid-size softness spreads evenly across her frame: softly rounded cheeks, smooth plump upper arms, a fuller bust, a wider soft waist with gentle flank love-handle padding and relaxed lower-tummy subcutaneous softness (never a high protruding dome), and wide rounded hips with thick touching thighs."
             ),
             "ione": (
-                "At late Stage 3 her softened athletic frame displays balanced chubby-curvy thickness from shoulders to calves: rounder cheeks, broad softly cushioned shoulders and plump arms, a full shapely bust, a wide soft midsection with rounded belly fullness and flank padding, and thick, plushly rounded hips, glutes, thighs, and calves."
+                "At +10.3 to 12.5 kg (late Stage 3), her softened athletic frame carries natural mid-size-plus thickness from shoulders to calves: rounder cheeks, broad cushioned shoulders and plump arms, a full bust, a wide soft torso with lateral flank padding and a relaxed layer of subcutaneous tummy softness (flat-sloped under the ribs, never a spherical belly bump), and thick, plushly rounded hips, glutes, thighs, and calves."
                 if late_s3 else
-                "At early Stage 3 her athletic build transitions into cohesive early chubby-curvy proportions everywhere: smooth rounded cheeks, softly padded shoulders and upper arms, a full bust, a thick un-toned soft waist and rounded tummy curve, and wide hips with thick soft touching thighs and shapely filled calves."
+                "At +8.0 to 10.2 kg (early Stage 3), her athletic build carries natural thick-curvy weight evenly: smooth rounded cheeks, softly padded shoulders and upper arms, a full bust, a wider un-toned soft waist with gentle lower-abdomen subcutaneous padding (never a protruding dome), and wide hips with thick soft touching thighs and shapely filled calves."
             ),
             "maelys": (
-                "At late Stage 3 her pear-shaped chubby-curvy figure stays naturally harmonious across her whole body: softened cheeks, smooth gently padded shoulders and upper arms (never bony or stick-thin), a softly filled-out medium bust, a wide soft waist with a full rounded lower belly and flank softness, and extra-plush wide pear hips with thick touching thighs and soft calves."
+                "At +10.3 to 12.5 kg (late Stage 3), her pear-shaped chubby-curvy gain stays completely natural: softened cheeks, smooth gently padded shoulders and upper arms (never bony), a softly filled-out medium bust, a wider soft waist and flanks with pliable lower-abdomen subcutaneous softness (sloped flat under the ribs, never a pregnant-like bump), and extra-wide plush pear hips with thick touching thighs and soft calves."
                 if late_s3 else
-                "At early Stage 3 her pear-shaped build carries balanced early chubby-curvy softness throughout: smooth cheeks, softly filled shoulders and upper arms without boniness, a gently fuller bust, a thickened soft waist and rounded lower tummy, flowing smoothly into wide cushioned pear hips and thick touching thighs."
+                "At +8.0 to 10.2 kg (early Stage 3), her pear-shaped build distributes weight naturally: smooth cheeks, softly filled shoulders and upper arms, a gently fuller bust, a wider soft waist with gentle lower-tummy subcutaneous padding below the navel, and wide cushioned pear hips with thick touching thighs."
             ),
             "elowen": (
-                "At late Stage 3 her compact petite figure has cohesive chubby-cherubic proportions across every part: plump rosy cheeks, short plushly cushioned upper arms and soft forearms, a very full heavy bust, a wide soft waist with a prominent round cherub tummy, and rounded hips with thick soft touching thighs and calves."
+                "At +10.3 to 12.5 kg (late Stage 3), her petite 163 cm frame carries natural, evenly spread chubby-curvy softness: plump rosy cheeks, short cushioned upper arms and soft forearms, a very full heavy bust, a wide soft waist and flanks with a soft, pliable subcutaneous tummy layer (relaxed and natural rather than a stiff pregnant dome), and rounded hips with thick touching thighs and calves."
                 if late_s3 else
-                "At early Stage 3 her petite frame shows harmonious early chubby-curvy roundness everywhere: round rosy cheeks, softly plump shoulders and upper arms, a large full bust, a thick soft waist and clearly rounded cherub tummy, and soft wide hips with thick touching thighs."
+                "At +8.0 to 10.2 kg (early Stage 3), her petite frame carries natural thick-curvy softness everywhere: round rosy cheeks, softly plump shoulders and upper arms, a large full bust, a wider soft waist with gentle lower-abdomen subcutaneous softness under her bust, and soft wide hips with thick touching thighs."
             ),
             "yselle": (
-                "At late Stage 3 her tall 172 cm statuesque build carries evenly distributed chubby-curvy fullness from head to calf: rounder cheeks, softly cushioned shoulders and plump arms, a full bust, a wide soft long torso with a full rounded belly curve and flank padding, and broad regal hips with thick touching thighs and softly filled calves."
+                "At +10.3 to 12.5 kg (late Stage 3), her tall 172 cm build distributes those ~25 lbs smoothly and naturally from head to calf: rounder cheeks, softly cushioned shoulders and plump arms, a full bust, a wider soft long waist with flank padding and pliable lower-tummy subcutaneous fullness (never a jutting pregnant-like dome), and broad regal hips with thick touching thighs and softly filled calves."
                 if late_s3 else
-                "At early Stage 3 her tall frame displays balanced early chubby-curvy proportions across every region: smooth rounded cheeks, softly padded shoulders and upper arms, a fuller bust, a thickened soft waist and rounded tummy curve, and wide rounded hips with thick touching thighs."
+                "At +8.0 to 10.2 kg (early Stage 3), her tall 172 cm frame carries natural mid-size thick-curvy proportions across every region: smooth rounded cheeks, softly padded shoulders and upper arms, a fuller bust, a wider soft long waist with gentle lower-abdomen softness, and wide rounded hips with thick touching thighs."
             ),
             "leonie": (
-                "At late Stage 3 her executive build carries cohesive chubby-curvy proportions everywhere: rounder cheeks, softly padded shoulders and plump upper arms, a heavy full bust, a wide cushioned waist and full round belly with soft flank love-handles, balanced by wide curvy hips, thick touching thighs, and softly filled calves."
+                "At +10.3 to 12.5 kg (late Stage 3), her executive build distributes weight naturally across torso and limbs: rounder cheeks, softly padded shoulders and plump upper arms, a heavy full bust, a wide cushioned waist and soft flank love-handles with pliable subcutaneous tummy fullness (sloped under the ribs, never a spherical maternity bump), and wide curvy hips with thick touching thighs and soft calves."
                 if late_s3 else
-                "At early Stage 3 her frame shows harmonious early chubby-curvy softness across every part: smooth rounded cheeks, softly cushioned upper arms, a noticeably full bust, a thickened soft waist with a clearly rounded tummy and gentle flank fullness, and filled-out curvy hips and thick touching thighs."
+                "At +8.0 to 10.2 kg (early Stage 3), her frame carries natural mid-size softness across every part: smooth rounded cheeks, softly cushioned upper arms, a noticeably full bust, a wider soft waist with gentle flank padding and natural lower-abdomen softness, and filled-out curvy hips and thick touching thighs."
             ),
         }
         return s3_map.get(
             cid,
-            "Every aspect of her Stage-3 build—cheeks, shoulders, plump arms, full bust, thick soft waist, rounded tummy, wide hips, and thick touching thighs—shares cohesive early chubby-curvy proportions.",
+            "Her +8 to 12.5 kg of weight distributes naturally across cheeks, plump arms, full bust, wider soft waist and flanks, wide hips, and thick touching thighs—with soft, natural subcutaneous lower-tummy padding and zero pregnant-like dome.",
         )
 
     heavy = gain_kg >= 20.0
@@ -3263,54 +3263,60 @@ def _build_qwen3_dynamic_negative_prompt(
             f"plump, fat body, very chubby, obese, plus-size, {stomach_ceil}, stacked waist rolls, "
             "heavy muffin top, thick love handles, double chin, fat chubby face, thick fat arms, pregnant"
         )
+    anti_preg_dome = (
+        "pregnant, pregnant belly, maternity bump, baby bump, spherical dome belly, taut round ball stomach, "
+        "high protruding upper-belly dome, basketball belly, convex pregnant profile, isolated potbelly on slim body"
+        if not heavy_bloat
+        else "pregnant, maternity photo, baby bump"
+    )
     if gain_kg < 5.7:
-        # Band 6 (Early Stage 2 Emerging Soft Curves): block default anime slimness/flat stomach/thigh-gap AND block Stage 4+ heavy rolls
+        # Band 6 (Early Stage 2 Emerging Soft Curves): block default anime slimness/flat stomach/thigh-gap AND block pregnant dome / heavy rolls
         return (
-            f"{base}{garment_guard}, skinny body, slender anime model, slim pinched waist, flat stomach, flat washboard abs, "
+            f"{base}{garment_guard}, skinny body, slender anime model, slim pinched waist, flat washboard abs, "
             "concave belly, athletic six-pack abs, thigh gap, stick-thin arms, bony hips, gaunt face, skeletal ribs, "
             "obese, morbidly obese, heavy plus-size, huge overhanging apron belly, "
-            "deep stacked fat rolls, multi-tiered belly rolls, double chin, fat neck, pregnant"
+            f"deep stacked fat rolls, multi-tiered belly rolls, double chin, fat neck, {anti_preg_dome}"
         )
     if gain_kg < 6.9:
-        # Band 7 (Mid Stage 2 Noticeably Softer Waist & Hips): block slim/trim figure & flat belly AND block Stage 5+ apron/obesity
+        # Band 7 (Mid Stage 2 Noticeably Softer Waist & Hips): block slim/trim figure & flat belly AND block pregnant dome / Stage 5+ obesity
         return (
-            f"{base}{garment_guard}, skinny body, slim figure, slender waist, trim athletic build, flat stomach, flat board belly, "
+            f"{base}{garment_guard}, skinny body, slim figure, slender waist, trim athletic build, flat washboard stomach, "
             "concave belly, athletic six-pack abs, thigh gap, thin arms, thin thighs, visible ribs, sharp bony collarbone, "
             "obese, morbidly obese, super-plus-size, huge overhanging apron belly, "
-            "deep stacked fat rolls, multi-tiered belly rolls, heavy double chin, pregnant"
+            f"deep stacked fat rolls, multi-tiered belly rolls, heavy double chin, {anti_preg_dome}"
         )
     if gain_kg < 8.0:
-        # Band 8 (Late Stage 2 Filled-Out Soft-Curvy): block any slim/trim regression AND block Stage 5+ overhanging apron/obesity
+        # Band 8 (Late Stage 2 Filled-Out Soft-Curvy): block slim/trim regression AND block pregnant dome / Stage 5+ apron/obesity
         return (
-            f"{base}{garment_guard}, skinny body, slim build, slender fashion model, trim waist, flat stomach, flat board stomach, "
+            f"{base}{garment_guard}, skinny body, slim build, slender fashion model, trim waist, flat washboard stomach, "
             "concave belly, athletic six-pack abs, visible ribs, thin arms, thin thighs, thigh gap, sharp bony jawline, "
             "morbidly obese, super-plus-size, huge overhanging apron belly, deep multi-tiered stacked fat rolls, "
-            "heavy double chin, triple chin, pregnant"
+            f"heavy double chin, triple chin, {anti_preg_dome}"
         )
     if gain_kg < 10.2:
-        # Band 9 (Early Stage 3 Soft Rounded & Early Chubby-Curvy): enforce cohesive whole-body chubby-curvy floor + block Stage 4/5+ heavy rolls/apron
+        # Band 9 (Early Stage 3 +8.0-10.2 kg Natural Mid-Size Soft-Curvy): cohesive whole-body mid-size floor + strict anti-pregnant-dome & anti-obesity ceiling
         return (
-            f"{base}{garment_guard}, skinny body, slim build, slender runway model, flat stomach, trim waist, pinched wasp waist, "
-            "narrow corseted waist, six-pack abs, concave belly, sharp protruding collarbone, bony shoulders, skinny arms, thin stick forearms, "
-            "skinny legs, thin calves, thigh gap, gaunt sharp jawline, disproportionate body, skinny arms with fat belly, mismatched body proportions, "
-            "morbidly obese, super-plus-size, overhanging apron belly, belly hanging over thighs, "
-            "deep stacked fat rolls, multi-tiered standing waist rolls, heavy double chin, triple chin, pregnant"
+            f"{base}{garment_guard}, skinny body, slim build, slender runway model, trim pinched wasp waist, "
+            "narrow corseted waist, six-pack abs, flat washboard abs, concave belly, sharp protruding collarbone, bony shoulders, skinny arms, thin stick forearms, "
+            "skinny legs, thin calves, thigh gap, gaunt sharp jawline, disproportionate body, skinny arms with big belly, mismatched body proportions, "
+            "obese, morbidly obese, super-plus-size, overhanging apron belly, belly hanging over thighs, "
+            f"deep stacked fat rolls, multi-tiered standing waist rolls, heavy double chin, triple chin, {anti_preg_dome}"
         )
     if gain_kg < 12.5:
-        # Band 10 (Late Stage 3 Pinchably Soft Chubby-Curvy): enforce full chubby-curvy proportions everywhere + block Stage 5+ apron/extreme obesity
+        # Band 10 (Late Stage 3 +10.3-12.5 kg Soft Chubby-Curvy Mid-Size): full mid-size-plus softness everywhere + strict anti-pregnant-dome & anti-apron ceiling
         return (
-            f"{base}{garment_guard}, skinny body, slim build, slender waist, trim figure, pinched wasp waist, flat stomach, "
-            "toned athletic waist, six-pack abs, concave belly, visible ribs, sharp bony collarbone, bony shoulders, thin arms, thin forearms, "
+            f"{base}{garment_guard}, skinny body, slim build, slender waist, trim figure, pinched wasp waist, "
+            "toned athletic waist, six-pack abs, flat washboard abs, concave belly, visible ribs, sharp bony collarbone, bony shoulders, thin arms, thin forearms, "
             "thin thighs, skinny calves, thigh gap, sharp bony jawline, disproportionate body, skinny limbs on curvy torso, mismatched body proportions, "
             "morbidly obese, extreme super-plus-size, massive overhanging apron belly, belly draping down over knees, "
-            "deep multi-tiered stacked fat rolls, heavy triple chin, pregnant"
+            f"deep multi-tiered stacked fat rolls, heavy triple chin, {anti_preg_dome}"
         )
     if gain_kg < 18.0:
-        # Bands 11-12 (Stage 4 Visibly Chubby): block slim/trim/mildly-curvy AND block extreme Stage 7+ massive obesity
+        # Bands 11-12 (Stage 4 Visibly Chubby): block slim/trim/mildly-curvy AND block pregnant-dome / extreme Stage 7+ massive obesity
         return (
-            f"{base}{garment_guard}, skinny body, slim waist, flat stomach, trim figure, slender arms, thin thighs, "
+            f"{base}{garment_guard}, skinny body, slim waist, flat washboard stomach, trim figure, slender arms, thin thighs, "
             "thigh gap, visible ribs, sharp bony jawline, athletic six-pack abs, "
-            "morbidly obese, extreme super-plus-size, massive knee-length apron belly, extreme multi-tiered body folds, pregnant"
+            f"morbidly obese, extreme super-plus-size, massive knee-length apron belly, extreme multi-tiered body folds, {anti_preg_dome}"
         )
     if gain_kg < 25.0:
         # Bands 13-14 (Stage 5 Plump): block slim/mid-slim/flat builds AND block extreme hyper-obesity
@@ -3500,40 +3506,50 @@ def _build_qwen3_outfit_and_malfunction(
                     "showing taut fine sewing threads stretched horizontally across an oval gap of soft skin"
                 )
 
+        mid_contour_lbl = (
+            "taut post-feast belly"
+            if bloat_cm >= 3.6
+            else ("heavy soft belly" if gain_kg >= 16.0 else "softened waist, flanks, and lower abdomen")
+        )
         joined_geom = " and ".join(g for g in (top_geom, bot_geom) if g)
-        one_piece_cling = " clinging like a second skin around her bust, protruding belly contour, and full hips with the tight hem riding higher on her thighs" if one_piece else ""
+        one_piece_cling = f" clinging like a second skin around her bust, {mid_contour_lbl}, and full hips with the tight hem riding higher on her thighs" if one_piece else ""
         return (
             f"She wears {clean_outfit}, visibly outgrown and stretched drum-tight{one_piece_cling} with crisp horizontal tension creases radiating across the strained fabric as {joined_geom}.{crop_clause}{hosiery_clause}{under_clause}",
             "Tier 4 · Active Open-Fastener & Split-Seam Malfunction",
         )
 
+    mid_contour_lbl = (
+        "taut post-feast belly"
+        if bloat_cm >= 3.6
+        else ("heavy soft belly" if gain_kg >= 16.0 else "wider soft waist, flanks, and lower abdomen")
+    )
     if sev == 3:
         if zone == "zipper" or has_top_zip or has_bot_zip:
             s_geom = (
-                "its single strained zipper slider snags halfway up in a taut V-shaped opening while deep horizontal stress creases pull drum-tight across her bust, outward belly mound, and hips"
+                f"its single strained zipper slider snags halfway up in a taut V-shaped opening while deep horizontal stress creases pull drum-tight across her bust, {mid_contour_lbl}, and full hips"
             )
         elif has_top_buttons:
             waist_tail = (
-                "while the continuous dress fabric clings drum-tight around her rounded stomach and full hips with the skirt hem riding higher"
+                f"while the continuous dress fabric clings drum-tight around her {mid_contour_lbl} and full hips with the skirt hem riding higher"
                 if one_piece
                 else f"while her tight {bot_f} indents deeply into her soft waist"
             )
             s_geom = (
-                f"her front button placket pulls tautly into open diamond-shaped peek gaps between each strained buttonhole across her bust and belly {waist_tail}"
+                f"her front button placket pulls tautly into open diamond-shaped peek gaps between each strained buttonhole across her bust and midsection {waist_tail}"
             )
         elif has_bot_button or has_bot_clasp:
             s_geom = (
-                f"the top closure of her {bot_f} sits unfastened in a small V-shaped relief notch at the top of her tight waistband over her rounded belly, with sharp horizontal stretch folds pulling across her {top_f}"
+                f"the top closure of her {bot_f} sits unfastened in a small V-shaped relief notch at the top of her tight waistband over her {mid_contour_lbl}, with sharp horizontal stretch folds pulling across her {top_f}"
             )
         elif one_piece:
             s_geom = (
-                "the outgrown dress stretches drum-tight like a second skin with zero loose slack, wrapping and outlining her full bust, underbust indentation, "
-                "outward rounded belly mound, and wide hips with deep horizontal tension creases, taut specular stretch highlights across her stomach and hip crests, "
-                "strained side seams indenting into her soft curves, and the tight skirt pulling inward beneath her thighs so the hem rides slightly up"
+                f"the outgrown dress stretches drum-tight like a second skin with zero loose slack, wrapping tightly around her full bust, {mid_contour_lbl}, "
+                "and wide rounded hips and thighs with deep horizontal tension creases, taut specular stretch highlights across her bust, hips, and waist, "
+                "strained side seams indenting into her soft silhouette, and the tight skirt pulling inward beneath her thick thighs so the hem rides slightly up"
             )
         else:
             s_geom = (
-                f"the fabric stretches drum-tight like a second skin across her bust, rounded belly, and full hips with sharp horizontal stress creases, "
+                f"the fabric stretches drum-tight like a second skin across her bust, {mid_contour_lbl}, and full hips with sharp horizontal stress creases, "
                 f"a riding-up strained hem on her {top_f}, and her tight {bot_f} pinching deeply into her soft waist"
             )
         return (
@@ -3544,9 +3560,9 @@ def _build_qwen3_outfit_and_malfunction(
     if sev == 2:
         if one_piece:
             return (
-                f"She wears {clean_outfit}, fitting noticeably tight and clinging like a second skin around her bust, softened waist, rounded tummy curve, and full hips with zero loose drape; "
-                "crisp horizontal stretch pull-lines and taut fabric highlights bridge across her bust apex, across her outward lower-belly mound, and from hip to hip, "
-                f"clearly outlining her stomach and hip silhouette beneath the tight cloth while the snug skirt tapers inward beneath her hips and thighs.{crop_clause}{hosiery_clause}{under_clause}",
+                f"She wears {clean_outfit}, fitting noticeably tight and clinging like a second skin around her bust, {mid_contour_lbl}, and full hips and thighs with zero loose drape; "
+                "crisp horizontal stretch pull-lines and taut fabric highlights bridge across her bust apex, across her snug waist and lower abdomen, and from hip to hip, "
+                f"clearly outlining her wider soft waist, hips, and thigh silhouette beneath the tight cloth while the snug skirt tapers inward beneath her thighs.{crop_clause}{hosiery_clause}{under_clause}",
                 "Tier 2 · Skin-Tight Contour & Taut Pull-Creases",
             )
         fastener_pull = (
@@ -3625,11 +3641,11 @@ def build_venice_flux3_prompt_bundle(
 
     if angle_deg >= 85:
         angle_desc = (
-            "framed in an exact 90-degree lateral side profile across the canvas with her torso, bust, and outward belly profile facing cleanly sideways left-or-right across the frame while her head turns slightly toward the viewer"
+            "framed in an exact 90-degree lateral side profile across the canvas with her torso, bust, natural waist, and hip silhouette facing cleanly sideways left-or-right across the frame while her head turns slightly toward the viewer"
         )
     else:
         angle_desc = (
-            f"framed at an exact {angle_deg}-degree front-side three-quarter angle so both the front center of her outfit and the outward side-profile projection of her bust, stomach, and hips are clearly visible at once, with her face angled warmly toward the viewer"
+            f"framed at an exact {angle_deg}-degree front-side three-quarter angle so both the front center of her outfit and the side-three-quarter contour of her bust, waist, hips, and thighs are clearly visible at once, with her face angled warmly toward the viewer"
         )
 
     opening_brief = (
@@ -3661,15 +3677,15 @@ def build_venice_flux3_prompt_bundle(
         elif gain_kg < 4.5:
             belly_state = "Her stomach is unbloated right now, leaving only her natural tiny late-Stage-1 lower-belly pooch softly visible below the navel with zero stiff distension."
         elif gain_kg < 5.7:
-            belly_state = "Her stomach is unbloated right now, yet her permanent early-Stage-2 gain is clearly visible in side profile as a soft, rounded lower-belly curve projecting gently past her flat ribcage line."
+            belly_state = "Her stomach is completely unbloated right now; her early-Stage-2 softness shows naturally as a wider un-toned waist and a gentle soft lower-abdomen curve below the navel (never a protruding dome)."
         elif gain_kg < 6.9:
-            belly_state = "Her stomach is unbloated right now, yet her permanent mid-Stage-2 softness stands out clearly in side profile as a continuous, soft rounded tummy mound and thicker un-toned waist."
+            belly_state = "Her stomach is completely unbloated right now; her mid-Stage-2 gain sits naturally as a wider softened waist and a smooth, flat-sloped upper midriff easing into soft lower-tummy subcutaneous fullness."
         elif gain_kg < 8.0:
-            belly_state = "Her stomach is unbloated right now, yet her permanent late-Stage-2 curves show prominently in side profile as a full, soft rounded belly curve and cushioned waist settling naturally with gravity."
+            belly_state = "Her stomach is completely unbloated right now; her late-Stage-2 gain widens her waist and hips naturally with a soft, relaxed layer of lower-abdomen subcutaneous fat rather than a taut or spherical bump."
         elif gain_kg < 10.2:
-            belly_state = "Her stomach is unbloated right now, so her permanent early-Stage-3 chubby-curvy midsection shows naturally in side profile as a smooth, self-supporting rounded soft tummy and thick un-pinched waist in seamless proportion with her cushioned arms, hips, and thighs."
+            belly_state = "Her stomach is completely unbloated right now; her +8.0 to 10.2 kg of natural weight sits mostly across her wider waist, hips, thighs, bust, and arms, keeping a smooth flat-sloped upper abdomen under her ribs with soft, relaxed lower-tummy subcutaneous padding below the navel—never a forward-sticking ball or pregnant-like belly."
         elif gain_kg < 12.5:
-            belly_state = "Her stomach is unbloated right now, so her permanent late-Stage-3 chubby-curvy belly rests naturally in side profile as a full, pinchably soft rounded mound (without stiff bloating or a hanging apron) matched proportionally to her plump arms, wide hips, and thick thighs."
+            belly_state = "Her stomach is completely unbloated right now; her +10.3 to 12.5 kg of natural weight widens her waist and flanks softly and settles as pliable, gravity-relaxed subcutaneous tummy softness (sloped smoothly under her bust with a light crease if seated)—never a high, spherical, or pregnant-like bump."
         else:
             belly_state = "Her stomach is unbloated right now, so her fullness rests purely as soft, relaxed permanent body curves settling naturally with gravity rather than stiff bloating."
     elif bloat_cm < 1.50:
@@ -3877,6 +3893,7 @@ def build_venice_flux3_prompt_bundle(
         "qwen3_pro_v6": "true",
         "qwen3_pro_v7": "true",
         "qwen3_pro_v8": "true",
+        "qwen3_pro_v9": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
