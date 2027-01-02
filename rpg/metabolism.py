@@ -864,24 +864,24 @@ def compute_regional_folds_and_rolls(
     bosom_belly_score = (0.54 * delta_bust_cm + 0.46 * delta_waist_cm) * compact * bf_soft
     apron_lap_score = (0.64 * delta_waist_cm + 0.36 * delta_hips_cm) * compact * bf_soft
 
-    # 1. Gradual Muffin-top over snug waistbands (starts gently only in mid/late Stage 2+ when clothes pinch)
-    if true_gain_kg < 6.0 or (live_tension_kg < 1.55 and waist_crest < 11.0):
+    # 1. Gradual Muffin-top over snug waistbands (starts gently in mid/late Stage 2+ when tight clothes pinch)
+    if true_gain_kg < 5.3 or (live_tension_kg < 1.45 and waist_crest < 10.5):
         muffin_stage = 0
     elif true_gain_kg >= 20.0 and waist_crest >= 18.0 and live_tension_kg >= 2.2:
         muffin_stage = 3
     elif true_gain_kg >= 12.5 and waist_crest >= 11.0 and live_tension_kg >= 1.7:
         muffin_stage = 2
-    elif waist_crest >= 5.8 and live_tension_kg >= 1.55:
+    elif waist_crest >= 4.2 and live_tension_kg >= 1.45:
         muffin_stage = 1
     else:
         muffin_stage = 0
 
-    # 2. Gradual Love-handles at flanks & hip crests (faint onset at very late Stage 2 / Stage 3)
+    # 2. Gradual Love-handles at flanks & hip crests (gentle onset in late Stage 2, deeper in Stage 3+)
     if true_gain_kg >= 22.0 and flank_score >= 19.5:
         lh_stage = 3
     elif true_gain_kg >= 13.5 and flank_score >= 12.2:
         lh_stage = 2
-    elif true_gain_kg >= 7.2 and flank_score >= 7.2:
+    elif true_gain_kg >= 6.4 and flank_score >= 5.5:
         lh_stage = 1
     else:
         lh_stage = 0
