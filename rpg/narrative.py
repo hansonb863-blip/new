@@ -1318,10 +1318,12 @@ def resolve_player_choice(
             g_item = menu_lookup.get(g_menu_id, chosen_item)
             g_extra = bool(g_cfg.get("extra_portion", extra_portion))
             is_full_100 = get_consumption_limits(cstate).get("is_at_full_appetite", True)
-            if g_action in ("serve_rich_treat", "serve_to_capacity", "serve_over_capacity") and not is_full_100:
+            if is_full_100:
+                g_action = "serve_over_capacity"
+            elif g_action not in ("massage_belly", "light_tea_and_walk"):
                 g_action = "light_tea_and_walk"
 
-            if g_action in ("serve_rich_treat", "serve_to_capacity", "serve_over_capacity"):
+            if g_action == "serve_over_capacity":
                 item_for_disp = (
                     g_item
                     if g_item["kcal"] > 100

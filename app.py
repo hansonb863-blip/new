@@ -24,7 +24,7 @@ if _APP_ROOT and _APP_ROOT not in sys.path:
 
 # Thread-safe hot-reload guard: prevents concurrent Streamlit script-runner threads from
 # popping 'rpg' from sys.modules mid-import inside Python 3.12/3.13 importlib._load_unlocked
-_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v45"
+_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v46"
 _RPG_RELOAD_LOCK = sys.__dict__.setdefault("_caldemere_rpg_reload_lock", threading.RLock())
 with _RPG_RELOAD_LOCK:
     if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
@@ -1039,7 +1039,7 @@ with tab_play:
 
             if ready_100_ids and not below_100_ids:
                 st.caption(
-                    "✅ **100% Appetite Ready:** Everyone present is at **100% Appetite**, so by default she will eat her chosen specialty all the way to her max limit!"
+                    "✅ **100% Appetite:** Only **Push Past Limit** is available at 100% appetite."
                 )
                 selected_menu_id = st.selectbox(
                     "Select House Pastry, Drink, or Canadian Event Special (today's holiday/seasonal foods float to the top!):",
@@ -1050,45 +1050,29 @@ with tab_play:
                     "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
                     value=True,
                 )
-                if st.button("🥐 Serve Specialty — Eat to Max Limit (100% Appetite)", use_container_width=True, type="primary"):
+                if st.button("🍁 Push Past Limit", use_container_width=True, type="primary"):
                     action_triggered = "serve_over_capacity"
 
                 if len(present_ids) > 1:
-                    with st.expander("🎯 Or Pick Individual Max-Feast Specialties Per Girl", expanded=False):
-                        per_girl_100_labels = {
-                            "serve_over_capacity": "🥐 Eat Specialty to Max Limit (100%)",
-                            "no_action": "⏸️ No Action (Skip)",
-                        }
+                    with st.expander("🎯 Pick Different Specialties Per Girl (All Push Past Limit)", expanded=False):
                         draft_per_girl = {}
                         for pg_cid in present_ids:
                             pg_spec = CHARACTERS[pg_cid]
-                            pg_c1, pg_c2 = st.columns([0.42, 0.58])
-                            with pg_c1:
-                                pg_act = st.selectbox(
-                                    f"{pg_spec['emoji']} {pg_spec['name']} — Action",
-                                    options=list(per_girl_100_labels.keys()),
-                                    format_func=lambda k: per_girl_100_labels[k],
-                                    key=f"pg_act100_{game['turn_count']}_{pg_cid}",
-                                )
-                            with pg_c2:
-                                pg_food = st.selectbox(
-                                    f"{pg_spec['name']} — Specialty",
-                                    options=menu_key_list,
-                                    format_func=lambda k: menu_options[k],
-                                    key=f"pg_food100_{game['turn_count']}_{pg_cid}",
-                                )
+                            pg_food = st.selectbox(
+                                f"{pg_spec['emoji']} {pg_spec['name']} (100% Appetite → 🍁 Push Past Limit) — Specialty",
+                                options=menu_key_list,
+                                format_func=lambda k: menu_options[k],
+                                key=f"pg_food100_{game['turn_count']}_{pg_cid}",
+                            )
                             draft_per_girl[pg_cid] = {
-                                "choice_type": pg_act,
+                                "choice_type": "serve_over_capacity",
                                 "menu_item_id": pg_food,
                                 "serve_quantity": 1.0,
                                 "extra_portion": extra_portion,
                             }
-                        if st.button("🎯 Apply Individual Max-Feast Choices", use_container_width=True):
-                            if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
-                                action_triggered = "per_girl_custom"
-                                per_girl_choices_payload = draft_per_girl
-                            else:
-                                st.warning("Keep at least one present girl active to serve.")
+                        if st.button("🍁 Push Past Limit (With Individual Specialties)", use_container_width=True):
+                            action_triggered = "per_girl_custom"
+                            per_girl_choices_payload = draft_per_girl
 
             elif below_100_ids and not ready_100_ids:
                 selected_menu_id = "herbal_tea"
@@ -1098,30 +1082,29 @@ with tab_play:
                     for cid in below_100_ids
                 ]
                 st.info(
-                    f"🍵 **Below 100% Appetite:** {', '.join(status_bits)} isn't back at 100% appetite yet. "
-                    "Choose to either take a walk with warm herbal tea or massage her belly so her fullness and satiety hangover settle!"
+                    f"🍵 **Below 100% Appetite:** {', '.join(status_bits)} is below 100% appetite — "
+                    "only **Massage Belly** or **Brew Herbal Tea & Walk** are available."
                 )
                 rc1, rc2 = st.columns(2)
                 with rc1:
-                    if st.button("🍵 Walk & Give Herbal Tea", use_container_width=True, type="primary"):
-                        action_triggered = "light_tea_and_walk"
-                with rc2:
                     if st.button("💆 Massage Belly", use_container_width=True, type="primary"):
                         action_triggered = "massage_belly"
+                with rc2:
+                    if st.button("🍵 Brew Herbal Tea & Walk", use_container_width=True, type="primary"):
+                        action_triggered = "light_tea_and_walk"
 
                 if len(present_ids) > 1:
-                    with st.expander("🎯 Or Choose Tea & Walk vs. Belly Massage Individually Per Girl", expanded=False):
+                    with st.expander("🎯 Choose Massage Belly vs. Brew Herbal Tea & Walk Per Girl", expanded=False):
                         relief_labels = {
-                            "light_tea_and_walk": "🍵 Walk & Give Herbal Tea",
                             "massage_belly": "💆 Massage Belly",
-                            "no_action": "⏸️ No Action (Skip)",
+                            "light_tea_and_walk": "🍵 Brew Herbal Tea & Walk",
                         }
                         draft_per_girl = {}
                         for pg_cid in present_ids:
                             pg_spec = CHARACTERS[pg_cid]
                             pg_pct = present_metrics[pg_cid]["appetite_readiness_pct"]
                             pg_act = st.selectbox(
-                                f"{pg_spec['emoji']} {pg_spec['name']} ({pg_pct}% Appetite) — Relief Option",
+                                f"{pg_spec['emoji']} {pg_spec['name']} ({pg_pct}% Appetite)",
                                 options=list(relief_labels.keys()),
                                 format_func=lambda k: relief_labels[k],
                                 key=f"pg_rel_{game['turn_count']}_{pg_cid}",
@@ -1132,63 +1115,46 @@ with tab_play:
                                 "serve_quantity": 1.0,
                                 "extra_portion": False,
                             }
-                        if st.button("🎯 Apply Individual Relief Choices", use_container_width=True):
-                            if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
-                                action_triggered = "per_girl_custom"
-                                per_girl_choices_payload = draft_per_girl
-                            else:
-                                st.warning("Select Tea & Walk or Belly Massage for at least one girl.")
+                        if st.button("🎯 Apply Per-Girl Relief Options", use_container_width=True):
+                            action_triggered = "per_girl_custom"
+                            per_girl_choices_payload = draft_per_girl
 
             else:
-                # Mixed multi-girl scene: 100% girls eat to max; <100% girls get Tea & Walk or Belly Massage
+                # Mixed multi-girl scene: 100% girls strictly Push Past Limit; <100% girls strictly Massage Belly or Brew Herbal Tea & Walk
                 st.info(
-                    "🧁 **Mixed Appetite Group:** Girls at **100% Appetite** eat their chosen specialty to their max limit by default, "
-                    "while girls **below 100% Appetite** can either walk with herbal tea or receive a belly massage."
+                    "🧁 **Mixed Appetite Group:** Girls at **100% Appetite** only **Push Past Limit**, "
+                    "while girls **below 100% Appetite** only **Massage Belly** or **Brew Herbal Tea & Walk**."
                 )
                 extra_portion = st.checkbox(
                     "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
                     value=True,
                 )
+                relief_labels = {
+                    "massage_belly": "💆 Massage Belly",
+                    "light_tea_and_walk": "🍵 Brew Herbal Tea & Walk",
+                }
                 draft_per_girl = {}
                 for pg_cid in present_ids:
                     pg_spec = CHARACTERS[pg_cid]
                     pg_pct = present_metrics[pg_cid]["appetite_readiness_pct"]
                     if pg_cid in ready_100_ids:
-                        pg_c1, pg_c2 = st.columns([0.44, 0.56])
-                        opt_100 = {
-                            "serve_over_capacity": "🥐 Eat Specialty to Max Limit (100% Appetite)",
-                            "no_action": "⏸️ No Action (Skip)",
-                        }
-                        with pg_c1:
-                            pg_act = st.selectbox(
-                                f"{pg_spec['emoji']} {pg_spec['name']} (100% Appetite)",
-                                options=list(opt_100.keys()),
-                                format_func=lambda k: opt_100[k],
-                                key=f"pg_mix_act_{game['turn_count']}_{pg_cid}",
-                            )
-                        with pg_c2:
-                            pg_food = st.selectbox(
-                                f"{pg_spec['name']} — Max-Feast Specialty",
-                                options=menu_key_list,
-                                format_func=lambda k: menu_options[k],
-                                key=f"pg_mix_food_{game['turn_count']}_{pg_cid}",
-                            )
+                        pg_food = st.selectbox(
+                            f"{pg_spec['emoji']} {pg_spec['name']} (100% Appetite → 🍁 Push Past Limit) — Specialty",
+                            options=menu_key_list,
+                            format_func=lambda k: menu_options[k],
+                            key=f"pg_mix_food_{game['turn_count']}_{pg_cid}",
+                        )
                         draft_per_girl[pg_cid] = {
-                            "choice_type": pg_act,
+                            "choice_type": "serve_over_capacity",
                             "menu_item_id": pg_food,
                             "serve_quantity": 1.0,
                             "extra_portion": extra_portion,
                         }
                     else:
-                        opt_rel = {
-                            "light_tea_and_walk": "🍵 Walk & Give Herbal Tea",
-                            "massage_belly": "💆 Massage Belly",
-                            "no_action": "⏸️ No Action (Skip)",
-                        }
                         pg_act = st.selectbox(
                             f"{pg_spec['emoji']} {pg_spec['name']} ({pg_pct}% Appetite — Below 100%)",
-                            options=list(opt_rel.keys()),
-                            format_func=lambda k: opt_rel[k],
+                            options=list(relief_labels.keys()),
+                            format_func=lambda k: relief_labels[k],
                             key=f"pg_mix_rel_{game['turn_count']}_{pg_cid}",
                         )
                         draft_per_girl[pg_cid] = {
@@ -1197,12 +1163,9 @@ with tab_play:
                             "serve_quantity": 1.0,
                             "extra_portion": False,
                         }
-                if st.button("✨ Confirm Turn Actions for Present Girls", use_container_width=True, type="primary"):
-                    if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
-                        action_triggered = "per_girl_custom"
-                        per_girl_choices_payload = draft_per_girl
-                    else:
-                        st.warning("Keep at least one action selected above.")
+                if st.button("🍁 Confirm Turn Actions", use_container_width=True, type="primary"):
+                    action_triggered = "per_girl_custom"
+                    per_girl_choices_payload = draft_per_girl
 
             if action_triggered:
                 rng = random.Random(game["seed"] + game["turn_count"] * 313 + random.randint(1, 999))
