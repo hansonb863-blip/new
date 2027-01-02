@@ -1,7 +1,7 @@
 """
 Caldemere Café Chronicles — Slice-of-Life Streamlit RPG
 Featuring Live Daily Canadian Weather & Statutory/Campus Holiday Tracker, Canadian Event Foods & Places,
-391 Categorized Outfits (50–81 per Heroine across 7 Heroines), 42 Side-Angled Dynamic Postures (6 per Heroine),
+691 Categorized Outfits (81–110 per Heroine across 7 Heroines), 42 Side-Angled Dynamic Postures (6 per Heroine),
 Highlighted Wardrobe Malfunction Alerts (Tiers 0–4), and Trainable Consumption Limits.
 """
 
@@ -24,7 +24,7 @@ if _APP_ROOT and _APP_ROOT not in sys.path:
 
 # Thread-safe hot-reload guard: prevents concurrent Streamlit script-runner threads from
 # popping 'rpg' from sys.modules mid-import inside Python 3.12/3.13 importlib._load_unlocked
-_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v47"
+_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v48"
 _RPG_RELOAD_LOCK = sys.__dict__.setdefault("_caldemere_rpg_reload_lock", threading.RLock())
 with _RPG_RELOAD_LOCK:
     if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
@@ -1432,11 +1432,11 @@ with tab_play:
                     inv_pdays = int(game["characters"][inv_cid].get("private_days_with_leo", 0)) + 1
                     inv_req = int(HEROINE_REVEALING_UNLOCK_DAYS.get(inv_cid, 0))
                     if inv_cid == "ione" or inv_req == 0:
-                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **30 private recovery-loft outfits** (Private Day #{inv_pdays})"
+                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **80 lingerie & private recovery-loft outfits** (Private Day #{inv_pdays})"
                     elif inv_pdays >= inv_req:
-                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **20 fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
+                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **70 lingerie & fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
                     else:
-                        rev_note = f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 20 revealing private outfits)"
+                        rev_note = f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 70 lingerie & revealing private outfits)"
                     st.info(
                         f"💝 **Milestone 1-on-1 Private Special-Event Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
                         f"**{next_inv['title']}**\n\n*{next_inv['invite_excuse']}*"
@@ -1482,12 +1482,12 @@ with tab_play:
                     next_pdays = int(game["characters"][tk_cid].get("private_days_with_leo", 0)) + 1
                     req_pdays = int(HEROINE_REVEALING_UNLOCK_DAYS.get(tk_cid, 0))
                     attire_note = (
-                        f"wearing one of her **20 fairly revealing private outfits** (Private Day #{next_pdays} ≥ {req_pdays} min!)"
+                        f"wearing one of her **70 lingerie & fairly revealing private outfits** (Private Day #{next_pdays} ≥ {req_pdays} min!)"
                         if (req_pdays > 0 and next_pdays >= req_pdays)
                         else (
-                            f"cozy private loungewear (Private Day #{next_pdays}/{req_pdays} before her 20 revealing private outfits unlock)"
+                            f"cozy private loungewear (Private Day #{next_pdays}/{req_pdays} before her 70 lingerie & revealing private outfits unlock)"
                             if req_pdays > 0
-                            else "in one of her 30 private recovery-loft outfits"
+                            else "in one of her 80 lingerie & private recovery-loft outfits"
                         )
                     )
                     st.warning(
@@ -1602,10 +1602,11 @@ with tab_play:
             pdays_disp = int(m.get("private_days_with_leo", 0))
             req_pdays_disp = int(m.get("revealing_private_unlock_days", 0))
             if req_pdays_disp > 0:
+                n_priv_c = sum(1 for wk in spec_c["wardrobe"] if wk.startswith(f"{cid}_private_"))
                 rev_outfits_html = (
-                    " · <b>20 Revealing Private Outfits:</b> 🔓 <b>Unlocked!</b>"
+                    f" · <b>{n_priv_c} Lingerie & Revealing Private Outfits:</b> 🔓 <b>Unlocked!</b>"
                     if m.get("revealing_private_unlocked")
-                    else f" · <b>20 Revealing Private Outfits:</b> 🔒 Locked ({pdays_disp}/{req_pdays_disp} private days)"
+                    else f" · <b>{n_priv_c} Lingerie & Revealing Private Outfits:</b> 🔒 Locked ({pdays_disp}/{req_pdays_disp} private days)"
                 )
             else:
                 rev_outfits_html = ""
@@ -1906,12 +1907,13 @@ with tab_dossiers:
                     unsafe_allow_html=True,
                 )
             if m.get("revealing_private_unlock_days", 0) > 0:
+                n_priv_d = sum(1 for wk in spec["wardrobe"] if wk.startswith(f"{cid}_private_"))
                 st.caption(
                     f"🔒 **1-on-1 Private Days with Leo:** **{m['private_days_with_leo']}** · "
                     + (
-                        f"🔓 **20 Fairly Revealing Private Outfits UNLOCKED** (threshold: {m['revealing_private_unlock_days']} private days)"
+                        f"🔓 **{n_priv_d} Lingerie & Fairly Revealing Private Outfits UNLOCKED** (threshold: {m['revealing_private_unlock_days']} private days)"
                         if m.get("revealing_private_unlocked")
-                        else f"🔒 **20 Fairly Revealing Private Outfits Locked** ({m['private_days_with_leo']}/{m['revealing_private_unlock_days']} private days needed)"
+                        else f"🔒 **{n_priv_d} Lingerie & Fairly Revealing Private Outfits Locked** ({m['private_days_with_leo']}/{m['revealing_private_unlock_days']} private days needed)"
                     )
                 )
             st.markdown(
