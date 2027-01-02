@@ -1265,7 +1265,7 @@ def evaluate_wardrobe_malfunction(
     live_t = outfit_fit["live_tension_kg"]
     rest_t = outfit_fit["resting_tension_kg"]
 
-    if bvg == "baseline_clean" or (live_t < 1.35 and bloat_cm < 0.8):
+    if bvg == "baseline_clean" or (live_t < 1.35 and bloat_cm < 1.4):
         severity = 0
     elif bvg == "bloat_only":
         if fill_pct >= 134 or bloat_cm >= 6.4 or live_t >= 10.2:
@@ -1274,8 +1274,10 @@ def evaluate_wardrobe_malfunction(
             severity = 3
         elif fill_pct >= 75 or bloat_cm >= 3.0:
             severity = 2
-        else:
+        elif bloat_cm >= 1.4 or fill_pct >= 42:
             severity = 1
+        else:
+            severity = 0
     else:
         # Per-outfit tension determines whether THIS garment (original vs upsized replacement) strains or breaks!
         if live_t >= 10.2 or rest_t >= 10.2 or (live_t >= 8.6 and fill_pct >= 118):
@@ -2728,20 +2730,37 @@ def _clean_posture_for_qwen3(raw_pose_prose: str) -> str:
     return re.sub(r"\s+", " ", p).strip()
 
 
-def _build_qwen3_dynamic_negative_prompt(gain_kg: float, bvg: str, one_piece: bool = False) -> str:
+def _build_qwen3_dynamic_negative_prompt(
+    gain_kg: float,
+    bvg: str,
+    bloat_cm: float = 0.0,
+    one_piece: bool = False,
+) -> str:
     """
-    Stage-calibrated Negative Prompt for Venice AI's `Qwen Image 3 Pro` enforcing slow, accurate body progression
-    (blocks premature obesity/rolls in Stages 0-2 while preventing flat-board regression in later stages).
+    Stage- and bloat-cm-calibrated Negative Prompt for Venice AI's `Qwen Image 3 Pro` enforcing slow body progression
+    and preventing tiny trace bloats (e.g. +0.2 cm) from rendering as full-on bloated bellies.
     """
     base = VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT
     garment_guard = ", separate skirt waistband, two-piece outfit" if one_piece else ""
-    if bvg == "bloat_only":
+    if bvg == "bloat_only" and bloat_cm >= 0.75:
+        if bloat_cm < 1.80:
+            # Faint bloat (<1.8 cm): strictly block huge distended bellies and DO NOT ban flat stomachs
+            return (
+                f"{base}{garment_guard}, chubby face, double chin, fat arms, thick fat thighs, obese body, back fat rolls, "
+                "huge bloated belly, large protruding belly, distended dome belly, stomach rolls, muffin top, pregnant"
+            )
+        if bloat_cm < 3.60:
+            # Mild-to-moderate bloat (1.8-3.6 cm): allow modest tummy swell while blocking extreme dome/pregnant distension
+            return (
+                f"{base}{garment_guard}, chubby face, double chin, fat arms, thick fat thighs, obese body, back fat rolls, "
+                "huge pregnant dome belly, massive distended belly, stacked fat rolls, pregnant"
+            )
         return f"{base}{garment_guard}, chubby face, double chin, fat arms, thick fat thighs, obese body, back fat rolls, flat concave stomach"
     if gain_kg < 1.8:
-        # Stage 0: prevent any premature pooch, rolls, chubbiness, or obesity
+        # Stage 0 (with <0.75 cm negligible bloat): prevent any premature pooch, bloat, rolls, chubbiness, or obesity
         return (
             f"{base}{garment_guard}, fat body, chubby body, obese, belly pooch, protruding stomach, stomach rolls, "
-            "muffin top, love handles, double chin, chubby cheeks, thick fat arms, bloated stomach, pregnant"
+            "muffin top, love handles, double chin, chubby cheeks, thick fat arms, bloated stomach, distended belly, pregnant"
         )
     if gain_kg < 3.6:
         # Early/Mid Stage 1: lost ab definition, but NO big belly, NO rolls, NO chubby face
@@ -3071,48 +3090,81 @@ def build_venice_flux3_prompt_bundle(
         band_label, progress_summary, face_desc, body_desc = _select_qwen3_weight_band(gain_kg)
     regional_clause = _build_qwen3_regional_proportion_clause(cid=cid, metrics=metrics, gain_kg=gain_kg, bvg=bvg)
 
-    # 3. Live Post-Meal Bloat vs. Settled Gradual Body Progression
-    if bvg == "bloat_only":
-        if fill_pct >= 95.0 or bloat_cm >= 4.2:
-            belly_state = (
-                "While her cheeks, neck, arms, shoulders, and hips remain at her Stage-0 baseline size, her stomach projects prominently forward in side profile "
-                "as a round, taut, dome-like post-feast food-baby belly pressing firmly outward against her clothes."
-            )
-        else:
-            belly_state = (
-                "While her limbs, face, and hips stay at baseline trimness, her lower stomach curves outward in a smooth, rounded post-meal tummy swell clearly visible in side profile."
-            )
-    elif bvg in ("gain_plus_bloat", "actual_gain_plus_bloat"):
-        if fill_pct >= 95.0 or bloat_cm >= 4.2:
-            belly_state = (
-                "Layered atop her current permanent physique stage, her stomach pushes firmly outward in side profile with a full, round, taut post-feast belly distending her midsection."
-            )
-        else:
-            belly_state = (
-                "Layered atop her current permanent physique stage, her midsection carries added rounded post-meal tummy fullness projecting forward in side profile."
-            )
-    elif bvg == "actual_gain_unbloated":
-        if gain_kg < 3.6:
-            belly_state = (
-                "Her stomach is completely unbloated right now, showing only her smooth, un-toned permanent midriff line without artificial stiffness."
-            )
+    # 3. Centimeter-Precise Post-Meal Bloat vs. Settled Gradual Body Progression
+    if bloat_cm < 0.75:
+        bloat_tier_tag = f"+{bloat_cm:.1f} cm (Negligible — Rendered Unbloated)" if bloat_cm >= 0.05 else "0.0 cm (Unbloated)"
+        if gain_kg < 0.7:
+            belly_state = "Her waist and stomach keep a taut, flat, completely unbloated natural line in side profile with zero belly bulge."
+        elif gain_kg < 1.8:
+            belly_state = "Her stomach stays flat and completely unbloated in side profile, with at most a faint softening of razor-sharp abdominal muscle definition and zero belly bulge."
+        elif gain_kg < 3.6:
+            belly_state = "Her stomach is flat-settled and unbloated right now, showing only her smooth, un-toned permanent midriff line without any post-meal distension or belly bulge."
         elif gain_kg < 4.5:
-            belly_state = (
-                "Her stomach is completely unbloated right now, leaving only her natural tiny late-Stage-1 lower-belly pooch softly visible below the navel in side profile."
-            )
+            belly_state = "Her stomach is unbloated right now, leaving only her natural tiny late-Stage-1 lower-belly pooch softly visible below the navel with zero stiff distension."
         elif gain_kg < 8.0:
+            belly_state = "Her stomach is unbloated right now, so her gentle Stage-2 lower-tummy curve and softened waist drape naturally in side profile without stiff post-meal bloat."
+        else:
+            belly_state = "Her stomach is unbloated right now, so her fullness rests purely as soft, relaxed permanent body curves settling naturally with gravity rather than stiff bloating."
+    elif bloat_cm < 1.50:
+        bloat_tier_tag = f"+{bloat_cm:.1f} cm (Barely Perceptible Trace Fullness)"
+        if gain_kg < 1.8:
             belly_state = (
-                "Her stomach is completely unbloated right now, so her gentle Stage-2 tummy curve and softened waist drape naturally and softly in side profile."
+                "While her face, arms, and hips stay at her Stage-0 baseline, her stomach remains nearly flat in side profile "
+                "with only a faint, barely perceptible hint of lower-abdomen softness and no protruding belly bulge."
             )
         else:
             belly_state = (
-                "Her fullness is entirely soft, relaxed, natural permanent body fat settling smoothly with gravity in side profile rather than stiff bloating."
+                "Atop her current permanent physique stage, her stomach shows only a faint, barely perceptible trace of post-snack softness "
+                "without any stiff outward distension."
+            )
+    elif bloat_cm < 2.60:
+        bloat_tier_tag = f"+{bloat_cm:.1f} cm (Gentle Lower-Tummy Swell)"
+        if gain_kg < 1.8:
+            belly_state = (
+                "While her cheeks, arms, and hips stay at Stage-0 trimness, her lower abdomen shows only a modest, gentle post-meal curve "
+                "just below the navel in side profile rather than a large or drum-tight belly."
+            )
+        else:
+            belly_state = (
+                "Layered atop her current permanent physique stage, her lower abdomen carries a modest, gentle post-meal swell "
+                "adding only slight extra roundness below the navel in side profile."
+            )
+    elif bloat_cm < 4.00:
+        bloat_tier_tag = f"+{bloat_cm:.1f} cm (Moderate Rounded Post-Meal Tummy)"
+        if gain_kg < 1.8:
+            belly_state = (
+                "While her cheeks, arms, shoulders, and hips remain at her Stage-0 baseline size, her stomach curves outward "
+                "in a moderate, smooth rounded post-meal tummy swell in side profile."
+            )
+        else:
+            belly_state = (
+                "Layered atop her current permanent physique stage, her midsection carries a clear, moderately rounded post-meal tummy swell "
+                "projecting forward in side profile."
+            )
+    elif bloat_cm < 5.50 and fill_pct < 115.0:
+        bloat_tier_tag = f"+{bloat_cm:.1f} cm (Full Taut Post-Feast Belly)"
+        if gain_kg < 1.8:
+            belly_state = (
+                "While her face, arms, shoulders, and hips remain at her Stage-0 baseline size, her stomach projects firmly forward in side profile "
+                "as a full, taut, round post-feast food-baby belly pressing snugly against her clothes."
+            )
+        else:
+            belly_state = (
+                "Layered atop her current permanent physique stage, her stomach pushes firmly outward in side profile "
+                "with a full, round, taut post-feast belly visibly distending her midsection."
             )
     else:
-        if gain_kg >= 0.7:
-            belly_state = "Her stomach stays flat and unbloated in profile, with only the sharpest edge of abdominal muscle definition softened."
+        bloat_tier_tag = f"+{bloat_cm:.1f} cm (Over-Limit Dome Feast Bloat)"
+        if gain_kg < 1.8:
+            belly_state = (
+                "While her cheeks, neck, arms, shoulders, and hips remain at her Stage-0 baseline size, her stomach projects prominently forward in side profile "
+                "as a drum-taut, dome-round overstuffed post-feast belly straining tightly outward against her clothes."
+            )
         else:
-            belly_state = "Her waist and stomach keep a taut, flat, crisply defined natural line in profile."
+            belly_state = (
+                "Layered atop her current permanent physique stage, her stomach projects prominently outward in side profile "
+                "with a drum-taut, dome-round overstuffed feast belly heavily distending her midsection."
+            )
 
     # 4. Complete Garment- & Posture-Aware Folds / Muffin-Top / Love-Handles / Bosom-Belly / Lap-Overlap
     muf_s = int(anatomy_folds.get("muffin_top_stage", 0))
@@ -3216,19 +3268,25 @@ def build_venice_flux3_prompt_bundle(
         "The entire image must look like an authentic full-bleed 2D Japanese anime visual-novel CG illustration with clean hand-drawn linework and cel-plus-soft-gradient coloring, not a photograph, cosplay photo, 3D render, or multi-panel character sheet. "
         "Do not include any text, words, captions, labels, logos, signatures, UI elements, or watermarks anywhere in the image."
     )
-    dynamic_neg = _build_qwen3_dynamic_negative_prompt(gain_kg=gain_kg, bvg=bvg, one_piece=one_piece)
+    dynamic_neg = _build_qwen3_dynamic_negative_prompt(
+        gain_kg=gain_kg,
+        bvg=bvg,
+        bloat_cm=bloat_cm,
+        one_piece=one_piece,
+    )
     c_len = len(unified_prompt)
 
     return {
         "qwen3_model": "Qwen Image 3 Pro",
         "qwen3_pro_v2": "true",
         "qwen3_pro_v3": "true",
+        "qwen3_pro_v4": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
         "flux_negative_prompt": dynamic_neg,
         "flux_band_label": band_label,
-        "flux_progress_summary": progress_summary,
+        "flux_progress_summary": f"{progress_summary} · Active Bloat: {bloat_tier_tag}",
         "flux_fit_mode_badge": fit_mode_badge,
         "flux_budget_badge": f"{c_len:,} / 10,000 chars · {angle_deg}° Front-Side Lock",
     }

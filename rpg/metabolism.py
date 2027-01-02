@@ -1086,30 +1086,33 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
     pending_tissue_kg = max(0.0, pend_fat_kg + pend_lean_kg)
     current_meal_kcal = max(0.0, float(char_state.get("current_meal_kcal", 0.0)))
 
-    if bloat_waist_cm < 0.45 and total_bloat_kg < 0.20:
+    if bloat_waist_cm < 0.75:
         bloat_level = 0
         bloat_label = (
             "Empty Stomach (Still Full from Yesterday's Feast!)" if limits["satiety_hangover"] >= 0.40
             else "Flat / Settled Stomach"
         )
-    elif bloat_waist_cm < 2.00 and stomach_fill_pct < 98.0:
+    elif bloat_waist_cm < 1.50 and stomach_fill_pct < 70.0:
+        bloat_level = 1
+        bloat_label = "Faint Post-Snack Fullness"
+    elif bloat_waist_cm < 2.50 and stomach_fill_pct < 96.0:
         bloat_level = 1
         bloat_label = (
             "Comfortably Full (Trained Appetite)" if (gastric_stretch_kg >= 0.18 and stomach_fill_pct < 75.0)
-            else "Warm Post-Pastry Tummy Swell"
+            else "Gentle Post-Pastry Lower-Tummy Swell"
         )
     else:
         bloat_level = 2
-        if stomach_fill_pct >= 135.0:
+        if stomach_fill_pct >= 135.0 or bloat_waist_cm >= 5.40:
             bloat_label = f"Pushed Near Physical Limit ({stomach_fill_pct:.0f}% Feast-Stuffed!)"
-        elif stomach_fill_pct >= 104.0:
+        elif stomach_fill_pct >= 104.0 or bloat_waist_cm >= 4.20:
             bloat_label = f"Pushed Past Comfortable Limit ({stomach_fill_pct:.0f}% Overstuffed!)"
         elif stomach_fill_pct >= 96.0:
             bloat_label = f"At Comfortable Limit ({stomach_fill_pct:.0f}% Full!)"
         elif gastric_stretch_kg >= 0.25 and stomach_fill_pct < 95.0:
             bloat_label = "Visibly Bloated (Yet Trained Stomach Has Room!)"
         else:
-            bloat_label = "Stuffed & Tightly Bloated Tummy"
+            bloat_label = "Rounded & Bloated Post-Meal Tummy"
 
     has_real_gain = stage >= 1 or true_gain_kg >= 1.5
     has_active_bloat = bloat_level >= 1
