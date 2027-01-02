@@ -2806,6 +2806,11 @@ VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT = (
     "clothing merged into skin, painted-on bodypaint clothes, navel visible through opaque shirt, "
     "belly button showing through covered fabric, unexposed skin showing through shirt, accidental clothing cutouts, "
     "missing fabric patches, random holes in shirt, "
+    "underwear outside clothes, underwear on top of clothing, panties over pants, panties over skirt, panties over shorts, "
+    "panties outside dress, briefs worn over trousers, superhero underwear over pants, "
+    "bra outside shirt, bra over shirt, bra over sweater, bra over blouse, bra over jacket, bra over dress, bra on top of clothes, "
+    "lingerie worn over outer clothes, undergarments rendered outside outerwear, inverted clothing layers, "
+    "external bra cups drawn over shirt or dress, panty seams drawn outside skirt or pants, garter straps outside pants or skirt, "
     "crying, tears, multiple people, crowd, from behind, back view, rear view, rear three-quarter angle, "
     "back turned, looking back over shoulder, dorsal spine view, flat 0-degree straight-on passport view, "
     "foreground table or counter blocking waist, arms crossed over stomach, blurry, low quality"
@@ -3544,6 +3549,7 @@ def _build_qwen3_dynamic_negative_prompt(
     bloat_cm: float = 0.0,
     one_piece: bool = False,
     outfit_low: str = "",
+    outfit_key: str = "",
     is_cropped: bool = False,
     is_broken: bool = False,
     sev: int = 0,
@@ -3617,6 +3623,21 @@ def _build_qwen3_dynamic_negative_prompt(
         extra_guards.append(
             "exposed bare midriff, bare belly skin showing through shirt, crop top, open shirt exposing stomach"
         )
+
+    already_lingerie_neg = _outfit_already_exposes_bra_or_lingerie(outfit_low, outfit_key)
+    if not already_lingerie_neg:
+        extra_guards.append(
+            "exposed panties, visible panties, exposed briefs, visible underwear waistband, bikini bottoms over clothes, exposed garter straps"
+        )
+        if not is_broken:
+            extra_guards.append(
+                "exposed bra, visible bra cups, visible bra straps outside shirt, bikini top over shirt"
+            )
+    else:
+        if any(k in outfit_low for k in ("robe", "peignoir", "shrug", "bolero", "cardigan", "jacket")):
+            extra_guards.append("bra worn over robe, bra outside shrug or bolero, corset worn outside robe")
+        if any(k in outfit_low for k in ("shorts", "boyshorts", "tap shorts", "hotpants", "skirt", "skort", "leggings", "trousers")):
+            extra_guards.append("panties worn over shorts, panties worn outside skirt, briefs over leggings, garter belt outside shorts or skirt")
 
     garment_guard = (", " + ", ".join(extra_guards)) if extra_guards else ""
 
@@ -3853,10 +3874,6 @@ def _build_qwen3_outfit_and_malfunction(
         elif gain_kg >= 5.2:
             hosiery_clause = " The elastic tops of her stockings hug gently against her softly filled-out thighs."
 
-    peeking_cues = (
-        "plunging", "keyhole", "sheer", "lace", "translucent", "chiffon",
-        "low-cut", "robe", "slip", "bolero", "cutout", "wrap crop", "tie-front", "camisole", "deeply scooped",
-    )
     u_badge = str(underwear_fit.get("status_badge", ""))
     if already_lingerie:
         if is_u_broken or (is_broken and sev >= 4):
@@ -3866,14 +3883,8 @@ def _build_qwen3_outfit_and_malfunction(
         else:
             under_clause = ""
     else:
-        if is_u_broken and (any(k in low for k in peeking_cues) or is_broken):
-            under_clause = f" At the parted front gap, an askew strained strap and snug lace edge of {clean_underwear} are subtly visible."
-        elif any(k in low for k in peeking_cues) or is_broken:
-            under_clause = f" A delicate edge of {clean_underwear} peeks subtly at the parted front opening."
-        elif "Overflowing" in u_badge or (gain_kg >= 7.5 and sev >= 2):
-            under_clause = " Beneath the taut outer fabric, a snug bra-cup contour and gentle side underband indentation are subtly traceable."
-        else:
-            under_clause = ""
+        # Never inject bra/panties nouns onto covered outer outfits, preventing Qwen from drawing bras or panties outside covering clothes
+        under_clause = ""
 
     if is_broken:
         if bvg == "bloat_only":
@@ -4392,16 +4403,16 @@ def build_venice_flux3_prompt_bundle(
     if is_broken:
         opacity_guard = (
             "Render the parted fastener hardware, the indenting cloth edges, and the soft skin puffing through the opening strictly in clean 2D hand-drawn anime ink lineart and smooth cel shading (never realistic skin or macro photo cloth); "
-            "outside that single defined break opening and any intentional sheer lace accents, all covered clothing panels stay solid, opaque fabric so skin never bleeds anomalously through covered cloth."
+            "outside that single defined break opening and any intentional sheer lace accents, all covered clothing panels stay solid, opaque fabric so skin never bleeds anomalously through covered cloth, and any undergarments or bras stay strictly hidden underneath her outer clothes (never drawn outside covering fabric)."
         )
     elif not has_sheer_panel:
         opacity_guard = (
             "All covered clothing panels are rendered as solid, completely opaque fabric with distinct cloth folds and crisp ink edges "
-            "so unexposed skin never bleeds or shows through covered shirts, dresses, or skirts."
+            "so unexposed skin never bleeds through covered shirts, dresses, or skirts, and all bras and underwear remain completely hidden beneath her outer clothing (never drawn on top of covering garments)."
         )
     else:
         opacity_guard = (
-            "Opaque fabric cups, satin panels, and hems keep crisp, solid cloth boundaries clearly distinct from intentional sheer lace, tulle, or mesh panels so skin never bleeds anomalously into solid cloth."
+            "Opaque fabric cups, satin panels, and hems keep crisp, solid cloth boundaries clearly distinct from intentional sheer lace, tulle, or mesh panels so skin never bleeds anomalously into solid cloth, and every layer follows natural inside-to-outside dressing order so bras and panties never appear outside any covering robe, shirt, skirt, or shorts."
         )
 
     hand_visibility_guard = (
@@ -4425,6 +4436,7 @@ def build_venice_flux3_prompt_bundle(
         bloat_cm=bloat_cm,
         one_piece=one_piece,
         outfit_low=outfit_low_str,
+        outfit_key=outfit_key,
         is_cropped=is_cropped,
         is_broken=is_broken,
         sev=sev,
@@ -4444,6 +4456,7 @@ def build_venice_flux3_prompt_bundle(
         "qwen3_pro_v10": "true",
         "qwen3_pro_v11": "true",
         "qwen3_pro_v12": "true",
+        "qwen3_pro_v13": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,

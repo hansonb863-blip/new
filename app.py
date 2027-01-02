@@ -24,7 +24,7 @@ if _APP_ROOT and _APP_ROOT not in sys.path:
 
 # Thread-safe hot-reload guard: prevents concurrent Streamlit script-runner threads from
 # popping 'rpg' from sys.modules mid-import inside Python 3.12/3.13 importlib._load_unlocked
-_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v57"
+_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v58"
 _RPG_RELOAD_LOCK = sys.__dict__.setdefault("_caldemere_rpg_reload_lock", threading.RLock())
 with _RPG_RELOAD_LOCK:
     if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
@@ -1546,7 +1546,7 @@ with tab_play:
             "Displays build-specific rolls/folds/muffin-tops/love-handles, categorized outfits & private looks, underwear sets with persistent break & replacement tracking, side/three-quarter non-leaning postures, and a 1-click copy Venice AI Qwen Image 3 Pro image & dynamic negative prompt."
         )
 
-        if any("qwen3_pro_v12" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
+        if any("qwen3_pro_v13" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
             refresh_scene_spotlights(game)
             scene = game["current_scene"]
 
