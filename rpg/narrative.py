@@ -26,6 +26,7 @@ from rpg.leo_persona import (
     draw_from_speech_pool,
     pick_girl_tailored_leo_remark,
     match_animal_from_text,
+    build_descriptive_slice_of_life_interaction,
 )
 from rpg.heroine_speech import improvise_heroine_turn_reaction
 from rpg.metabolism import (
@@ -342,6 +343,14 @@ def build_timeskip_montage_prose(
                 action_kind="timeskip",
                 animal_name=animal_str,
             )
+            sol_ts, _ = build_descriptive_slice_of_life_interaction(
+                cid=cid,
+                spot=spot,
+                action_kind="timeskip",
+                animal_note=animal_note or {"animal": animal_str},
+                rng=random.Random(int(seed) + int(week) * 31 + sum(ord(c) for c in cid)),
+                player_name=player_name,
+            )
             malf_tag = f" (**{malf['tier_badge']}**)" if malf["severity"] >= 2 else ""
             paragraphs.append(
                 f"When **{spec['name']}** arrives at **{LOCATIONS[location_id]['name']}** on a fresh morning stomach, "
@@ -352,13 +361,21 @@ def build_timeskip_montage_prose(
                 f"{row['delta_kg']:+.2f} kg permanent tissue, +{row['bloat_kg']:.2f} kg residual water bloat)**! "
                 f"Her cheeks, hips (+{row['delta_hips_cm']:.1f} cm), and resting waist (+{row['delta_waist_cm']:.1f} cm) fill "
                 f"her {spot['outfit']} to **{m['resting_fit_status'].lower()}**{malf_tag} before she's ordered a single sip, "
-                f"as she {spot['posture']['prose']}, {sol['fit_action']}, and rationalizes in her unmistakable cadence: *{spoken}*"
+                f"as she {spot['posture']['prose']} and {sol['fit_action']}. {sol_ts} *{spoken}*"
             )
         else:
+            sol_ts, _ = build_descriptive_slice_of_life_interaction(
+                cid=cid,
+                spot=spot,
+                action_kind="timeskip",
+                animal_note=animal_note or {"animal": animal_str},
+                rng=random.Random(int(seed) + int(week) * 31 + sum(ord(c) for c in cid)),
+                player_name=player_name,
+            )
             paragraphs.append(
                 f"**{spec['name']}** arrives with any prior meal bloat long since digested away ({row['start_kg']:.1f} kg → "
                 f"{row['end_kg']:.1f} kg true weight, {row['end_bf_pct']:.1f}% BF after {row['visits_during_skip']} café stops{tg_note}), "
-                f"proving temporary fullness fades clean off when daily calories stay balanced as she {spot['posture']['prose']}."
+                f"proving temporary fullness fades clean off when daily calories stay balanced as she {spot['posture']['prose']}. {sol_ts}"
             )
 
     return "\n\n".join(paragraphs)
@@ -641,7 +658,17 @@ def build_scene_opening(
             if spot.get("continuity_delta", {}).get("procedural_clause")
             else ""
         )
+        open_sol, _ = build_descriptive_slice_of_life_interaction(
+            cid=cid,
+            spot=spot,
+            action_kind="scene_opening",
+            animal_note=animal_note,
+            rng=rng,
+            speech_memory=speech_memory,
+            player_name=player_name,
+        )
         paragraphs.append(f"{lead_in} {body_clause}{folds_prose}{cont_clause}")
+        paragraphs.append(open_sol)
         if spot.get("possessive_quirk"):
             paragraphs.append(spot["possessive_quirk"]["spotlight_prose"])
 
@@ -1020,13 +1047,33 @@ def resolve_player_choice(
                     if walk_res["bloat_faded_kg"] >= 0.05 or walk_res["kcal_walked_off"] >= 15
                     else ""
                 )
+                sol_walk, sol_walk_led = build_descriptive_slice_of_life_interaction(
+                    cid=cid,
+                    spot=spot,
+                    action_kind="light_tea_and_walk",
+                    animal_note=animal_note,
+                    rng=rng,
+                    speech_memory=speech_memory,
+                    player_name=player_name,
+                )
+                walk_spoken = improvise_heroine_turn_reaction(
+                    cid=cid,
+                    char_state=cstate,
+                    metrics=m,
+                    outfit=spot["outfit"],
+                    location_id=location_id,
+                    week=week,
+                    action_kind="light_tea_and_walk",
+                    animal_name=animal_note["animal"],
+                )
                 paragraphs.append(
                     f"Since **{spec['name']}** wasn't back at 100% appetite yet, you brew her a soothing cup of warm herbal tea "
-                    f"and walk with her while chatting about **{animal_note['animal']}** as her fullness settles{faded_clause}."
+                    f"and walk with her while chatting about **{animal_note['animal']}** as her fullness settles{faded_clause}. "
+                    f"{sol_walk} *{walk_spoken}*"
                 )
                 ledger_lines.append(
                     f"- {spec['name']} was below 100% appetite and sipped herbal tea on a settling walk{faded_clause}. "
-                    f"State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF)."
+                    f"State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF). {sol_walk_led}"
                 )
                 continue
 
@@ -1053,6 +1100,15 @@ def resolve_player_choice(
             malf = spot["wardrobe_malfunction"]
 
             reaction_body = _describe_post_treat_bloat_vs_gain(cid, spot, res)
+            sol_feed, sol_feed_led = build_descriptive_slice_of_life_interaction(
+                cid=cid,
+                spot=spot,
+                action_kind="serve_over_capacity",
+                animal_note=animal_note,
+                rng=rng,
+                speech_memory=speech_memory,
+                player_name=player_name,
+            )
             spoken_line = improvise_heroine_turn_reaction(
                 cid=cid,
                 char_state=cstate,
@@ -1063,7 +1119,7 @@ def resolve_player_choice(
                 action_kind="serve_rich_treat",
                 animal_name=animal_note["animal"],
             )
-            paragraphs.append(f"{reaction_body} *{spoken_line}*")
+            paragraphs.append(f"{reaction_body}\n\n{sol_feed} *{spoken_line}*")
             ledger_lines.append(
                 f"- {spec['name']} (100% appetite -> ate to max) consumption outcome='{res['limit_outcome']}': {res['item_label']} "
                 f"(ate ~{res['servings_eaten']:.2f} of {res['servings_offered']:.1f} offered, left {res['servings_left_behind']:.1f} behind; "
@@ -1076,7 +1132,7 @@ def resolve_player_choice(
                 f"Outfit ({spot['outfit_label']}): {spot['outfit']} | Posture: {spot['posture']['label']} | "
                 f"Underwear ({spot['underwear_label']}): {spot['underwear']} [{spot['underwear_fit']['status_badge']}] | "
                 f"Rolls & Folds: {spot['anatomy_folds']['summary_badge']} | "
-                f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']}"
+                f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']} | {sol_feed_led}"
             )
 
     elif choice_type in ("oblivious_animal_comment", "heroine_animal_parallel"):
@@ -1147,15 +1203,24 @@ def resolve_player_choice(
                 animal_name=featured_animal_name,
             )
 
+            sol_anim, sol_anim_led = build_descriptive_slice_of_life_interaction(
+                cid=cid,
+                spot=spot,
+                action_kind=choice_type,
+                animal_note={"animal": featured_animal_name},
+                rng=rng,
+                speech_memory=speech_memory,
+                player_name=player_name,
+            )
             if m["bloat_vs_gain_state"] == "baseline_clean":
                 paragraphs.append(
                     f"**{spec['name']}** blinks at your serene, handsome face in disbelief as she {spot['posture']['prose']}, "
-                    f"wondering how your entire worldview revolves around round critters like **{featured_animal_name}**.{ate_stress_snack} *{spoken_line}*"
+                    f"wondering how your entire worldview revolves around round critters like **{featured_animal_name}**.{ate_stress_snack}\n\n{sol_anim} *{spoken_line}*"
                 )
             elif m["bloat_vs_gain_state"] == "bloat_only":
                 paragraphs.append(
                     f"**{spec['name']}** blushes over her temporarily rounded, post-treat tummy (+{m['bloat_waist_cm']:.1f} cm waist bloat "
-                    f"on an otherwise still-trim {m['true_weight_kg']:.1f} kg frame) as she {sol['fit_action']}.{ate_stress_snack} "
+                    f"on an otherwise still-trim {m['true_weight_kg']:.1f} kg frame) as she {sol['fit_action']}.{ate_stress_snack}\n\n{sol_anim} "
                     f"*{spoken_line}*"
                 )
             else:
@@ -1164,11 +1229,11 @@ def resolve_player_choice(
                     f"**{spec['name']}** flushes crimson, pressing a self-conscious hand to her {m['fit_status'].lower()} {spot['outfit']}{malf_tag} "
                     f"(+{m['true_gain_kg']:.1f} kg of permanent curves at {m['body_fat_pct']:.1f}% BF, plus +{m['bloat_waist_cm']:.1f} cm "
                     f"active bloat) as she {sol['fit_action']}—desperately hoping you didn't just compare her to a cozy, well-fed "
-                    f"{featured_animal_name.lower()}!{ate_stress_snack} *{spoken_line}*"
+                    f"{featured_animal_name.lower()}!{ate_stress_snack}\n\n{sol_anim} *{spoken_line}*"
                 )
             ledger_lines.append(
                 f"- {spec['name']}: {ledger_snack} State: {m['bloat_vs_gain_badge']} | True Weight {m['true_weight_kg']:.1f} kg "
-                f"({m['body_fat_pct']:.1f}% BF) | Posture: {spot['posture']['label']} | Malfunction: {malf['tier_badge']} — {malf['detail']}"
+                f"({m['body_fat_pct']:.1f}% BF) | Posture: {spot['posture']['label']} | Malfunction: {malf['tier_badge']} — {malf['detail']} | {sol_anim_led}"
             )
 
     elif choice_type == "light_tea_and_walk":
@@ -1195,30 +1260,39 @@ def resolve_player_choice(
                 else ""
             )
 
+            sol_walk, sol_walk_led = build_descriptive_slice_of_life_interaction(
+                cid=cid,
+                spot=spot,
+                action_kind="light_tea_and_walk",
+                animal_note=animal_note,
+                rng=rng,
+                speech_memory=speech_memory,
+                player_name=player_name,
+            )
+            spoken_line = improvise_heroine_turn_reaction(
+                cid=cid,
+                char_state=cstate,
+                metrics=m,
+                outfit=spot["outfit"],
+                location_id=location_id,
+                week=week,
+                action_kind="light_tea_and_walk",
+                animal_name=animal_note["animal"],
+            )
             if m["stage"] >= 2:
-                spoken_line = improvise_heroine_turn_reaction(
-                    cid=cid,
-                    char_state=cstate,
-                    metrics=m,
-                    outfit=spot["outfit"],
-                    location_id=location_id,
-                    week=week,
-                    action_kind="light_tea_and_walk",
-                    animal_name=animal_note["animal"],
-                )
                 paragraphs.append(
                     f"**{spec['name']}** sips the warm herbal infusion gratefully as her stomach and appetite settle{faded_clause}—only to privately realize "
                     f"that even as temporary bloat fades away, her {spot['outfit']} still triggers **{malf['tier_badge']}** ({m['resting_fit_status'].lower()}) across "
-                    f"her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF)! *{spoken_line}*"
+                    f"her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF)!\n\n{sol_walk} *{spoken_line}*"
                 )
             else:
                 paragraphs.append(
                     f"**{spec['name']}** feels noticeably lighter on the walk as her temporary fullness and post-meal heaviness settle right down{faded_clause}, "
-                    f"returning toward her {m['true_weight_kg']:.1f} kg frame in your zero-pressure company."
+                    f"easing toward her {m['true_weight_kg']:.1f} kg frame in your zero-pressure company.\n\n{sol_walk} *{spoken_line}*"
                 )
             ledger_lines.append(
                 f"- {spec['name']} sipped herbal tea and walked off bloat{faded_clause}. State: {m['bloat_vs_gain_badge']} | "
-                f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Posture: {spot['posture']['label']}, Malfunction: {malf['tier_badge']}."
+                f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), Posture: {spot['posture']['label']}, Malfunction: {malf['tier_badge']}. {sol_walk_led}"
             )
 
     elif choice_type == "massage_belly":
@@ -1276,25 +1350,34 @@ def resolve_player_choice(
                 animal_name=animal_note["animal"],
             )
 
+            sol_msg, sol_msg_led = build_descriptive_slice_of_life_interaction(
+                cid=cid,
+                spot=spot,
+                action_kind="massage_belly",
+                animal_note=animal_note,
+                rng=rng,
+                speech_memory=speech_memory,
+                player_name=player_name,
+            )
             if m["stage"] >= 2:
                 paragraphs.append(
                     f"**{spec['name']}** goes crimson to the tips of her ears at first—only to melt with an involuntary, "
                     f"relieved exhale beneath your warm, steady circular strokes{relief_clause}. As the tight stomach pressure "
                     f"and sluggish hunger hangover dissolve, her appetite gently wakes back up—even while her {spot['outfit']} "
                     f"still hugs her real permanent +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF, "
-                    f"**{malf['tier_badge']}**). *{spoken_line}*"
+                    f"**{malf['tier_badge']}**).\n\n{sol_msg} *{spoken_line}*"
                 )
             else:
                 paragraphs.append(
                     f"**{spec['name']}** flushes bright pink at your earnest offer, then lets out a soft, grateful sigh as the "
                     f"warm circular belly massage eases away her temporary fullness and lingering satiety hangover{relief_clause}, "
-                    f"leaving her feeling relaxed, comfortable, and ready for another bite if she wants one. *{spoken_line}*"
+                    f"leaving her feeling relaxed, comfortable, and ready for another bite if she wants one.\n\n{sol_msg} *{spoken_line}*"
                 )
 
             ledger_lines.append(
                 f"- {spec['name']} received a soothing belly massage{relief_clause}. State: {m['bloat_vs_gain_badge']} | "
                 f"True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF) | Hangover remaining: "
-                f"{m_res['hangover_remaining']:.2f} | Malfunction: {malf['tier_badge']}."
+                f"{m_res['hangover_remaining']:.2f} | Malfunction: {malf['tier_badge']}. {sol_msg_led}"
             )
 
     elif choice_type == "per_girl_custom":
@@ -1357,6 +1440,15 @@ def resolve_player_choice(
                 m = spot["metrics"]
                 malf = spot["wardrobe_malfunction"]
                 reaction_body = _describe_post_treat_bloat_vs_gain(cid, spot, res)
+                sol_pg_feed, sol_pg_feed_led = build_descriptive_slice_of_life_interaction(
+                    cid=cid,
+                    spot=spot,
+                    action_kind="serve_over_capacity",
+                    animal_note=animal_note,
+                    rng=rng,
+                    speech_memory=speech_memory,
+                    player_name=player_name,
+                )
                 spoken_line = improvise_heroine_turn_reaction(
                     cid=cid,
                     char_state=cstate,
@@ -1367,7 +1459,7 @@ def resolve_player_choice(
                     action_kind="serve_rich_treat",
                     animal_name=animal_note["animal"],
                 )
-                paragraphs.append(f"{lead_in} {reaction_body} *{spoken_line}*")
+                paragraphs.append(f"{lead_in} {reaction_body}\n\n{sol_pg_feed} *{spoken_line}*")
                 ledger_lines.append(
                     f"- [Targeted Action: {g_action}] {spec['name']} consumption outcome='{res['limit_outcome']}': {res['item_label']} "
                     f"(ate ~{res['servings_eaten']:.2f} of {res['servings_offered']:.1f} offered, left {res['servings_left_behind']:.1f} behind; "
@@ -1380,7 +1472,7 @@ def resolve_player_choice(
                     f"Outfit ({spot['outfit_label']}): {spot['outfit']} | Posture: {spot['posture']['label']} | "
                     f"Underwear ({spot['underwear_label']}): {spot['underwear']} [{spot['underwear_fit']['status_badge']}] | "
                     f"Rolls & Folds: {spot['anatomy_folds']['summary_badge']} | "
-                    f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']}"
+                    f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']} | {sol_pg_feed_led}"
                 )
 
             elif g_action == "light_tea_and_walk":
@@ -1395,34 +1487,43 @@ def resolve_player_choice(
                     if walk_res["bloat_faded_kg"] >= 0.05 or walk_res["kcal_walked_off"] >= 15
                     else ""
                 )
+                sol_pg_walk, sol_pg_walk_led = build_descriptive_slice_of_life_interaction(
+                    cid=cid,
+                    spot=spot,
+                    action_kind="light_tea_and_walk",
+                    animal_note=animal_note,
+                    rng=rng,
+                    speech_memory=speech_memory,
+                    player_name=player_name,
+                )
+                spoken_line = improvise_heroine_turn_reaction(
+                    cid=cid,
+                    char_state=cstate,
+                    metrics=m,
+                    outfit=spot["outfit"],
+                    location_id=location_id,
+                    week=week,
+                    action_kind="light_tea_and_walk",
+                    animal_name=animal_note["animal"],
+                )
                 if m["stage"] >= 2:
-                    spoken_line = improvise_heroine_turn_reaction(
-                        cid=cid,
-                        char_state=cstate,
-                        metrics=m,
-                        outfit=spot["outfit"],
-                        location_id=location_id,
-                        week=week,
-                        action_kind="light_tea_and_walk",
-                        animal_name=animal_note["animal"],
-                    )
                     paragraphs.append(
                         f"You brew a soothing cup of warm herbal tea for **{spec['name']}** and take an unhurried campus walk together while chatting "
                         f"about **{animal_note['animal']}**. She sips gratefully as her stomach and appetite settle{faded_clause}—only to privately "
                         f"realize that even as temporary bloat fades, her {spot['outfit']} still triggers **{malf['tier_badge']}** "
                         f"({m['resting_fit_status'].lower()}) across her permanently fuller {m['hips_cm']:.1f} cm hips and +{m['true_gain_kg']:.1f} kg "
-                        f"curves ({m['body_fat_pct']:.1f}% BF)! *{spoken_line}*"
+                        f"curves ({m['body_fat_pct']:.1f}% BF)!\n\n{sol_pg_walk} *{spoken_line}*"
                     )
                 else:
                     paragraphs.append(
                         f"You brew warm herbal tea for **{spec['name']}** and take a gentle walk together chatting about **{animal_note['animal']}**; "
-                        f"she feels noticeably lighter as her temporary fullness settles right down{faded_clause}, returning toward her "
-                        f"{m['true_weight_kg']:.1f} kg frame."
+                        f"she feels noticeably lighter as her temporary fullness settles right down{faded_clause}, easing toward her "
+                        f"{m['true_weight_kg']:.1f} kg frame.\n\n{sol_pg_walk} *{spoken_line}*"
                     )
                 ledger_lines.append(
                     f"- [Targeted Action: light_tea_and_walk] {spec['name']} sipped herbal tea and walked off bloat{faded_clause}. "
                     f"State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF), "
-                    f"Posture: {spot['posture']['label']}, Malfunction: {malf['tier_badge']}."
+                    f"Posture: {spot['posture']['label']}, Malfunction: {malf['tier_badge']}. {sol_pg_walk_led}"
                 )
 
             elif g_action == "massage_belly":
@@ -1440,6 +1541,15 @@ def resolve_player_choice(
                     pct_eased = int(round(m_res["hangover_eased"] * 100))
                     relief_parts.append(f"-{pct_eased}% satiety/hunger hangover eased")
                 relief_clause = f" ({', '.join(relief_parts)})" if relief_parts else " (soothing any lingering post-meal tightness)"
+                sol_pg_msg, sol_pg_msg_led = build_descriptive_slice_of_life_interaction(
+                    cid=cid,
+                    spot=spot,
+                    action_kind="massage_belly",
+                    animal_note=animal_note,
+                    rng=rng,
+                    speech_memory=speech_memory,
+                    player_name=player_name,
+                )
                 spoken_line = improvise_heroine_turn_reaction(
                     cid=cid,
                     char_state=cstate,
@@ -1456,29 +1566,39 @@ def resolve_player_choice(
                         f"(comparing it cheerfully to soothing sleepy **{animal_note['animal']}** pups). She goes crimson at first—then melts "
                         f"with a relieved exhale{relief_clause} as tight stomach pressure and hunger hangover dissolve, even while her "
                         f"{spot['outfit']} still hugs her permanent +{m['true_gain_kg']:.1f} kg curves ({m['body_fat_pct']:.1f}% BF, "
-                        f"**{malf['tier_badge']}**). *{spoken_line}*"
+                        f"**{malf['tier_badge']}**).\n\n{sol_pg_msg} *{spoken_line}*"
                     )
                 else:
                     paragraphs.append(
                         f"With earnest *ETHO-204* care, you give **{spec['name']}** a gentle circular belly massage while chatting about "
                         f"**{animal_note['animal']}**; blushing pink, she sighs gratefully as temporary fullness and satiety hangover ease "
-                        f"away{relief_clause}, leaving her relaxed and comfortable. *{spoken_line}*"
+                        f"away{relief_clause}, leaving her relaxed and comfortable.\n\n{sol_pg_msg} *{spoken_line}*"
                     )
                 ledger_lines.append(
                     f"- [Targeted Action: massage_belly] {spec['name']} received a soothing belly massage{relief_clause}. "
                     f"State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF) | "
-                    f"Hangover remaining: {m_res['hangover_remaining']:.2f} | Malfunction: {malf['tier_badge']}."
+                    f"Hangover remaining: {m_res['hangover_remaining']:.2f} | Malfunction: {malf['tier_badge']}. {sol_pg_msg_led}"
                 )
 
             else:
-                per_girl_action_summary[cid] = "Present nearby during shift (no direct action)"
+                per_girl_action_summary[cid] = "Present nearby during shift (shared slice-of-life moment)"
                 spot = _spot(cid)
                 m = spot["metrics"]
                 malf = spot["wardrobe_malfunction"]
+                sol_pg_idle, sol_pg_idle_led = build_descriptive_slice_of_life_interaction(
+                    cid=cid,
+                    spot=spot,
+                    action_kind="custom",
+                    animal_note=animal_note,
+                    rng=rng,
+                    speech_memory=speech_memory,
+                    player_name=player_name,
+                )
+                paragraphs.append(sol_pg_idle)
                 ledger_lines.append(
-                    f"- [No Direct Action Selected] {spec['name']} remains nearby in the scene without eating or receiving a targeted action this turn. "
+                    f"- [Nearby Slice-of-Life Moment] {spec['name']} lingers nearby in the scene. "
                     f"State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF) | "
-                    f"Posture: {spot['posture']['label']} | Malfunction: {malf['tier_badge']}."
+                    f"Posture: {spot['posture']['label']} | Malfunction: {malf['tier_badge']}. {sol_pg_idle_led}"
                 )
 
     elif choice_type == "delphine_belly_habit" and "delphine" in present_ids:
@@ -1576,13 +1696,24 @@ def resolve_player_choice(
                 f"Gently kneading and cradling the plush curve of her tummy and **{folds_badge}** with earnest baker's care, you nod "
                 f"approvingly and tell her it feels even softer and toastier than double-proofed maple brioche dough or a well-fed autumn "
                 f"{animal_note['animal'].lower()}—making Delphine bite her lip in flustered, heart-fluttering triumph while refusing to "
-                f"let go of your hands.{snack_clause} *{spoken}*"
+                f"let go of your hands.{snack_clause}"
             )
             ledger_lines.append(
                 f"Player Action (Delphine Stage {m['stage']} Belly-Play Habit): Delphine guides {player_name} to play with, knead, and rub "
                 f"her soft belly and waist rolls ({folds_badge}) under her {spot['outfit']} ({spot['underwear_label']} underneath), while "
                 f"{player_name} earnestly compares her plush tummy warmth to proofing brioche and {animal_note['animal']}. Malfunction: {malf['tier_badge']}."
             )
+        sol_delph, sol_delph_led = build_descriptive_slice_of_life_interaction(
+            cid="delphine",
+            spot=spot,
+            action_kind="delphine_belly_habit",
+            animal_note=animal_note,
+            rng=rng,
+            speech_memory=speech_memory,
+            player_name=player_name,
+        )
+        paragraphs.append(f"{sol_delph} *{spoken}*")
+        ledger_lines.append(sol_delph_led)
 
     elif choice_type == "sincere_moment":
         sincere_tpl = draw_from_speech_pool("sincere_leo", LEO_SINCERE_MOMENT_SPEECH, rng, speech_memory)
@@ -1635,13 +1766,22 @@ def resolve_player_choice(
                     action_kind="sincere_moment",
                     animal_name=animal_note["animal"],
                 )
+                sol_sinc, sol_sinc_led = build_descriptive_slice_of_life_interaction(
+                    cid=cid,
+                    spot=spot,
+                    action_kind="sincere_moment",
+                    animal_note=animal_note,
+                    rng=rng,
+                    speech_memory=speech_memory,
+                    player_name=player_name,
+                )
                 paragraphs.append(
                     f"**{spec['name']}** softens visibly at your quiet, handsome sincerity, her usual poise melting into a flustered "
-                    f"warmth as she {spot['posture']['prose']} and {sol['fit_action']}.{extra_bite} *{spoken_line}*"
+                    f"warmth as she {spot['posture']['prose']} and {sol['fit_action']}.{extra_bite}\n\n{sol_sinc} *{spoken_line}*"
                 )
                 ledger_lines.append(
                     f"- {spec['name']} was deeply charmed. State: {m['bloat_vs_gain_badge']} | True Weight {m['true_weight_kg']:.1f} kg "
-                    f"({m['body_fat_pct']:.1f}% BF) | Malfunction: {spot['wardrobe_malfunction']['tier_badge']}."
+                    f"({m['body_fat_pct']:.1f}% BF) | Malfunction: {spot['wardrobe_malfunction']['tier_badge']}. {sol_sinc_led}"
                 )
 
     else:
@@ -1781,22 +1921,31 @@ def resolve_player_choice(
                 animal_name=animal_note["animal"],
             )
 
+            sol_cust, sol_cust_led = build_descriptive_slice_of_life_interaction(
+                cid=cid,
+                spot=spot,
+                action_kind="serve_rich_treat" if is_fed_this_turn else "custom",
+                animal_note=animal_note,
+                rng=rng,
+                speech_memory=speech_memory,
+                player_name=player_name,
+            )
             if is_fed_this_turn and feed_res is not None:
                 cstate["flustered"] = min(100, cstate["flustered"] + (12 if mentions_fit or feed_res["stomach_fill_pct"] >= 100 else 7))
                 reaction_body = _describe_post_treat_bloat_vs_gain(cid, spot, feed_res)
-                paragraphs.append(f"{reaction_body} *{spoken_line}*")
+                paragraphs.append(f"{reaction_body}\n\n{sol_cust} *{spoken_line}*")
             elif mentions_fit:
                 cstate["flustered"] = min(100, cstate["flustered"] + 15)
                 paragraphs.append(
                     f"**{spec['name']}** gasps in flustered disbelief, instinctively {sol['fit_action']} "
                     f"({malf['tier_badge']} · {m['bloat_vs_gain_badge']} — {m['true_weight_kg']:.1f} kg true weight, "
-                    f"{m['body_fat_pct']:.1f}% BF, waist {m['resting_waist_cm']:.0f}→{m['waist_cm']:.0f} cm)! *{spoken_line}*"
+                    f"{m['body_fat_pct']:.1f}% BF, waist {m['resting_waist_cm']:.0f}→{m['waist_cm']:.0f} cm)!\n\n{sol_cust} *{spoken_line}*"
                 )
             else:
                 cstate["flustered"] = min(100, cstate["flustered"] + 6)
                 paragraphs.append(
                     f"**{spec['name']}** responds in signature slice-of-life fashion—{spot['posture']['prose']} while she {sol['fit_action']} "
-                    f"({m['bloat_vs_gain_badge']}). *{spoken_line}*"
+                    f"({m['bloat_vs_gain_badge']}).\n\n{sol_cust} *{spoken_line}*"
                 )
 
             ledger_lines.append(
@@ -1804,7 +1953,7 @@ def resolve_player_choice(
                 f"({m['true_gain_kg']:+.2f} kg permanent, {m['body_fat_pct']:.1f}% BF) | Posture: {spot['posture']['label']} | "
                 f"Underwear ({spot['underwear_label']}): {spot['underwear']} [{spot['underwear_fit']['status_badge']}] | "
                 f"Rolls & Folds: {spot['anatomy_folds']['summary_badge']} | "
-                f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']}"
+                f"Wardrobe Malfunction ({malf['tier_badge']} · {malf['replacement_badge']}): {malf['detail']} | {sol_cust_led}"
             )
 
     if active_event and active_event.get("id") in (

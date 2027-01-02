@@ -1166,3 +1166,355 @@ def pick_girl_tailored_leo_remark(
     target_cid = rng.choice(valid_ids)
     pool = LEO_GIRL_SPECIFIC_BANTER[target_cid]
     return draw_from_speech_pool(f"girl_banter_{target_cid}", pool, rng, speech_memory)
+
+
+# ---------------------------------------------------------------------------
+# DESCRIPTIVE SLICE-OF-LIFE INTERACTION & LEO'S UNFAILING SOFTNESS OBSERVATIONS
+# ---------------------------------------------------------------------------
+HEROINE_SOL_TEXTURE_PROFILES: Dict[str, Dict[str, Any]] = {
+    "delphine": {
+        "soft_zones_early": "the smooth curve of her hourglass waist and the warm lower swell just beneath her navel",
+        "soft_zones_mid": "her plush hourglass waist, softened upper arms, round cheeks, and generous couture-filling hips and thighs",
+        "soft_zones_heavy": "her pillowy waist rolls, velvety double-curved cheeks, thick plush thighs, and the heavy, doughy-soft belly resting warmly over her lap beneath her full bosom",
+        "slice_of_life_beats": {
+            "feed": [
+                "A flaky crescent of browned-butter pastry lands right on Delphine's collarbone as she savors another slow, velvet-eyed bite; leaning across the wood with a warm linen napkin, you gently brush a stray crumb from the edge of her saucer while watching the cushion beneath her settle deeper under her weight.",
+                "Steam from her porcelain cup curls up past Delphine's long champagne-blonde waves as her shoulders drop half an inch out of their practiced salon poise, her knees pressing softly together while she reaches for one more glazed bite.",
+                "Between quiet sips of velvety espresso foam, Delphine shifts her weight on the seat to find a more forgiving angle for her seams—her polished manicure lingering against her middle as the rich bakery warmth coaxes an unguarded, cozy sigh out of her.",
+            ],
+            "massage": [
+                "Candlelight and warm espresso-bar air wrap around the two of you as Delphine holds her breath, her champagne-blonde hair spilling across her shoulders while your flour-warmed palms settle directly over her midsection in slow, unhurried clockwise circles.",
+                "Up close, the faint scent of vanilla pastry cream and expensive Parisian perfume rises together as your warm thumbs trace gentle, steady arcs across Delphine's waist and tummy, feeling her tense posture melt inch by inch into the cushions.",
+            ],
+            "walk": [
+                "Walking step-for-step beside you with both hands wrapped around her warm paper tea sleeve, Delphine lets her brisk campus-queen stride slow to your unhurried pace as crisp Canadian air brushes rose-pink color across her cheeks.",
+                "As the two of you wander past quiet lamplit windows sipping fragrant herbal tea, every gentle step makes the fabric of Delphine's outfit move in a noticeably softer, fuller rhythm along her hips and waist.",
+            ],
+            "general": [
+                "Lingering close enough to the counter that the amber pendant lamp catches gold highlights in her champagne-blonde hair, Delphine rests one forearm near your open *ETHO-204* binder while the quiet clink of porcelain fills the pause between classes.",
+                "In the unhurried hush of the room, Delphine shifts closer on her seat, pretending to inspect your margin doodles while soaking in the warm brown-butter air and your calm, undivided company.",
+            ],
+        },
+    },
+    "nessa": {
+        "soft_zones_early": "her relaxed natural waist and the warm, yielding curve of her lower tummy above her hip crests",
+        "soft_zones_mid": "her squeezable flank love-handles, dimpling cheeks, cushioned upper arms, and cozy booth-filling hips and thighs",
+        "soft_zones_heavy": "her deep, pillowy waist and flank rolls, plump rosy cheeks, wide plush hips, and heavy, doughy-soft belly settling comfortably over her lap",
+        "slice_of_life_beats": {
+            "feed": [
+                "Propping one elbow beside her dog-eared psychology reader, Nessa dunks a warm corner of pastry straight through the thick cream foam, her amber eyes crinkling with contented amusement as she sinks deeper into the cushioned seat.",
+                "A tiny smear of sweet glaze catches at the corner of Nessa's smile as she exhales a slow, cozy breath, hooking one ankle comfortably beneath the seat while every rich bite visibly melts away the last trace of lecture-hall tension.",
+                "Between warm mouthfuls, Nessa leans sideways against the backrest with lazy café-regular familiarity, rubbing her thumb along the rim of her ceramic mug as her waistband hugs noticeably snugger around her middle.",
+            ],
+            "massage": [
+                "Nessa props her head back against the cushion trying to keep her usual wry, teasing smirk—only for her breath to catch into a soft, involuntary hum the second your warm, steady palms press gently into the plush give of her tummy and sides.",
+                "With her psychology binder pushed aside and the smell of cinnamon hanging in the warm air, your slow circular strokes sink smoothly into Nessa's waist and lower belly, coaxing all the tight post-meal pressure out of her posture.",
+            ],
+            "walk": [
+                "Strolling side-by-side at an easy, unhurried pace with her herbal tea warming her palms, Nessa bumps your shoulder lightly whenever you point out a plump campus critter, her wavy chestnut hair swaying softly around her cheeks.",
+                "As the fresh air cools the rim of her tea cup and her post-meal fullness settles comfortably down, Nessa walks close beside you with a relaxed sway that leaves every curve of her waist and hips unmistakable beneath her clothes.",
+            ],
+            "general": [
+                "Resting her chin lazily in one palm beside the sugar jar, Nessa watches you work with warm, crinkling amber eyes, tapping a quiet rhythm against her mug in no hurry whatsoever to head back to campus.",
+                "Sunlight catches the warm chestnut waves framing Nessa's face as she leans half an inch closer across the table to peek upside-down at your animal flashcards.",
+            ],
+        },
+    },
+    "ione": {
+        "soft_zones_early": "her smoothing athletic midsection where crisp ab lines are giving way to warm, yielding tummy softness",
+        "soft_zones_mid": "her cushioned waist, thick plush thighs and glutes pressing warmly together, and softer, rounder cheeks and shoulders",
+        "soft_zones_heavy": "her broad, pillowy ex-athlete belly rolls, plush love-handles, dimpled arms, and lush, deeply cushioned thighs and hips",
+        "slice_of_life_beats": {
+            "feed": [
+                "Bringing post-practice warmth right up to your table, Ione takes big, unpretentious bites of warm pastry and licks a drop of maple-butter glaze off her thumb with a bright grin, rolling her shoulders back as her seat creaks softly under her.",
+                "Ione wraps both hands around her steaming mug between hearty mouthfuls, swinging one sneaker lightly against the footrest while a happy, well-fed flush spreads from her lightly tanned cheeks down to her collarbone.",
+                "Setting down an empty fork only to eye the next warm piece you slide over, Ione exhales a deep, satisfied sigh that presses her belly and thighs noticeably firmer against every seam of her outfit.",
+            ],
+            "massage": [
+                "Usually all kinetic motion, Ione goes unexpectedly still as your espresso-warmed palms settle over her midsection—letting out a low, blissed-out breath as your slow clockwise circles knead gently through the warm fullness of her stomach.",
+                "Leaning back on her elbows so you can reach comfortably, Ione flushes under her sun-kissed tan as your thumbs trace smoothly from the center of her warm belly out toward her softened sides.",
+            ],
+            "walk": [
+                "Matching her normally brisk athlete's stride down to your gentle three-mile-an-hour ramble, Ione sips her warm herbal tea beside you, breathing in the crisp Canadian air as her post-feast tightness eases into comfortable warmth.",
+                "Walking close enough that her sleeve brushes yours along the quiet path, Ione stretches one arm lightly overhead between sips of tea—pulling her fabric taut across her softened midsection and fuller thighs.",
+            ],
+            "general": [
+                "Resting both forearms comfortably near your notebook with tousled burgundy-red hair framing her bright emerald grin, Ione leans in close enough that you can feel the healthy post-gym warmth radiating off her.",
+                "Drumming a cheerful beat on the wood beside her coaster, Ione cranes her neck happily to watch you dot tiny cocoa whiskers onto steamed milk foam.",
+            ],
+        },
+    },
+    "maelys": {
+        "soft_zones_early": "her once-razor-trim lower abdomen and the smooth, newly cushioned flare of her pear-shaped hips",
+        "soft_zones_mid": "her lushly widened pear hips, thick touching thighs pressing softly together, rounded lower tummy, and softer porcelain cheeks",
+        "soft_zones_heavy": "her sweeping, plushly cushioned pear hips and heavy thighs, soft horizontal waist rolls, and doughy lower-belly fold resting warmly over her lap",
+        "slice_of_life_beats": {
+            "feed": [
+                "With feline unhurried grace, Maëlys lifts each velvety spoonful of cream and pastry to her lips in near-total silence—only the soft, contented flutter of her dark lashes betraying how thoroughly she's indulging as her hips fill the cushion.",
+                "Tucking a lock of her sleek raven bob behind one ear, Maëlys savors the rich sweetness bite by slow bite, shifting her crossed legs smoothly as the fabric clings more intimately around her thighs and lower waist.",
+                "In the quiet corner glow, Maëlys sets her small fork down with a delicate porcelain clink and lets out a barely audible, velvet sigh of fullness, smoothing two pale fingers along the taut fabric at her hip.",
+            ],
+            "massage": [
+                "In the hush of the warm room, Maëlys's cool silver-gray eyes widen a fraction before half-closing like a contented cat's as your warm, unhurried palms glide in gentle clockwise circles over her soft lower tummy and waist.",
+                "Holding your wrist lightly at first as if to preserve her aloofness, Maëlys soon lets her grip soften completely, melting back into the seat cushions beneath the steady, soothing warmth of your hands.",
+            ],
+            "walk": [
+                "Gliding silently beside you with her warm herbal tea cradled between both pale hands, Maëlys matches your quiet, crowd-free pace—her dark bob catching the breeze while her plush lower hips and thighs sway softly with every step.",
+                "Away from campus noise, Maëlys sips her mint-scented infusion in peaceful companionship, noticing right alongside you how snugly her clothes continue hugging her hips and waist even as her stomach settles.",
+            ],
+            "general": [
+                "Turning a thin silver ring slowly around her finger in the window light, Maëlys sits closer to your station than she ever does to anyone else on campus, letting the scent of espresso and vanilla drift between you.",
+                "Without rattling her saucer once, Maëlys leans subtly across the polished wood, her cool gray gaze softening as she watches your pencil sketch round woodland critters.",
+            ],
+        },
+    },
+    "elowen": {
+        "soft_zones_early": "her petite midriff beneath her full bust and the sweet, newly rounded little pooch below her navel",
+        "soft_zones_mid": "her round cherub tummy, lush cardigan-straining bust, plump rosy cheeks, and soft thighs indenting her legwear",
+        "soft_zones_heavy": "her pillowy-round cherub belly resting over her lap, ultra-plush top-curvy bust, chubby dimpled cheeks, and soft stacked waist rolls",
+        "slice_of_life_beats": {
+            "feed": [
+                "Swinging her feet happily beneath the seat, Elowen spoons an extra dollop of whipped cream onto her pastry and gets a tiny fleck of vanilla right on the tip of her nose—giggling brightly as you reach over with a warm napkin to dab it off.",
+                "Elowen's pastel hair ribbon bobs as she takes another ecstatic, rosy-cheeked bite, cradling the warm plate with both hands while her petite frame settles noticeably heavier and cozier into the cushion.",
+                "Pausing only to snap a quick phone photo of your foam animal art, Elowen polishes off the rich crumbs and lets out a dreamy little 'mmph!' of pure sugar bliss as her tummy presses softly into her waistband.",
+            ],
+            "massage": [
+                "Squeaking a tiny pink-cheeked 'eep!' at first touch, Elowen quickly goes putty-soft against the cushion as your warm, flour-dusted palms trace gentle, rhythmic circles across her round little tummy.",
+                "Resting both small hands lightly over the backs of your wrists while her satin ribbon slips over one shoulder, Elowen lets out a sleepy, blissful sigh as your circular massage eases every bit of tight post-tart pressure.",
+            ],
+            "walk": [
+                "Trotting happily beside you with both hands wrapped around her warm herbal tea cup, Elowen points out cloud shapes and chirps questions about your *ETHO-204* notes while her rosy cheeks glow in the fresh air.",
+                "As her post-pastry tummy tightness settles gently during your slow walk together, Elowen bounces lightly beside your elbow—every petite, top-curvy contour of her bust, waist, and soft thighs hugging her outfit snugly.",
+            ],
+            "general": [
+                "Leaning eagerly beside your prep space with her oversized sketchbook resting by her knee, Elowen beams up at you with sparkling sky-blue eyes while inhaling the sweet scent of cinnamon and warm milk.",
+                "Twirling the end of a strawberry-blonde curl around one finger, Elowen watches your toothpick foam art with breathless studio-major admiration.",
+            ],
+        },
+    },
+    "yselle": {
+        "soft_zones_early": "her long aristocratic waist where crisp tailored lines are softening into a smooth, yielding curve",
+        "soft_zones_mid": "her waistcoat-straining bust, softened midsection, fuller porcelain cheeks, and wide, regal skirt-filling hips and thighs",
+        "soft_zones_heavy": "her lushly cushioned regal hips and thick thighs, soft horizontal torso rolls, heavy bust, and doughy-soft belly draping over her lap",
+        "slice_of_life_beats": {
+            "feed": [
+                "Aligning her pastry fork at ninety degrees before slicing off a neat geometric quarter, Yselle closes her violet eyes for one unguarded second as the warm brown-butter cream melts on her tongue—then immediately reaches for the next piece.",
+                "Even while attempting to maintain ruler-straight Debate President posture, Yselle exhales a slow, velvet breath between rich bites, shifting her hips subtly on the seat as her tailored seams pull tighter around her.",
+                "A tiny flake of pearl sugar clings to Yselle's lower lip while she reads over her fountain-pen notes, her composed expression softening visibly in the warm bakery glow as you slide a fresh warm napkin within easy reach.",
+            ],
+            "massage": [
+                "Clearing her throat in a valiant attempt to treat it like a strictly clinical digestive procedure, Yselle flushes vivid rose across her porcelain cheekbones the instant your warm palms begin slow, soothing circles over her belly.",
+                "Her ruler-straight spine finally yields against the cushion with a soft, trembling exhale as your steady, flour-warmed hands knead gently across the warm fullness and soft waist beneath her clothes.",
+            ],
+            "walk": [
+                "Walking beside you with her silver-white hair streaming smoothly down her back and a warm cup of herbal tea held primly in both hands, Yselle lets her brisk parliamentary stride slow into a peaceful campus stroll.",
+                "As the calming herbal infusion settles her stomach in the crisp air, Yselle glances down once at how snugly her outfit continues hugging her hips and bust with zero bloat excuse left to cite.",
+            ],
+            "general": [
+                "Laying her fountain pen neatly parallel to her saucer, Yselle lingers by your quiet corner long after finishing her constitutional outline, visibly unwound by the gentle clink of cups and your soft-spoken calm.",
+                "Sunlight catches Yselle's ruler-straight silver hair as she tilts her head slightly, listening to your earnest ethology musings with far warmer violet eyes than anyone at Debate Society ever sees.",
+            ],
+        },
+    },
+    "leonie": {
+        "soft_zones_early": "her overworked waist and lower tummy where crisp executive tailoring now meets a warm, yielding cushion",
+        "soft_zones_mid": "her cushioned midsection and squeezable flank love-handles, blazer-straining bust, rounder cheeks, and plush hips",
+        "soft_zones_heavy": "her deep, pillowy torso and flank rolls, heavy bust meeting her upper belly, plump cheeks, and wide plush hips filling every inch of her seat",
+        "slice_of_life_beats": {
+            "feed": [
+                "Setting her glowing event-planning tablet face-down for the first time all afternoon, Léonie takes a deep bite of warm pastry and lets her shoulders drop two full inches with a long, grateful sigh.",
+                "Her high emerald ponytail sways as she reaches absentmindedly for another rich piece between quiet breaths, her brisk coordinator tension melting into cozy bakery warmth as the cushion gives softly beneath her hips.",
+                "Brushing pastry flakes off her fingertips while you top off her warm cup, Léonie leans back for five peaceful minutes off the clock—her waistband and bodice hugging noticeably fuller around her middle.",
+            ],
+            "massage": [
+                "Checking the clock once out of pure habit before surrendering with a crimson blush, Léonie leans back and melts completely as your warm, steady palms trace slow clockwise circles across her tight, full midsection.",
+                "All the coiled deadline stress leaves Léonie's posture in one long, shaky exhale as your warm thumbs knead gently across her tummy and softened sides, leaving her rosy-cheeked and drowsily comfortable.",
+            ],
+            "walk": [
+                "Tucking her schedule tablet away to hold a warm paper cup of herbal tea with both hands, Léonie slows her rapid coordinator power-walk down to your peaceful stroll along the quiet walkway.",
+                "As her hasty post-meal fullness settles gently with each unhurried step beside you, the crisp fabric of Léonie's outfit still clings closely around her softened waist, flanks, and fuller hips.",
+            ],
+            "general": [
+                "Pausing beside your counter where nobody is chasing her about gala invoices, Léonie exhales a quiet breath of relief as the aroma of vanilla and roasted espresso wraps around her.",
+                "Resting one hip lightly against the stool edge with her dark-emerald ponytail over one shoulder, Léonie watches you organize sugar packets with an unguarded, fond half-smile.",
+            ],
+        },
+    },
+}
+
+
+def build_descriptive_slice_of_life_interaction(
+    cid: str,
+    spot: Dict[str, Any],
+    action_kind: str,
+    animal_note: Dict[str, Any],
+    rng: random.Random,
+    speech_memory: Optional[Dict[str, Any]] = None,
+    player_name: str = "Leo",
+) -> Tuple[str, str]:
+    """
+    Builds a rich, tactile slice-of-life interaction beat AND ensures Leo ALWAYS notices
+    when she is getting softer and ALWAYS mentions it out loud in warm, descriptive spoken dialogue.
+
+    Returns:
+      (narrative_prose_paragraph, ledger_summary_line)
+    """
+    prof = HEROINE_SOL_TEXTURE_PROFILES.get(cid, HEROINE_SOL_TEXTURE_PROFILES["delphine"])
+    first_name = spot.get("name", cid.title()).split()[0]
+    m = spot["metrics"]
+    malf = spot["wardrobe_malfunction"]
+    folds = spot.get("anatomy_folds", {})
+    outfit_desc = spot["outfit"]
+    stage = int(m.get("stage", 0))
+    gain_kg = float(m.get("true_gain_kg", 0.0))
+    bloat_cm = float(m.get("bloat_waist_cm", 0.0))
+    bvg = str(m.get("bloat_vs_gain_state", "baseline_clean"))
+    animal_str = animal_note.get("animal", "winter mammals")
+
+    if action_kind in ("serve_rich_treat", "serve_to_capacity", "serve_over_capacity"):
+        beat_cat = "feed"
+    elif action_kind in ("massage_belly", "delphine_belly_habit"):
+        beat_cat = "massage"
+    elif action_kind == "light_tea_and_walk":
+        beat_cat = "walk"
+    else:
+        beat_cat = "general"
+
+    sol_beat = draw_from_speech_pool(
+        f"sol_beat_{cid}_{beat_cat}",
+        prof["slice_of_life_beats"][beat_cat],
+        rng,
+        speech_memory,
+    )
+
+    if stage >= 5 or gain_kg >= 18.0:
+        zone_desc = prof["soft_zones_heavy"]
+    elif stage >= 2 or gain_kg >= 4.5:
+        zone_desc = prof["soft_zones_mid"]
+    else:
+        zone_desc = prof["soft_zones_early"]
+
+    # Tactile/visual cue of what Leo notices right now in this interaction
+    if beat_cat == "massage":
+        if gain_kg >= 18.0:
+            notice_prose = (
+                f"Even as the tight post-meal pressure eases beneath your warm palms, your fingers sink knuckle-deep into "
+                f"the unmistakable, pillowy-thick plushness of {zone_desc}—feeling how luxuriantly doughy and yielding her "
+                f"curves have grown underneath {outfit_desc}."
+            )
+        elif gain_kg >= 8.0:
+            notice_prose = (
+                f"Right under your warm, circular strokes, you immediately feel how even as temporary meal tightness melts away, "
+                f"there is a deep, plush cushion across {zone_desc}—yielding beneath your palms like warm, double-proofed brioche dough."
+            )
+        elif gain_kg >= 1.8:
+            notice_prose = (
+                f"As your warm palms glide slowly across her middle, you immediately notice how much smoother and more yielding "
+                f"{zone_desc} feel under your fingers compared to before—any sharp muscle edge replaced by a gentle, squeezable layer of real softness."
+            )
+        elif bloat_cm >= 0.6:
+            notice_prose = (
+                f"Under your warm circular strokes, you immediately notice how her usually flat stomach has rounded out into a warm, "
+                f"yielding post-pastry cushion beneath {outfit_desc}, softening smoothly under the heel of your palm as she exhales."
+            )
+        else:
+            notice_prose = (
+                f"Even at her trim baseline, your warm hands immediately feel the subtle, velvety give of her relaxed tummy and waist "
+                f"softening comfortably beneath your palms as all the campus stiffness melts out of her."
+            )
+    elif beat_cat == "walk":
+        if gain_kg >= 18.0:
+            notice_prose = (
+                f"Glancing over with warm, unhurried attention as you walk together, you can't help noticing that even as her stomach "
+                f"settles comfortably, {zone_desc} sway with plush, heavy softness inside her snug {outfit_desc} with every gentle step."
+            )
+        elif gain_kg >= 8.0:
+            notice_prose = (
+                f"Walking right beside her as the herbal tea settles her post-meal fullness, your eyes catch how {zone_desc} keep "
+                f"filling out her {outfit_desc} with genuine, round, lasting softness that doesn't walk off at all."
+            )
+        elif gain_kg >= 1.8:
+            notice_prose = (
+                f"Even as the fresh air and warm tea settle her stomach down, you notice right away in the daylight how {zone_desc} "
+                f"hold a visibly gentler, rounder, un-toned curve inside her {outfit_desc} than they used to."
+            )
+        else:
+            notice_prose = (
+                f"Walking side by side as her warm tea settles in, you notice the gentle, cozy softening around her waist and relaxed "
+                f"posture whenever she lingers away from campus stress with you."
+            )
+    else:
+        if gain_kg >= 18.0:
+            notice_prose = (
+                f"Watching her from just across arm's reach, your gaze lingers warmly on how {zone_desc} press and pillow softly against "
+                f"every seam of {outfit_desc} ({folds.get('summary_badge', 'plush rolls')}), her cheeks dimpling rounder with every breath."
+            )
+        elif gain_kg >= 8.0:
+            notice_prose = (
+                f"Up close in the warm light, you immediately notice how {zone_desc} have grown unmistakably fuller and plusher—her "
+                f"{outfit_desc} hugging a soft, squeezable curve at her waist and hips while her cheeks look noticeably rounder."
+            )
+        elif gain_kg >= 1.8:
+            notice_prose = (
+                f"Leaning close with your usual quiet attentiveness, you notice right away how {zone_desc} are smoothing out and filling "
+                f"her {outfit_desc} with a cozy, unmistakable new softness that wasn't there a couple weeks ago."
+            )
+        elif bloat_cm >= 0.6 or bvg == "bloat_only":
+            notice_prose = (
+                f"Looking over with earnest baker's attentiveness, you immediately spot how her warm, treat-filled tummy is pressing a "
+                f"soft, rounded little curve right against {outfit_desc}, easing out her waist into a cozy post-pastry cushion."
+            )
+        else:
+            notice_prose = (
+                f"Looking closely at her across the warm counter light, you notice even the subtle, early softening of her cheeks and "
+                f"waistline as rich café treats begin coaxing her trim frame toward cozier curves."
+            )
+
+    # Leo's direct spoken mention — ALWAYS spoken out loud, warm, earnest, and richly descriptive
+    if gain_kg >= 18.0:
+        spoken_pool = [
+            f"\"Whoa, {first_name}... you're getting so wonderfully soft lately,\" you murmur with completely earnest, glowing admiration, gesturing gently toward the plush give of her waist and cheeks in her snug outfit. \"Even when you just shift on the cushion, your cheeks, your arms, and the soft rolls around your waist press into the fabric like warm, double-proofed sweet brioche—just like {animal_str} at peak cozy winter plushness. It looks super comfortable on you.\"",
+            f"\"I keep noticing every time you stop by, {first_name}—you've gotten way softer and rounder all over,\" you say warmly, zero judgment and pure baker's awe in your voice as you look at how deeply her curves fill out her clothes. \"Look how snugly your seams hug your hips and how pillowy your tummy settles over your lap now, like whipped mascarpone cream. Honestly, that's textbook cozy mammal thriving.\"",
+            f"\"You really are getting softer every single week, {first_name},\" you tell her with an affectionate, unguarded smile, nodding toward her rosy full cheeks and cushioned waist rolls. \"Your waist and thighs have that warm, doughy-soft cushion where the cloth indents right in, kind of like {animal_str} curled up for December. You look ten times cozier and happier like this.\"",
+        ]
+    elif gain_kg >= 8.0:
+        spoken_pool = [
+            f"\"Hey, {first_name}, have you noticed how much softer you're getting lately?\" you ask with gentle, disarming sincerity, nodding toward the snug pull of her outfit across her waist and hips. \"Your cheeks are noticeably rounder when you smile, and your waist and hips have this super plush, velvety cushion pressing against your seams now—just like {animal_str} building up warm autumn reserves. It really suits you.\"",
+            f"\"You're getting noticeably softer all over, {first_name},\" you say warmly, resting your chin on your wrist with pure earnestness as you take in her fuller silhouette. \"Even before a big meal, your upper arms, thighs, and lower tummy fill out your clothes so softly—like sweet cream dough right when it finishes rising. You look really healthy and cozy.\"",
+            f"\"I noticed right when you sat down today, {first_name}—your waist and sides have gotten way softer and squishier than last month,\" you mention affectionately, completely oblivious to how brightly you're making her blush. \"The way your waistband indents into that soft curve on your hips reminds me of {animal_str} fluffing out for cold weather. My baking is definitely sticking with you in the best way.\"",
+        ]
+    elif gain_kg >= 3.6:
+        spoken_pool = [
+            f"\"Oh—{first_name}, you're definitely getting softer lately,\" you say with a warm, observant smile, glancing gently from her smoother jawline down to the snug contour at her waist. \"All those sharp campus edges around your middle smoothed right out, and you've got the cutest soft little lower-tummy curve and fuller hips filling out your clothes now—just like {animal_str} settling into autumn snack season.\"",
+            f"\"I can really tell you're getting softer week by week, {first_name},\" you remark earnestly while setting a warm napkin beside her hand. \"Look how gently your waist curves out below your ribs now, and how much more snugly your outfit hugs your hips and thighs without any loose slack. It has that warm, proofed-pastry softness to it.\"",
+            f"\"You know, {first_name}, your cheeks and your waist look noticeably softer today than they did a little while back,\" you mention with quiet, genuine fondness. \"There's a really cozy, yielding little cushion right below your waist seam now—kind of like {animal_str} right when they start storing up sweet seasonal calories.\"",
+        ]
+    elif gain_kg >= 1.2:
+        spoken_pool = [
+            f"\"Hey, {first_name}, I think you're starting to get noticeably softer around the middle,\" you say with quiet, earnest warmth, looking attentively at the smooth, un-toned drape of her waist. \"Those sharp, tense lines at your waist have smoothed into a much gentler, softer curve inside your outfit—just like {animal_str} relaxing once good foraging starts.\"",
+            f"\"You're getting a little softer lately, {first_name}—I noticed it right away when you shifted on the seat,\" you tell her with an unassuming, fond smile. \"Your waist and hips fill out the fabric more smoothly now, with a really gentle, warm give instead of looking all taut and stressed from classes.\"",
+        ]
+    elif bloat_cm >= 0.6:
+        spoken_pool = [
+            f"\"Whoa, look how soft and round your tummy got after eating, {first_name},\" you say with completely earnest baker's pride, glancing affectionately at the warm, yielding swell pressing against her waistband. \"Your stomach went from all taut to this super cozy, soft little pastry cushion right under your top—just like {animal_str} right after a rich afternoon feast. If you keep enjoying batches like this, that softness is going to stick around for sure.\"",
+            f"\"I can always tell when a batch turned out rich enough because your middle gets visibly softer and rounder right away, {first_name},\" you murmur warmly, nodding toward how snugly her waistband hugs her warm post-treat tummy. \"It has such a gentle, warm give to it now—exact same post-snack roundness {animal_str} get before an afternoon nap.\"",
+        ]
+    else:
+        spoken_pool = [
+            f"\"You always look like you're starting to soften up the second you sit down with warm pastries here, {first_name},\" you say with quiet, observant warmth, smiling at her relaxed cheeks and gentle waist contour. \"Even the faintest extra softness in your cheeks and around your waist makes you look ten times cozier—just like {animal_str} trading winter stress for warm shelter. Keep letting me bake for you and you'll be even softer soon.\"",
+            f"\"I noticed right away how much softer your cheeks and waist look once you're warmed up here, {first_name},\" you mention earnestly, leaning on your forearms with an affectionate smile. \"Every rich scone and breve adds a tiny bit more of that warm, proofed-dough softness—{animal_str} would totally approve.\"",
+        ]
+
+    leo_softness_quote = draw_from_speech_pool(
+        f"leo_soft_mention_{cid}_s{min(stage, 6)}_{beat_cat}",
+        spoken_pool,
+        rng,
+        speech_memory,
+    )
+
+    full_para = f"{sol_beat} {notice_prose} *{leo_softness_quote}*"
+    ledger_note = (
+        f"Slice-of-Life & Softness Observation ({first_name}): {player_name} explicitly noticed her getting softer "
+        f"({zone_desc}; +{gain_kg:.2f} kg permanent, +{bloat_cm:.1f} cm bloat, {malf['tier_badge']}) and mentioned it out loud: {leo_softness_quote}"
+    )
+    return full_para, ledger_note

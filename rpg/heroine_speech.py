@@ -151,18 +151,34 @@ HEROINE_SPEECH_PROFILES: Dict[str, Dict[str, Any]] = {
 def extract_live_garment_focus(outfit: str, bvg_state: str) -> str:
     """Extracts a concrete garment piece/fastener from the heroine's active outfit string for live improvisation."""
     low = outfit.lower()
-    if "ruby-velvet camisole slip" in low or "slip dress" in low:
-        return "this ruby-velvet slip dress and chain straps"
-    if "chantilly-lace" in low and "bustier" in low:
-        return "this sheer Chantilly-lace bustier and satin micro-mini"
+    if "torsolette" in low:
+        return "this boned lace torsolette and garter straps"
+    if "half-corset" in low or "waist-cincher" in low or "underbust" in low:
+        return "this boned corset cincher and lace straps"
+    if "balconette" in low and "garter" in low:
+        return "this Chantilly-lace balconette and garter belt"
+    if "bustier" in low and ("garter" in low or "stockings" in low or "thigh-high" in low):
+        return "this structured lace bustier and garter straps"
+    if "bustier" in low:
+        return "this fitted sweetheart bustier"
+    if "babydoll" in low or "chemise" in low:
+        return "this sheer plunging babydoll chemise"
+    if "teddy" in low or "bodysuit" in low:
+        return "this plunging lace teddy bodysuit"
+    if "peignoir" in low or ("robe" in low and ("bra" in low or "bustier" in low or "lace" in low)):
+        return "this parted silk robe and lace plunge set"
+    if "micro-slip" in low or "boudoir slip" in low or "slip dress" in low:
+        return "this bias-cut silk slip and delicate straps"
+    if "bralette" in low or "demi-bra" in low or "push-up" in low or "bandeau" in low:
+        return "this fitted plunge bralette and snug straps"
     if "cropped ivory angora wrap" in low or "velvet lounge shorts" in low:
-        return "this cropped angora wrap tie and velvet shorts"
+        return "this cropped wrap tie and velvet shorts"
     if "sapphire-silk plunge halter" in low:
         return "this plunging sapphire-silk halter dress"
     if "rose-champagne bodycon" in low or "keyhole" in low:
-        return "this off-shoulder keyhole bodycon knit"
-    if "satin robe" in low or "peignoir" in low or "bralette-and-tap-short" in low:
-        return "this silk-sashed satin robe and cranberry bralette"
+        return "this fitted keyhole bodice"
+    if "satin robe" in low:
+        return "this silk-sashed satin lounge robe"
     if "rain" in low or "storm-trench" in low or "waterproof" in low:
         return "this belted rain trench" if "bloat" not in bvg_state else "this rain-jacket waist belt"
     if "pinafore" in low or "milkmaid" in low or "sundress" in low or "skater skirt" in low:

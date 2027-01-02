@@ -1,7 +1,7 @@
 """
 Caldemere Café Chronicles — Slice-of-Life Streamlit RPG
 Featuring Live Daily Canadian Weather & Statutory/Campus Holiday Tracker, Canadian Event Foods & Places,
-691 Categorized Outfits (81–110 per Heroine across 7 Heroines), 42 Side-Angled Dynamic Postures (6 per Heroine),
+901 Categorized Outfits (111–140 per Heroine across 7 Heroines), 42 Side-Angled Dynamic Postures (6 per Heroine),
 Highlighted Wardrobe Malfunction Alerts (Tiers 0–4), and Trainable Consumption Limits.
 """
 
@@ -24,7 +24,7 @@ if _APP_ROOT and _APP_ROOT not in sys.path:
 
 # Thread-safe hot-reload guard: prevents concurrent Streamlit script-runner threads from
 # popping 'rpg' from sys.modules mid-import inside Python 3.12/3.13 importlib._load_unlocked
-_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v54"
+_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v57"
 _RPG_RELOAD_LOCK = sys.__dict__.setdefault("_caldemere_rpg_reload_lock", threading.RLock())
 with _RPG_RELOAD_LOCK:
     if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
@@ -1432,11 +1432,11 @@ with tab_play:
                     inv_pdays = int(game["characters"][inv_cid].get("private_days_with_leo", 0)) + 1
                     inv_req = int(HEROINE_REVEALING_UNLOCK_DAYS.get(inv_cid, 0))
                     if inv_cid == "ione" or inv_req == 0:
-                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **80 lingerie & private recovery-loft outfits** (Private Day #{inv_pdays})"
+                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **110 lingerie & private recovery-loft outfits** (Private Day #{inv_pdays})"
                     elif inv_pdays >= inv_req:
-                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **70 lingerie & fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
+                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **100 lingerie & fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
                     else:
-                        rev_note = f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 70 lingerie & revealing private outfits)"
+                        rev_note = f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 100 lingerie & revealing private outfits)"
                     st.info(
                         f"💝 **Milestone 1-on-1 Private Special-Event Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
                         f"**{next_inv['title']}**\n\n*{next_inv['invite_excuse']}*"
@@ -1482,12 +1482,12 @@ with tab_play:
                     next_pdays = int(game["characters"][tk_cid].get("private_days_with_leo", 0)) + 1
                     req_pdays = int(HEROINE_REVEALING_UNLOCK_DAYS.get(tk_cid, 0))
                     attire_note = (
-                        f"wearing one of her **70 lingerie & fairly revealing private outfits** (Private Day #{next_pdays} ≥ {req_pdays} min!)"
+                        f"wearing one of her **100 lingerie & fairly revealing private outfits** (Private Day #{next_pdays} ≥ {req_pdays} min!)"
                         if (req_pdays > 0 and next_pdays >= req_pdays)
                         else (
-                            f"cozy private loungewear (Private Day #{next_pdays}/{req_pdays} before her 70 lingerie & revealing private outfits unlock)"
+                            f"cozy private loungewear (Private Day #{next_pdays}/{req_pdays} before her 100 lingerie & revealing private outfits unlock)"
                             if req_pdays > 0
-                            else "in one of her 80 lingerie & private recovery-loft outfits"
+                            else "in one of her 110 lingerie & private recovery-loft outfits"
                         )
                     )
                     st.warning(
@@ -1546,7 +1546,7 @@ with tab_play:
             "Displays build-specific rolls/folds/muffin-tops/love-handles, categorized outfits & private looks, underwear sets with persistent break & replacement tracking, side/three-quarter non-leaning postures, and a 1-click copy Venice AI Qwen Image 3 Pro image & dynamic negative prompt."
         )
 
-        if any("qwen3_pro_v10" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
+        if any("qwen3_pro_v12" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
             refresh_scene_spotlights(game)
             scene = game["current_scene"]
 

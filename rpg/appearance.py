@@ -118,6 +118,36 @@ WARDROBE_LABELS: Dict[str, str] = {
     "after_close_39": "🕯️ Hideaway Lingerie #39: Black Satin & Champagne-Lace Gold-Clip Plunge Bustier",
     "after_close_40": "🕯️ Hideaway Lingerie #40: Ruby Chiffon Tie Shrug, Black Chantilly Plunge Bra & Garters",
     "after_close_41": "🕯️ Hideaway Lingerie #41: Royal-Blue Satin & Ivory-Lace Plunge Corset Bodysuit & Pearl Stockings",
+    "after_close_42": "🕯️ Hideaway Lingerie #42: Champagne Chantilly-Lace Balconette, Satin Garters & Ivory Silk Stockings",
+    "after_close_43": "🕯️ Hideaway Lingerie #43: Plunging Ruby Velvet & Black Eyelash-Lace Pearl-Hook Teddy",
+    "after_close_44": "🕯️ Hideaway Lingerie #44: Boned Midnight-Sapphire Silk Half-Corset & Seamed Stockings",
+    "after_close_45": "🕯️ Hideaway Lingerie #45: Translucent Blush-Gold Silk-Organza French-Lace Babydoll",
+    "after_close_46": "🕯️ Hideaway Lingerie #46: Open Black Chantilly Peignoir & Crimson Strappy Push-Up Garter Set",
+    "after_close_47": "🕯️ Hideaway Lingerie #47: Ribbon-Laced Emerald Satin Torsolette Corset & Black Stockings",
+    "after_close_48": "🕯️ Hideaway Lingerie #48: Whisper-Thin Ivory Silk Micro-Slip with Gold-Lace Plunge",
+    "after_close_49": "🕯️ Hideaway Lingerie #49: Pearl-Clasp Rose-Champagne Lace Bralette & Garter Waist-Cincher",
+    "after_close_50": "🕯️ Hideaway Lingerie #50: Keyhole Obsidian Satin-Lace Bodysuit Under Burgundy Chiffon Robe",
+    "after_close_51": "🕯️ Hideaway Lingerie #51: Strappy Cage-Front Royal-Plum Balconette & Lace Garter Skirt",
+    "after_close_52": "🕯️ Hideaway Lingerie #52: Deep-V Cranberry Eyelash-Lace Corset Cami & Satin Boyshorts",
+    "after_close_53": "🕯️ Hideaway Lingerie #53: Backless Champagne Silk & Chantilly-Lace Bow Halter Teddy",
+    "after_close_54": "🕯️ Hideaway Lingerie #54: Front-Hooked Sapphire Floral-Lace Longline Bustier & Stockings",
+    "after_close_55": "🕯️ Hideaway Lingerie #55: Translucent Rose-Ruby Tulle Boned-Satin Push-Up Babydoll",
+    "after_close_56": "🕯️ Hideaway Lingerie #56: Ivory & Gold Embroidered Tulle Balconette & Pearl Garter Set",
+    "after_close_57": "🕯️ Hideaway Lingerie #57: Front-Zip Black Satin Floral-Lace Corset Bodysuit & Stockings",
+    "after_close_58": "🕯️ Hideaway Lingerie #58: Low-Cut Wine-Berry Silk Gold-Chain & Black Eyelash-Lace Chemise",
+    "after_close_59": "🕯️ Hideaway Lingerie #59: Parted Ivory Chiffon Negligee & Emerald Satin Plunge Garter Set",
+    "after_close_60": "🕯️ Hideaway Lingerie #60: Boned Rose-Gold Underbust Corset & White Chantilly Plunge Set",
+    "after_close_61": "🕯️ Hideaway Lingerie #61: Plunging Dark-Amethyst Velvet & Noir-Lace Crystal-Clasp Teddy",
+    "after_close_62": "🕯️ Hideaway Lingerie #62: Strappy Gold-Hardware Crimson Satin Plunge Bra & Lace Thigh-Highs",
+    "after_close_63": "🕯️ Hideaway Lingerie #63: Translucent Midnight Chiffon Silver-Ribbon Empire Babydoll",
+    "after_close_64": "🕯️ Hideaway Lingerie #64: Pearl-Hooked Ivory Chantilly-Lace Bustier & Champagne Stockings",
+    "after_close_65": "🕯️ Hideaway Lingerie #65: High-Slit Black Silk Boudoir Slip with Ruby Lace Plunge Cups",
+    "after_close_66": "🕯️ Hideaway Lingerie #66: Front-Laced Burgundy Velvet Boudoir Corset & Black Lace Tap-Panties",
+    "after_close_67": "🕯️ Hideaway Lingerie #67: Sheer Champagne Floral-Lace Diamond-Cutout Pearl-Strap Teddy",
+    "after_close_68": "🕯️ Hideaway Lingerie #68: Sheer Emerald Organza Shrug & Black Satin Push-Up Garter Set",
+    "after_close_69": "🕯️ Hideaway Lingerie #69: Plunging Sapphire Satin Side-Laced Halter Lingerie Bodysuit",
+    "after_close_70": "🕯️ Hideaway Lingerie #70: Translucent Blush-Ivory Tulle Gold-Lace Plunge Babydoll",
+    "after_close_71": "🕯️ Hideaway Lingerie #71: Crimson & Gold French Chantilly-Lace Longline Bustier & Seamed Stockings",
     "ione_private_1": "⚡ Ione Private Loft #1: Plunging Emerald Mesh Bralette & Studio Micro-Shorts",
     "ione_private_2": "⚡ Ione Private Loft #2: Deep-Scoop Micro-Crop Tank & Low-Slung Recovery Shorts",
     "ione_private_3": "⚡ Ione Private Loft #3: Sheer-Panel Plunge Zip Crop Vest & Second-Skin Shorts",
@@ -198,6 +228,36 @@ WARDROBE_LABELS: Dict[str, str] = {
     "ione_private_78": "⚡ Ione Lingerie & Loft #78: Off-Shoulder Micro-Cropped Pine Hoodie & Black Lace Push-Up Set",
     "ione_private_79": "⚡ Ione Lingerie & Loft #79: High-Cut Black & Sapphire Sheer Mesh Boned-Plunge Bodysuit",
     "ione_private_80": "⚡ Ione Lingerie & Loft #80: Emerald Silk-Satin & Black Eyelash-Lace Boudoir Corset Garter Set",
+    "ione_private_81": "⚡ Ione Lingerie & Loft #81: Crimson Floral-Lace Balconette, Sporty Garters & Black Stockings",
+    "ione_private_82": "⚡ Ione Lingerie & Loft #82: Plunging Hunter-Green Satin & Black Eyelash-Lace Hook Teddy",
+    "ione_private_83": "⚡ Ione Lingerie & Loft #83: Boned Matte-Black Satin Half-Corset & Emerald Lace Stockings",
+    "ione_private_84": "⚡ Ione Lingerie & Loft #84: Translucent Sapphire Chiffon & Black Chantilly-Lace Babydoll",
+    "ione_private_85": "⚡ Ione Lingerie & Loft #85: Sheer Ivory Organza Peignoir & Wine-Red Strappy Push-Up Set",
+    "ione_private_86": "⚡ Ione Lingerie & Loft #86: Lace-Up Emerald Satin Sweetheart Torsolette & Sheer Stockings",
+    "ione_private_87": "⚡ Ione Lingerie & Loft #87: Whisper-Thin Ruby Silk Micro-Slip with Black Floral-Lace Plunge",
+    "ione_private_88": "⚡ Ione Lingerie & Loft #88: Silver-Clasp Forest Lace Bralette & Black Satin Garter Cincher",
+    "ione_private_89": "⚡ Ione Lingerie & Loft #89: Keyhole Black Satin & Emerald Lace Bodysuit Under Sheer Robe",
+    "ione_private_90": "⚡ Ione Lingerie & Loft #90: Strappy Cage-Front Crimson Balconette & Mesh-Lace Garter Skirt",
+    "ione_private_91": "⚡ Ione Lingerie & Loft #91: Deep-V Dark-Olive Eyelash-Lace Corset Cami & Satin Boyshorts",
+    "ione_private_92": "⚡ Ione Lingerie & Loft #92: Backless Emerald Silk & Black Lace Racerback Halter Teddy",
+    "ione_private_93": "⚡ Ione Lingerie & Loft #93: Front-Hooked Wine-Berry Lace Longline Bustier & Cutout Panties",
+    "ione_private_94": "⚡ Ione Lingerie & Loft #94: Translucent Crimson Tulle Boned-Black Push-Up Babydoll",
+    "ione_private_95": "⚡ Ione Lingerie & Loft #95: Ivory & Crimson Embroidered Tulle Balconette Garter Set",
+    "ione_private_96": "⚡ Ione Lingerie & Loft #96: Front-Zip Hunter-Green Satin Black-Lace Corset Bodysuit",
+    "ione_private_97": "⚡ Ione Lingerie & Loft #97: Low-Cut Sapphire Silk Silver-Ring & Black Lace Micro-Chemise",
+    "ione_private_98": "⚡ Ione Lingerie & Loft #98: Parted Black Chiffon Negligee & Emerald Satin Plunge Garter Set",
+    "ione_private_99": "⚡ Ione Lingerie & Loft #99: Boned Black Satin Underbust Corset & Ivory Chantilly Plunge Set",
+    "ione_private_100": "⚡ Ione Lingerie & Loft #100: Plunging Wine Velvet & Sheer Black-Lace Silver-Clasp Teddy",
+    "ione_private_101": "⚡ Ione Lingerie & Loft #101: Strappy Gold-Hardware Forest Satin Plunge Bra & Lace Thigh-Highs",
+    "ione_private_102": "⚡ Ione Lingerie & Loft #102: Translucent Pine Chiffon Black-Ribbon Empire Babydoll",
+    "ione_private_103": "⚡ Ione Lingerie & Loft #103: Silver-Hooked Ivory Chantilly-Lace Bustier & Black Stockings",
+    "ione_private_104": "⚡ Ione Lingerie & Loft #104: High-Slit Matte-Black Silk Slip with Emerald Lace Plunge",
+    "ione_private_105": "⚡ Ione Lingerie & Loft #105: Front-Laced Crimson Velvet Corset & Black Lace Tap-Panties",
+    "ione_private_106": "⚡ Ione Lingerie & Loft #106: Sheer Hunter-Green Floral-Lace Diamond-Cutout Strappy Teddy",
+    "ione_private_107": "⚡ Ione Lingerie & Loft #107: Sheer White Organza Shrug & Ruby Push-Up Balconette Garter Set",
+    "ione_private_108": "⚡ Ione Lingerie & Loft #108: Plunging Emerald Satin Side-Laced Halter Lingerie Bodysuit",
+    "ione_private_109": "⚡ Ione Lingerie & Loft #109: Translucent Charcoal Tulle Crimson-Lace Plunge Babydoll",
+    "ione_private_110": "⚡ Ione Lingerie & Loft #110: Signature Emerald & Gold Chantilly-Lace Longline Garter Set",
     "nessa_private_1": "🦊 Nessa Revealing Private #1: Plunging Cinnamon Wrap Crop & Velvet Micro-Shorts",
     "nessa_private_2": "🦊 Nessa Revealing Private #2: Open Burgundy Cashmere Bolero, Sheer Lace Bralette & Booty Shorts",
     "nessa_private_3": "🦊 Nessa Revealing Private #3: Backless Amber Keyhole Halter & Low-Slung Satin Shorts",
@@ -268,6 +328,36 @@ WARDROBE_LABELS: Dict[str, str] = {
     "nessa_private_68": "🦊 Nessa Lingerie & Private #68: Translucent Copper-Rose Tulle Boned-Cup Babydoll & Lace Briefs",
     "nessa_private_69": "🦊 Nessa Lingerie & Private #69: Front-Laced Burgundy Velvet Corset Vest & Satin-Lace Boyshorts",
     "nessa_private_70": "🦊 Nessa Lingerie & Private #70: Garnet Chantilly-Lace Longline Bustier & Satin Garter Stockings",
+    "nessa_private_71": "🦊 Nessa Lingerie & Private #71: Terracotta Eyelash-Lace Balconette, Copper Garters & Stockings",
+    "nessa_private_72": "🦊 Nessa Lingerie & Private #72: Plunging Honey-Amber Satin & Floral-Lace Ribbon Teddy",
+    "nessa_private_73": "🦊 Nessa Lingerie & Private #73: Boned Spiced-Cinnamon Satin Half-Corset & Cream Lace Stockings",
+    "nessa_private_74": "🦊 Nessa Lingerie & Private #74: Translucent Burgundy Chiffon Copper-Lace Plunge Babydoll",
+    "nessa_private_75": "🦊 Nessa Lingerie & Private #75: Sheer Caramel Organza Peignoir & Garnet Push-Up Garter Set",
+    "nessa_private_76": "🦊 Nessa Lingerie & Private #76: Ribbon-Laced Dark-Cherry Satin Torsolette & Brown Stockings",
+    "nessa_private_77": "🦊 Nessa Lingerie & Private #77: Whisper-Light Copper Silk Micro-Slip with Ivory Lace Plunge",
+    "nessa_private_78": "🦊 Nessa Lingerie & Private #78: Pearl-Clasp Champagne-Rust Lace Bralette & Garter Cincher",
+    "nessa_private_79": "🦊 Nessa Lingerie & Private #79: Keyhole Espresso Satin-Lace Bodysuit Under Cream Lace Robe",
+    "nessa_private_80": "🦊 Nessa Lingerie & Private #80: Strappy Cage-Front Spiced-Plum Balconette & Lace Garter Skirt",
+    "nessa_private_81": "🦊 Nessa Lingerie & Private #81: Deep-V Burnt-Sienna Eyelash-Lace Corset Cami & Boyshorts",
+    "nessa_private_82": "🦊 Nessa Lingerie & Private #82: Backless Warm-Amber Silk & Floral-Lace Bow Halter Teddy",
+    "nessa_private_83": "🦊 Nessa Lingerie & Private #83: Front-Hooked Mahogany Floral-Lace Longline Bustier & Stockings",
+    "nessa_private_84": "🦊 Nessa Lingerie & Private #84: Translucent Spiced-Berry Tulle Copper-Cup Push-Up Babydoll",
+    "nessa_private_85": "🦊 Nessa Lingerie & Private #85: Cream & Terracotta Embroidered Tulle Balconette Garter Set",
+    "nessa_private_86": "🦊 Nessa Lingerie & Private #86: Front-Zip Burgundy Satin Floral-Lace Corset Bodysuit",
+    "nessa_private_87": "🦊 Nessa Lingerie & Private #87: Low-Cut Chestnut Silk Brass-Ring & Eyelash-Lace Chemise",
+    "nessa_private_88": "🦊 Nessa Lingerie & Private #88: Parted Ivory Chiffon Negligee & Cinnamon Satin Garter Set",
+    "nessa_private_89": "🦊 Nessa Lingerie & Private #89: Boned Copper-Rose Underbust Corset & Cream Chantilly Set",
+    "nessa_private_90": "🦊 Nessa Lingerie & Private #90: Plunging Garnet Velvet & Black-Lace Brass-Clasp Teddy",
+    "nessa_private_91": "🦊 Nessa Lingerie & Private #91: Strappy Rust-Satin Plunge Bra & Lace-Top Thigh-Highs",
+    "nessa_private_92": "🦊 Nessa Lingerie & Private #92: Translucent Honey-Gold Chiffon Burgundy-Ribbon Babydoll",
+    "nessa_private_93": "🦊 Nessa Lingerie & Private #93: Pearl-Hooked Cream Chantilly-Lace Bustier & Bronze Stockings",
+    "nessa_private_94": "🦊 Nessa Lingerie & Private #94: High-Slit Dark-Burgundy Silk Slip with Copper Lace Plunge",
+    "nessa_private_95": "🦊 Nessa Lingerie & Private #95: Front-Laced Terracotta Velvet Corset & Cream Lace Tap-Panties",
+    "nessa_private_96": "🦊 Nessa Lingerie & Private #96: Sheer Cinnamon Floral-Lace Diamond-Cutout Ribbon Teddy",
+    "nessa_private_97": "🦊 Nessa Lingerie & Private #97: Sheer Copper Organza Shrug & Espresso Push-Up Garter Set",
+    "nessa_private_98": "🦊 Nessa Lingerie & Private #98: Plunging Spiced-Plum Satin Side-Laced Halter Bodysuit",
+    "nessa_private_99": "🦊 Nessa Lingerie & Private #99: Translucent Blush-Amber Tulle Burgundy-Lace Babydoll",
+    "nessa_private_100": "🦊 Nessa Lingerie & Private #100: Burgundy & Gold Chantilly-Lace Longline Bustier & Garters",
     "maelys_private_1": "🐈‍⬛ Maëlys Revealing Private #1: Plunging Obsidian Cowl Cami, Micro-Shorts & Sheer Kimono",
     "maelys_private_2": "🐈‍⬛ Maëlys Revealing Private #2: Boned Dark-Plum Plunge Bustier & Low-Rise Slit Silk Trousers",
     "maelys_private_3": "🐈‍⬛ Maëlys Revealing Private #3: Bare-Back Charcoal Keyhole Crop & High-Slit Satin Micro-Skirt",
@@ -338,6 +428,36 @@ WARDROBE_LABELS: Dict[str, str] = {
     "maelys_private_68": "🐈‍⬛ Maëlys Lingerie & Private #68: Translucent Smoke-Plum Tulle Boned-Satin Babydoll & Lace Briefs",
     "maelys_private_69": "🐈‍⬛ Maëlys Lingerie & Private #69: Front-Laced Noir Velvet Corset Vest & Amethyst Lace Boyshorts",
     "maelys_private_70": "🐈‍⬛ Maëlys Lingerie & Private #70: Couture Obsidian Chantilly-Lace Longline Bustier & Seamed Stockings",
+    "maelys_private_71": "🐈‍⬛ Maëlys Lingerie & Private #71: Dark-Amethyst Eyelash-Lace Balconette & Noir Stockings",
+    "maelys_private_72": "🐈‍⬛ Maëlys Lingerie & Private #72: Plunging Pewter Satin & Noir French-Lace Ribbon Teddy",
+    "maelys_private_73": "🐈‍⬛ Maëlys Lingerie & Private #73: Boned Obsidian Satin Half-Corset & Violet Lace Stockings",
+    "maelys_private_74": "🐈‍⬛ Maëlys Lingerie & Private #74: Translucent Midnight-Plum Chiffon Noir-Lace Babydoll",
+    "maelys_private_75": "🐈‍⬛ Maëlys Lingerie & Private #75: Sheer Charcoal Organza Peignoir & Amethyst Push-Up Set",
+    "maelys_private_76": "🐈‍⬛ Maëlys Lingerie & Private #76: Ribbon-Laced Dark-Violet Satin Torsolette & Sheer Stockings",
+    "maelys_private_77": "🐈‍⬛ Maëlys Lingerie & Private #77: Whisper-Thin Noir Silk Micro-Slip with Silver-Lace Plunge",
+    "maelys_private_78": "🐈‍⬛ Maëlys Lingerie & Private #78: Crystal-Clasp Smoke-Lilac Lace Bralette & Garter Cincher",
+    "maelys_private_79": "🐈‍⬛ Maëlys Lingerie & Private #79: Keyhole Obsidian Satin & Amethyst Lace Bodysuit Under Robe",
+    "maelys_private_80": "🐈‍⬛ Maëlys Lingerie & Private #80: Strappy Cage-Front Pewter Balconette & Black Lace Garter Skirt",
+    "maelys_private_81": "🐈‍⬛ Maëlys Lingerie & Private #81: Deep-V Noir Eyelash-Lace Crystal-Button Corset Cami",
+    "maelys_private_82": "🐈‍⬛ Maëlys Lingerie & Private #82: Backless Dark-Amethyst Silk & Black Lace Bow Teddy",
+    "maelys_private_83": "🐈‍⬛ Maëlys Lingerie & Private #83: Front-Hooked Charcoal Floral-Lace Longline Bustier & Stockings",
+    "maelys_private_84": "🐈‍⬛ Maëlys Lingerie & Private #84: Translucent Noir Tulle Pewter-Cup Push-Up Babydoll",
+    "maelys_private_85": "🐈‍⬛ Maëlys Lingerie & Private #85: Silver & Violet Embroidered Tulle Balconette Garter Set",
+    "maelys_private_86": "🐈‍⬛ Maëlys Lingerie & Private #86: Front-Zip Dark-Plum Satin Noir-Lace Corset Bodysuit",
+    "maelys_private_87": "🐈‍⬛ Maëlys Lingerie & Private #87: Low-Cut Charcoal Silk Silver-Chain & Noir Lace Chemise",
+    "maelys_private_88": "🐈‍⬛ Maëlys Lingerie & Private #88: Parted Smoke Chiffon Negligee & Obsidian Plunge Garter Set",
+    "maelys_private_89": "🐈‍⬛ Maëlys Lingerie & Private #89: Boned Dark-Violet Underbust Corset & Black Chantilly Set",
+    "maelys_private_90": "🐈‍⬛ Maëlys Lingerie & Private #90: Plunging Noir Velvet & Silver-Lace Crystal-Clasp Teddy",
+    "maelys_private_91": "🐈‍⬛ Maëlys Lingerie & Private #91: Strappy Silver-Hardware Amethyst Plunge Bra & Thigh-Highs",
+    "maelys_private_92": "🐈‍⬛ Maëlys Lingerie & Private #92: Translucent Pewter Chiffon Velvet-Ribbon Empire Babydoll",
+    "maelys_private_93": "🐈‍⬛ Maëlys Lingerie & Private #93: Silver-Hooked Noir Chantilly-Lace Bustier & Charcoal Stockings",
+    "maelys_private_94": "🐈‍⬛ Maëlys Lingerie & Private #94: High-Slit Obsidian Silk Slip with Violet Lace Plunge",
+    "maelys_private_95": "🐈‍⬛ Maëlys Lingerie & Private #95: Front-Laced Amethyst Velvet Corset & Noir Lace Tap-Panties",
+    "maelys_private_96": "🐈‍⬛ Maëlys Lingerie & Private #96: Sheer Charcoal Floral-Lace Diamond-Cutout Silver-Ring Teddy",
+    "maelys_private_97": "🐈‍⬛ Maëlys Lingerie & Private #97: Sheer Smoke Organza Shrug & Noir Push-Up Garter Set",
+    "maelys_private_98": "🐈‍⬛ Maëlys Lingerie & Private #98: Plunging Obsidian Satin Side-Laced Halter Lingerie Bodysuit",
+    "maelys_private_99": "🐈‍⬛ Maëlys Lingerie & Private #99: Translucent Dark-Violet Tulle Black-Lace Plunge Babydoll",
+    "maelys_private_100": "🐈‍⬛ Maëlys Lingerie & Private #100: Parisian Noir & Silver Chantilly-Lace Longline Garter Set",
     "elowen_private_1": "🍓 Elowen Revealing Private #1: Single-Ribbon Pink Bolero, Plunge Lace Bra & Ruffled Micro-Shorts",
     "elowen_private_2": "🍓 Elowen Revealing Private #2: Low Off-Shoulder Blush Crop Sweater & Gingham Micro-Skort",
     "elowen_private_3": "🍓 Elowen Revealing Private #3: Plunging Pastel-Berry Velvet Babydoll Cami & Satin Tap Shorts",
@@ -408,6 +528,36 @@ WARDROBE_LABELS: Dict[str, str] = {
     "elowen_private_68": "🍓 Elowen Lingerie & Private #68: Translucent Pastel-Lilac Tulle Push-Up Babydoll & Ruffled Briefs",
     "elowen_private_69": "🍓 Elowen Lingerie & Private #69: Front-Laced Strawberry Velvet Corset Vest & Lace-Trim Boyshorts",
     "elowen_private_70": "🍓 Elowen Lingerie & Private #70: Romantic Blush Chantilly-Lace Push-Up Bustier & Bow Garters",
+    "elowen_private_71": "🍓 Elowen Lingerie & Private #71: Strawberry-Pink Chantilly-Lace Balconette & White Bow Garter Set",
+    "elowen_private_72": "🍓 Elowen Lingerie & Private #72: Sheer Pastel-Peach Swiss-Dot Tulle Push-Up Babydoll & Lace Panties",
+    "elowen_private_73": "🍓 Elowen Lingerie & Private #73: Rosebud White Satin Half-Corset, Blush Tap Shorts & Thigh-Highs",
+    "elowen_private_74": "🍓 Elowen Lingerie & Private #74: Deep-Plunge Cherry & White Eyelet-Lace Ribbon-Laced Teddy",
+    "elowen_private_75": "🍓 Elowen Lingerie & Private #75: Sheer Cream Organza Shrug, Pastel-Rose Push-Up Bra & Garters",
+    "elowen_private_76": "🍓 Elowen Lingerie & Private #76: Pearl-Clasped Blush Velvet Bralette & White Lace Garter Micro-Skirt",
+    "elowen_private_77": "🍓 Elowen Lingerie & Private #77: Strawberry Silk-Charmeuse Micro-Slip with Cream Chantilly-Lace Cups",
+    "elowen_private_78": "🍓 Elowen Lingerie & Private #78: Front-Hooked Pastel-Lilac Lace Bustier, Bow Panties & Thigh-Highs",
+    "elowen_private_79": "🍓 Elowen Lingerie & Private #79: Keyhole Rose-Pink Lace Halter Bodysuit & Sheer White Peignoir",
+    "elowen_private_80": "🍓 Elowen Lingerie & Private #80: Cream Duchesse-Satin Push-Up Bra & Strawberry Ribbon Garter Set",
+    "elowen_private_81": "🍓 Elowen Lingerie & Private #81: Sheer Blush Floral-Tulle Pearl-Cup Babydoll & Ribbon Panties",
+    "elowen_private_82": "🍓 Elowen Lingerie & Private #82: Lace-Up Pastel-Pink Satin Torsolette & Sheer Pointelle Thigh-Highs",
+    "elowen_private_83": "🍓 Elowen Lingerie & Private #83: Strappy Strawberry Cage Plunge Bra & Ruffled White Satin Boyshorts",
+    "elowen_private_84": "🍓 Elowen Lingerie & Private #84: Translucent Cream Chiffon & Blush Chantilly-Lace Micro-Chemise",
+    "elowen_private_85": "🍓 Elowen Lingerie & Private #85: Single-Clasp Pink Velvet Bolero & Sheer White Floral-Lace Set",
+    "elowen_private_86": "🍓 Elowen Lingerie & Private #86: Plunging Peach & Cream Chantilly-Lace Heart-Cutout Teddy",
+    "elowen_private_87": "🍓 Elowen Lingerie & Private #87: Front-Zip Pastel-Rose Satin Bustier Bodysuit & Sheer Stockings",
+    "elowen_private_88": "🍓 Elowen Lingerie & Private #88: Off-Shoulder White Eyelet-Lace Bralette & Strawberry Garter Briefs",
+    "elowen_private_89": "🍓 Elowen Lingerie & Private #89: Parted Sheer Blush Tulle Robe & Cherry-Pink Push-Up Satin Set",
+    "elowen_private_90": "🍓 Elowen Lingerie & Private #90: Pearl-Ringed Cream Satin Halter, Blush Lace Garters & Stockings",
+    "elowen_private_91": "🍓 Elowen Lingerie & Private #91: Boned Strawberry Velvet & White Chantilly-Lace Bustier Set",
+    "elowen_private_92": "🍓 Elowen Lingerie & Private #92: Sheer Pastel-Rose Embroidered Tulle Balconette & Bow Garter Set",
+    "elowen_private_93": "🍓 Elowen Lingerie & Private #93: Deep-V White Pointelle & Lace Pearl-Button Boudoir Bodysuit",
+    "elowen_private_94": "🍓 Elowen Lingerie & Private #94: Tie-Front Sheer Strawberry Chiffon Top & Cream Lace Push-Up Set",
+    "elowen_private_95": "🍓 Elowen Lingerie & Private #95: Side-Hooked Blush Satin Eyelash-Lace Corset Cami & Thigh-Highs",
+    "elowen_private_96": "🍓 Elowen Lingerie & Private #96: Translucent Rose-Quartz Organza Push-Up Babydoll & Ribbon Briefs",
+    "elowen_private_97": "🍓 Elowen Lingerie & Private #97: Cherry-Blossom Lace Halter Bralette & Sheer White Ruffle Sarong",
+    "elowen_private_98": "🍓 Elowen Lingerie & Private #98: Front-Laced Cream Satin Cincher & Sheer Pink Floral-Lace Set",
+    "elowen_private_99": "🍓 Elowen Lingerie & Private #99: Low-Back Pastel-Strawberry Silk & White Lace Slit Micro-Slip",
+    "elowen_private_100": "🍓 Elowen Lingerie & Private #100: Couture Blush & Ivory Chantilly-Lace Push-Up Torsolette & Garters",
     "yselle_private_1": "⚖️ Yselle Revealing Private #1: Deep-Plunge Imperial-Plum Silk Wrap Crop & Velvet Micro-Shorts",
     "yselle_private_2": "⚖️ Yselle Revealing Private #2: Bare-Shoulder Navy Satin Plunge Corset Waistcoat & Slit Trousers",
     "yselle_private_3": "⚖️ Yselle Revealing Private #3: Backless Ivory Silk Keyhole Halter & Burgundy Velvet Micro-Skirt",
@@ -478,6 +628,36 @@ WARDROBE_LABELS: Dict[str, str] = {
     "yselle_private_68": "⚖️ Yselle Lingerie & Private #68: Translucent Midnight-Navy Tulle Boned-Ivory Babydoll & Briefs",
     "yselle_private_69": "⚖️ Yselle Lingerie & Private #69: Front-Laced Burgundy Velvet Corset Waistcoat & Ivory Boyshorts",
     "yselle_private_70": "⚖️ Yselle Lingerie & Private #70: Regal Imperial-Plum Chantilly-Lace Longline Bustier & Garters",
+    "yselle_private_71": "⚖️ Yselle Lingerie & Private #71: Oxblood Duchesse-Satin Brass-Clasp Balconette & Garter Set",
+    "yselle_private_72": "⚖️ Yselle Lingerie & Private #72: Translucent Amethyst Chiffon & Boned Black Lace Plunge Babydoll",
+    "yselle_private_73": "⚖️ Yselle Lingerie & Private #73: Front-Hooked Oxford-Navy Velvet Half-Corset & Seamed Stockings",
+    "yselle_private_74": "⚖️ Yselle Lingerie & Private #74: Deep-Plunge Imperial-Violet & Black French-Lace Ribbon Teddy",
+    "yselle_private_75": "⚖️ Yselle Lingerie & Private #75: Sheer Charcoal Organza Shrug, Burgundy Push-Up Bra & Garters",
+    "yselle_private_76": "⚖️ Yselle Lingerie & Private #76: Brass-Ringed Midnight-Navy Bralette & Black Lace Garter Skirt",
+    "yselle_private_77": "⚖️ Yselle Lingerie & Private #77: Ivory Duchesse-Satin Micro-Slip with Oxblood Chantilly-Lace Cups",
+    "yselle_private_78": "⚖️ Yselle Lingerie & Private #78: Front-Clasped Dark-Amethyst Floral-Lace Bustier & Sheer Stockings",
+    "yselle_private_79": "⚖️ Yselle Lingerie & Private #79: Keyhole Burgundy Lace Halter Bodysuit & Ivory Voile Peignoir",
+    "yselle_private_80": "⚖️ Yselle Lingerie & Private #80: Black & Plum Jacquard Push-Up Bra, Gold Garters & Seamed Stockings",
+    "yselle_private_81": "⚖️ Yselle Lingerie & Private #81: Sheer Midnight-Violet Tulle Gold-Button Babydoll & Lace Briefs",
+    "yselle_private_82": "⚖️ Yselle Lingerie & Private #82: Lace-Up Oxblood Duchesse-Satin Torsolette & Charcoal Stockings",
+    "yselle_private_83": "⚖️ Yselle Lingerie & Private #83: Strappy Cage-Front Oxford-Navy Plunge Bra & Ivory Satin Tap Shorts",
+    "yselle_private_84": "⚖️ Yselle Lingerie & Private #84: Translucent Wine-Plum Georgette & Black French-Lace Micro-Chemise",
+    "yselle_private_85": "⚖️ Yselle Lingerie & Private #85: Single-Hook Black Velvet Bolero & Imperial-Plum Floral-Lace Set",
+    "yselle_private_86": "⚖️ Yselle Lingerie & Private #86: Plunging Ivory & Black Chantilly-Lace Diamond-Cutout Teddy",
+    "yselle_private_87": "⚖️ Yselle Lingerie & Private #87: Front-Zip Dark-Navy Satin Mesh-Panel Bustier Bodysuit & Stockings",
+    "yselle_private_88": "⚖️ Yselle Lingerie & Private #88: Off-Shoulder Ivory Eyelash-Lace Bralette & Burgundy Garter Briefs",
+    "yselle_private_89": "⚖️ Yselle Lingerie & Private #89: Parted Sheer Black Tulle Robe & Amethyst Satin Push-Up Set",
+    "yselle_private_90": "⚖️ Yselle Lingerie & Private #90: Gold-Linked Imperial-Plum Halter, Black Lace Garters & Thigh-Highs",
+    "yselle_private_91": "⚖️ Yselle Lingerie & Private #91: Boned Oxblood Velvet & Ivory Chantilly-Lace Bustier Set",
+    "yselle_private_92": "⚖️ Yselle Lingerie & Private #92: Sheer Plum-Embroidered Black Tulle Balconette & Brass Garter Set",
+    "yselle_private_93": "⚖️ Yselle Lingerie & Private #93: Deep-V Midnight-Navy Silk & Lace Gold-Hook Boudoir Bodysuit",
+    "yselle_private_94": "⚖️ Yselle Lingerie & Private #94: Tie-Front Burgundy Organza Wrap & Ivory Chantilly-Lace Plunge Set",
+    "yselle_private_95": "⚖️ Yselle Lingerie & Private #95: Side-Hooked Amethyst Satin Eyelash-Lace Corset Cami & Stockings",
+    "yselle_private_96": "⚖️ Yselle Lingerie & Private #96: Translucent Charcoal Chiffon Boned-Plum Babydoll & Strappy Panties",
+    "yselle_private_97": "⚖️ Yselle Lingerie & Private #97: Crisscross Oxblood Lace Halter & Sheer Black Chiffon Micro-Sarong",
+    "yselle_private_98": "⚖️ Yselle Lingerie & Private #98: Front-Laced Black Duchesse-Satin Cincher & Sheer Violet Lace Set",
+    "yselle_private_99": "⚖️ Yselle Lingerie & Private #99: Low-Back Ivory Silk & Imperial-Plum Chantilly-Lace Micro-Slip",
+    "yselle_private_100": "⚖️ Yselle Lingerie & Private #100: Couture Imperial-Violet & Black Chantilly-Lace Boned Torsolette",
     "leonie_private_1": "📋 Léonie Revealing Private #1: Knotted Emerald Satin Blouse, Sheer Lace Plunge Bra & Micro-Shorts",
     "leonie_private_2": "📋 Léonie Revealing Private #2: Deep-V Forest-Green Off-Shoulder Wrap Crop & High-Cut Shorts",
     "leonie_private_3": "📋 Léonie Revealing Private #3: Boned Black Satin Plunge Bustier & Tight Pine-Velvet Micro-Skirt",
@@ -548,6 +728,36 @@ WARDROBE_LABELS: Dict[str, str] = {
     "leonie_private_68": "📋 Léonie Lingerie & Private #68: Translucent Bottle-Green Tulle Boned-Black Babydoll & Briefs",
     "leonie_private_69": "📋 Léonie Lingerie & Private #69: Front-Laced Black Velvet Corset Waistcoat & Emerald Boyshorts",
     "leonie_private_70": "📋 Léonie Lingerie & Private #70: Sleek Emerald & Black Chantilly-Lace Longline Bustier & Garters",
+    "leonie_private_71": "📋 Léonie Lingerie & Private #71: Malachite Duchesse-Satin Gold-Clasp Balconette & Garter Set",
+    "leonie_private_72": "📋 Léonie Lingerie & Private #72: Translucent Forest Chiffon & Boned Black French-Lace Babydoll",
+    "leonie_private_73": "📋 Léonie Lingerie & Private #73: Front-Hooked Bottle-Green Velvet Half-Corset & Seamed Stockings",
+    "leonie_private_74": "📋 Léonie Lingerie & Private #74: Deep-Plunge Hunter-Green & Black Stretch-Lace Ribbon Teddy",
+    "leonie_private_75": "📋 Léonie Lingerie & Private #75: Sheer Black Organza Shrug, Emerald Push-Up Bra & Gold Garters",
+    "leonie_private_76": "📋 Léonie Lingerie & Private #76: Gold-Ringed Dark-Pine Satin Bralette & Black Lace Garter Skirt",
+    "leonie_private_77": "📋 Léonie Lingerie & Private #77: Ivory Silk-Charmeuse Micro-Slip with Forest Chantilly-Lace Cups",
+    "leonie_private_78": "📋 Léonie Lingerie & Private #78: Front-Clasped Malachite Floral-Lace Bustier & Sheer Thigh-Highs",
+    "leonie_private_79": "📋 Léonie Lingerie & Private #79: Keyhole Hunter-Green Lace Halter Bodysuit & Sheer Black Peignoir",
+    "leonie_private_80": "📋 Léonie Lingerie & Private #80: Black & Emerald Jacquard Push-Up Bra & Gold-Buckle Garter Set",
+    "leonie_private_81": "📋 Léonie Lingerie & Private #81: Sheer Dark-Emerald Tulle Gold-Button Babydoll & Cheeky Briefs",
+    "leonie_private_82": "📋 Léonie Lingerie & Private #82: Lace-Up Forest Duchesse-Satin Torsolette & Sheer Black Stockings",
+    "leonie_private_83": "📋 Léonie Lingerie & Private #83: Strappy Cage-Front Black & Malachite Bra & Ivory Satin Tap Shorts",
+    "leonie_private_84": "📋 Léonie Lingerie & Private #84: Translucent Sage-Emerald Georgette & Black French-Lace Chemise",
+    "leonie_private_85": "📋 Léonie Lingerie & Private #85: Single-Clasp Emerald Velvet Bolero & Sheer Black Floral-Lace Set",
+    "leonie_private_86": "📋 Léonie Lingerie & Private #86: Plunging Ivory & Emerald Chantilly-Lace Diamond-Cutout Teddy",
+    "leonie_private_87": "📋 Léonie Lingerie & Private #87: Front-Zip Hunter-Green Satin Mesh-Panel Bustier Bodysuit",
+    "leonie_private_88": "📋 Léonie Lingerie & Private #88: Off-Shoulder Black Eyelash-Lace Bralette & Malachite Garter Briefs",
+    "leonie_private_89": "📋 Léonie Lingerie & Private #89: Parted Sheer Emerald Tulle Robe & Black Satin Push-Up Set",
+    "leonie_private_90": "📋 Léonie Lingerie & Private #90: Gold-Linked Bottle-Green Halter, Black Lace Garters & Thigh-Highs",
+    "leonie_private_91": "📋 Léonie Lingerie & Private #91: Boned Dark-Pine Velvet & Black Chantilly-Lace Bustier Set",
+    "leonie_private_92": "📋 Léonie Lingerie & Private #92: Sheer Malachite-Embroidered Black Tulle Balconette & Garter Set",
+    "leonie_private_93": "📋 Léonie Lingerie & Private #93: Deep-V Forest-Green Silk & Lace Gold-Hook Boudoir Bodysuit",
+    "leonie_private_94": "📋 Léonie Lingerie & Private #94: Tie-Front Black Organza Wrap & Emerald Chantilly-Lace Plunge Set",
+    "leonie_private_95": "📋 Léonie Lingerie & Private #95: Side-Hooked Malachite Satin Eyelash-Lace Corset Cami & Thigh-Highs",
+    "leonie_private_96": "📋 Léonie Lingerie & Private #96: Translucent Slate-Black Chiffon Boned-Emerald Babydoll & Panties",
+    "leonie_private_97": "📋 Léonie Lingerie & Private #97: Crisscross Hunter-Green Lace Halter & Sheer Black Chiffon Sarong",
+    "leonie_private_98": "📋 Léonie Lingerie & Private #98: Front-Laced Black Duchesse-Satin Cincher & Sheer Emerald Lace Set",
+    "leonie_private_99": "📋 Léonie Lingerie & Private #99: Low-Back Ivory Silk & Bottle-Green Chantilly-Lace Micro-Slip",
+    "leonie_private_100": "📋 Léonie Lingerie & Private #100: Couture Emerald & Black Chantilly-Lace Boned Torsolette",
 }
 
 UNDERWEAR_LABELS: Dict[str, str] = {
@@ -561,20 +771,46 @@ UNDERWEAR_LABELS: Dict[str, str] = {
 }
 
 
-def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
-    """Extracts concrete fasteners, waistbands, and cover-up props from any of the 261 outfits."""
+def _detect_garment_fasteners(outfit: str) -> Dict[str, Any]:
+    """Extracts exact 1-for-1 fasteners, waistbands, and midriff exposure from all 901 outfits (daytime, formal, and lingerie)."""
     low = outfit.lower()
-    is_cropped_top = any(
+    has_full_torso_piece = any(
         k in low
         for k in (
-            "crop top", "cropped ", "crop sweater", "cropped-wrap", "baby tee", "racerback crop", "micro-crop", "crop tank", "crop vest", "crop cami", "crop jersey", "bralette", "bandeau",
+            "gown", "dress", "ballgown", "chemise", "babydoll", "teddy", "bodysuit",
+            "torsolette", "jumpsuit", "romper", "pinafore", "sheath", "micro-slip", "boudoir slip", "lounge slip",
+        )
+    )
+    is_cropped_top = (not has_full_torso_piece) and any(
+        k in low
+        for k in (
+            "crop top", "cropped ", "crop sweater", "cropped-wrap", "baby tee", "racerback crop",
+            "micro-crop", "crop tank", "crop vest", "crop cami", "crop jersey", "micro-top", "micro-henley",
+            "micro-waistcoat", "micro-vest", "micro-wrap", "knotted high", "knotted right under", "knotted under",
+        )
+    )
+    is_two_piece_lingerie = (not has_full_torso_piece) and any(
+        k in low
+        for k in (
+            "balconette", "demi-bra", "push-up bra", "plunge bra", "underwire bra",
+            "bralette", "bandeau", "half-corset", "underbust", "longline bustier", "plunge bustier", "push-up bustier", "sweetheart bustier",
         )
     )
 
-    if "pearl" in low and "button" in low:
-        top_fastener = "delicate pearl buttons and cropped hem" if is_cropped_top else "delicate pearl blouse buttons"
+    if "pearl" in low and ("hook" in low or "clasp" in low):
+        top_fastener = "delicate pearl front hooks and structured underwire cups"
+    elif "pearl" in low and "button" in low:
+        top_fastener = "delicate pearl buttons and cropped hem" if is_cropped_top else "delicate pearl front buttons"
     elif "toggle" in low:
         top_fastener = "horn duffle-coat toggles and inner knit buttons"
+    elif "front-zip" in low or "quarter-zip" in low or "half-zip" in low or "parka" in low or "puffer" in low or "track jacket" in low:
+        top_fastener = "cropped front zipper slider and under-bust hem" if is_cropped_top else "single front zipper slider"
+    elif "front-hook" in low or "gold-hook" in low or "pearl-hook" in low or "front hooks" in low or "hook-and-eye" in low:
+        top_fastener = "front hook-and-eye clasps and structured cups"
+    elif "lace-up" in low or "front-laced" in low or "ribbon-laced" in low or "ribbon lacing" in low:
+        top_fastener = "front satin ribbon corset lacing and structured bodice seams"
+    elif "single-clasp" in low or "brass-clasp" in low or "gold-clasp" in low or "front-clasped" in low or "front brass clasp" in low or "front gold clasp" in low:
+        top_fastener = "single front metal clasp and bust seams"
     elif "blazer" in low or "coatigan" in low:
         top_fastener = "tailored blazer buttons and chest lapels"
     elif "tweed jacket" in low or "bouclé" in low:
@@ -584,31 +820,39 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
     elif "double-breasted" in low or "waistcoat" in low or ("vest" in low and "buttoned" in low):
         top_fastener = "structured waistcoat buttons"
     elif "tie-front" in low:
-        top_fastener = "knotted tie-front bodice ribbons and cropped under-bust hem"
+        top_fastener = "knotted tie-front ribbons and under-bust hem"
     elif "cardigan" in low:
         top_fastener = "cropped cardigan buttons and rib-knit hem" if is_cropped_top else "front cardigan buttons"
-    elif "quarter-zip" in low or "half-zip" in low or "zip" in low or "parka" in low or "puffer" in low or "track jacket" in low:
-        top_fastener = "cropped quarter-zip slider and under-bust hem" if is_cropped_top else "front zipper slider"
     elif "henley" in low:
-        top_fastener = "buttoned henley placket and cropped waffle-knit hem" if is_cropped_top else "buttoned henley chest placket"
-    elif "wrap" in low or "sash" in low or "belted" in low or "cinched" in low:
-        top_fastener = "cropped wrap-front tie and under-bust hem" if is_cropped_top else "cinched waist sash and bodice wrap"
+        top_fastener = "buttoned henley placket and cropped hem" if is_cropped_top else "buttoned henley chest placket"
+    elif "balconette" in low or "demi-bra" in low or "push-up bra" in low or "plunge bra" in low or "underwire bra" in low:
+        top_fastener = "structured underwire bra cups and center front gore"
+    elif "bralette" in low or "bandeau" in low:
+        top_fastener = "fitted bralette cups and snug underband"
+    elif "torsolette" in low or "half-corset" in low or "waist-cincher" in low:
+        top_fastener = "boned corset front seams and hook clasps"
     elif "bustier" in low:
-        top_fastener = "sheer lace sweetheart bustier hooks and underwire cups"
-    elif "slip dress" in low or ("plunging" in low and "camisole" in low):
-        top_fastener = "plunging velvet bust cups and thin gold chain straps"
+        top_fastener = "boned sweetheart bustier cups and front hooks"
+    elif "teddy" in low or "bodysuit" in low:
+        top_fastener = (
+            "knotted shirt front and plunging bodysuit cups"
+            if ("shirt" in low or "blouse" in low)
+            else "plunging bodysuit bust seams and fitted torso panels"
+        )
+    elif "babydoll" in low or "chemise" in low:
+        top_fastener = "plunging under-bust empire seam and structured cups"
+    elif "micro-slip" in low or "boudoir slip" in low or "lounge slip" in low or "slip dress" in low:
+        top_fastener = "plunging bias-cut bust cups and delicate shoulder straps"
+    elif "peignoir" in low or "satin robe" in low or "kimono" in low or ("robe" in low and "belted" in low):
+        top_fastener = "open parted robe lapels and inner plunge cups"
     elif "plunge halter" in low or "halter" in low:
-        top_fastener = "low-cut halter neck clasp and side bust seams"
+        top_fastener = "low-cut halter neck strap and side bust seams"
     elif "keyhole" in low or "bodycon" in low:
         top_fastener = "deep keyhole neckline clasp and clinging bodycon chest seams"
-    elif "peignoir" in low or "bralette-and-tap-short" in low or "satin robe" in low or "kimono" in low:
-        top_fastener = "loosely knotted silk wrap sash and plunging neckline clasp"
-    elif "babydoll" in low or "chemise" in low:
-        top_fastener = "sheer plunging under-bust satin ribbon tie and bodice seams"
-    elif "bodysuit" in low:
-        top_fastener = "sheer lace bodysuit plunge seams and knotted silk shirt buttons"
-    elif "overall" in low or "jumpsuit" in low:
-        top_fastener = "structured bodice straps and waist buttons"
+    elif "wrap" in low or "sash" in low or "belted" in low or "cinched" in low:
+        top_fastener = "cropped wrap-front tie and under-bust hem" if is_cropped_top else "cinched waist sash and bodice wrap"
+    elif "overall" in low or "jumpsuit" in low or "romper" in low:
+        top_fastener = "fitted bodice seams and waist closure"
     elif "milkmaid" in low or "pinafore" in low or "sundress" in low or "shirtdress" in low:
         top_fastener = "fitted bodice seams and front buttons"
     elif "corset" in low or "gown" in low or "bodice" in low or "sheath" in low:
@@ -616,39 +860,51 @@ def _detect_garment_fasteners(outfit: str) -> Dict[str, str]:
     elif "button-down" in low or "oxford shirt" in low or "poplin shirt" in low or "blouse" in low:
         top_fastener = "tailored blouse front buttons"
     elif is_cropped_top:
-        top_fastener = "cropped under-bust rib-knit hem and chest seams"
+        top_fastener = "cropped under-bust hem and chest seams"
     else:
         top_fastener = "ribbed knit hem and chest seams"
 
-    if "leggings" in low or "yoga pants" in low:
+    if "garter micro-skirt" in low or "micro-garter-skirt" in low:
+        bottom_fastener = "snug lace garter-skirt waistband and garter straps"
+    elif "garter belt" in low or "garter straps" in low or "four-strap garter" in low:
+        bottom_fastener = "fitted garter-belt waist band and matching panty elastic"
+    elif "micro-sarong" in low or "sarong" in low:
+        bottom_fastener = "side-tied sheer wrap sarong waist ribbon and panty elastic"
+    elif "leggings" in low or "yoga pants" in low:
         bottom_fastener = "high-waist stretch leggings waistband and outer hip seam"
     elif "joggers" in low or "sweatpants" in low:
         bottom_fastener = "high-rise jogger drawstring waistband and hip seam"
     elif "skort" in low:
-        bottom_fastener = "fitted athletic skort side-zipper and inner short seam"
-    elif "pleated" in low and "skirt" in low or "tartan" in low or "plaid" in low and "skirt" in low:
+        bottom_fastener = "fitted skort side-zipper and waistband"
+    elif ("pleated" in low and "skirt" in low) or "tartan" in low or ("plaid" in low and "skirt" in low):
         bottom_fastener = "pleated skirt side-hook and zipper"
     elif "skirt" in low:
-        bottom_fastener = "high-waisted skirt button and side seam"
+        bottom_fastener = "fitted skirt waistband and side seam"
     elif "jeans" in low or "denim" in low:
         bottom_fastener = "denim jeans top fly button and waistband"
     elif "culottes" in low or "chinos" in low or "trousers" in low or "slacks" in low or "cigarette pants" in low or "ankle pants" in low or "breeches" in low:
         bottom_fastener = "tailored trouser clasp and fly button"
-    elif "bike shorts" in low or "shorts" in low or "tap-short" in low:
-        bottom_fastener = "snug short waistband and outer hip seam"
-    elif "jumpsuit" in low or "overall" in low:
-        bottom_fastener = "tailored waist-to-hip side seam"
-    elif "slip dress" in low or "bodycon" in low:
-        bottom_fastener = "bias-cut thigh-slit hip seam"
-    elif "gown" in low or "dress" in low:
-        bottom_fastener = "fitted waist-to-hip dress seam"
+    elif "boyshorts" in low or "tap shorts" in low or "tap-short" in low or "booty shorts" in low or "hotpants" in low or "micro-shorts" in low or "bike shorts" in low or "shorts" in low:
+        bottom_fastener = "snug low-rise short waistband and outer hip seam"
+    elif has_full_torso_piece:
+        if "slip" in low or "bodycon" in low:
+            bottom_fastener = "bias-cut waist-to-hip side seam"
+        elif "teddy" in low or "bodysuit" in low or "torsolette" in low:
+            bottom_fastener = "high-cut bodysuit hip seams"
+        elif "babydoll" in low or "chemise" in low:
+            bottom_fastener = "sheer empire skirt drape and matching panty elastic"
+        else:
+            bottom_fastener = "fitted waist-to-hip dress seam"
+    elif "panties" in low or "briefs" in low or "knickers" in low or "thong" in low:
+        bottom_fastener = "delicate elastic panty side-straps and waistband"
     else:
         bottom_fastener = "tailored high-rise waistband"
 
     return {
         "top_fastener": top_fastener,
         "bottom_fastener": bottom_fastener,
-        "is_cropped_top": is_cropped_top,
+        "is_cropped_top": is_cropped_top or is_two_piece_lingerie,
+        "is_two_piece_lingerie": is_two_piece_lingerie,
     }
 
 
@@ -824,11 +1080,11 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
         {
             "id": "side_cross",
             "angle_deg": 45,
-            "label": "45° Front-Three-Quarter Hands-on-Hips Stance",
+            "label": "45° Front-Three-Quarter Confident Open-Arm Stance",
             "stress_zone": "zipper",
             "prose": (
-                "stands free in open space angled forward at a 45-degree front-three-quarter view toward the camera with her hands "
-                "planted on her outer hip crests and elbows angled outward, grinning confidently toward the viewer"
+                "stands free in open space angled forward at a 45-degree front-three-quarter view toward the camera with her elbows "
+                "angled lightly outward and both open hands poised cleanly just clear of her outer hips in open air, grinning confidently toward the viewer"
             ),
         },
         {
@@ -958,11 +1214,11 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
         {
             "id": "outdoor_winter",
             "angle_deg": 45,
-            "label": "45° Front-Three-Quarter Snowy Mitten Wave",
+            "label": "45° Front-Three-Quarter Snowy Cheerful Wave",
             "stress_zone": "zipper",
             "prose": (
                 "stands at a 45-degree front-three-quarter angle toward the camera on the open snowy path with rosy pink cheeks, "
-                "holding her pastry bag low at her side while waving cheerfully with her other mitten clear of her torso"
+                "one arm relaxed low clear of her hip while waving cheerfully with her other open hand raised beside her shoulder clear of her torso"
             ),
         },
     ],
@@ -1480,10 +1736,8 @@ def select_character_posture(
         pick_id = outdoor_pool[(week + day + slot_idx + d_step + ord(cid[0])) % len(outdoor_pool)]
         return dict(by_id.get(pick_id, postures[0]))
 
-    if location_id in ("gilded_finch", "vauclair_alcove", "holiday_hearth_lounge", "lantern_dice"):
-        indoor_pool = ["counter_perch", "booth_lounge", "forward_lean", "side_cross", "standing_poise"]
-    else:
-        indoor_pool = ["standing_poise", "side_cross", "booth_lounge", "forward_lean", "outdoor_winter"]
+    # All indoor cafés, private lofts/suites, ballrooms, libraries, and warm quad days strictly use indoor/open-floor poses (never snowy outdoor_winter!)
+    indoor_pool = ["counter_perch", "booth_lounge", "forward_lean", "side_cross", "standing_poise"]
 
     idx = (int(week) * 5 + int(day) * 3 + int(slot_idx) * 2 + d_step + sum(ord(c) for c in cid)) % len(indoor_pool)
     pick_id = indoor_pool[idx]
@@ -2587,31 +2841,31 @@ _QWEN3_CLEAN_PROPER_NOUNS: Tuple[Tuple[str, str], ...] = (
 # Ground-truth identities matched 1-to-1 with CHARACTERS in rpg/data.py (exact age, height/stature, hair, eyes, skin)
 _QWEN3_HEROINE_IDENTITY: Dict[str, str] = {
     "delphine": (
-        "tall, graceful 21-year-old adult woman (170 cm stature) with very long silky champagne-blonde hair cascading to her lower back, "
-        "brilliant sapphire-blue anime eyes with long dark lashes, and luminous porcelain-fair skin"
+        "tall, graceful 21-year-old adult woman (170 cm / 5'7\" stature) with very long, glossy champagne-blonde hair flowing in soft waves down to her lower back, "
+        "brilliant sapphire-blue anime eyes framed by long dark lashes, and luminous porcelain-fair skin"
     ),
     "nessa": (
-        "21-year-old adult woman of medium height (165 cm stature) with shoulder-length wavy chestnut-brown hair, "
-        "expressive warm amber anime eyes, and fair skin with warm undertones"
+        "21-year-old adult woman of medium height (165 cm / 5'5\" stature) with shoulder-length layered wavy warm chestnut-brown hair framing her face, "
+        "expressive golden-amber anime eyes, and fair skin with warm peachy undertones"
     ),
     "ione": (
-        "tall, athletic-framed 21-year-old adult woman (168 cm stature) with short tousled dark burgundy-red hair, "
+        "tall, athletic-framed 21-year-old adult woman (168 cm / 5'6\" stature) with short tousled chin-to-neck-length dark burgundy-crimson hair with sporty layered tips, "
         "bright emerald-green anime eyes, and lightly tanned sun-kissed skin"
     ),
     "maelys": (
-        "poised, fine-boned 21-year-old adult woman (167 cm stature) with sleek chin-length raven-black bobbed hair tucked neatly behind one ear, "
-        "cool silver-gray anime eyes, and smooth porcelain-pale skin"
+        "poised, fine-boned 21-year-old adult woman (167 cm / 5'6\" stature) with sleek chin-length straight raven-black bobbed hair neatly tucked behind one ear, "
+        "cool piercing silver-gray anime eyes, and smooth porcelain-pale skin"
     ),
     "elowen": (
-        "petite 19-year-old adult woman (163 cm stature) with long softly curled strawberry-blonde hair tied with a pastel satin ribbon, "
-        "bright sparkling sky-blue anime eyes, and fair skin with naturally rosy cheeks"
+        "petite 19-year-old adult woman (compact 163 cm / 5'4\" stature) with long softly curled pinkish-golden strawberry-blonde hair tied at the crown with a pastel-pink satin ribbon bow, "
+        "large sparkling sky-blue anime eyes, and fair skin with rosy pink cheeks"
     ),
     "yselle": (
-        "statuesque, tall 22-year-old adult woman (172 cm stature) with waist-length ruler-straight silver-white hair, "
+        "statuesque, tall 22-year-old adult woman (172 cm / 5'8\" stature with long legs and an elongated torso) with waist-length, center-parted, ruler-straight luminous silver-white hair, "
         "cool piercing violet-purple anime eyes, and porcelain-pale skin"
     ),
     "leonie": (
-        "tall, briskly poised 21-year-old adult woman (169 cm stature) with long dark emerald-green hair pulled into a high ponytail, "
+        "tall, briskly poised 21-year-old adult woman (169 cm / 5'6.5\" stature) with long dark emerald-green hair pulled tightly up into a crisp high ponytail cascading behind her shoulders, "
         "sharp golden-amber anime eyes, and lightly tanned skin"
     ),
 }
@@ -2709,44 +2963,44 @@ _QWEN3_WEIGHT_BANDS: Tuple[Tuple[float, str, str, str, str], ...] = (
     (
         21.5,
         "Band 13/18 · Early Stage 5 Softly Plump (+18.0–21.5 kg)",
-        "Early Stage 5: Graduating into softly plump proportions — full cheeks, soft double-chin curve, and heavy rounded belly brushing upper lap.",
-        "full round rosy cheeks and a soft double-chin contour",
-        "a softly plump, heavily cushioned feminine figure with thick soft arms, a large round soft belly whose lower curve begins brushing her upper lap while her full bust meets her upper belly, framed by plush waist rolls and wide hips",
+        "Early Stage 5 (+18.0–21.5 kg): Cohesive softly plump 2D anime build — cute plump rosy cheeks, soft under-chin curve, full bust meeting upper belly, soft waist rolls, and proportionate soft forearms & calves.",
+        "youthful cute 2D anime facial features with large expressive eyes, plump rosy cheeks, and a soft smooth under-chin cushion (completely free of wrinkles or aging)",
+        "a harmoniously proportioned, softly plump 2D anime feminine figure (+18 to 21.5 kg) with crisp ink linework separating every soft curve: rounded shoulders, thick soft upper arms tapering naturally into softly plump forearms and wrists, a heavy full bust resting with a clean drawn underbust crease above her soft upper belly, plush horizontal waist and flank rolls, a soft gravity-settled lower belly whose rounded underside gently brushes her upper lap/thighs (pliable and fleshy, never a stiff balloon), wide cushioned hips, and thick plush thighs with a clear inner-thigh lineart seam above proportionately full calves",
     ),
     (
         25.0,
         "Band 14/18 · Late Stage 5 Plump & Cushioned Rolls (+21.5–25.0 kg)",
-        "Late Stage 5: Clearly plump all over with plush waist rolls, soft double chin, and rounded lower belly resting onto her upper lap.",
-        "very full rosy cheeks and a soft rounded double chin",
-        "a clearly plump, deeply cushioned build with thick plush upper arms, a large heavy round belly resting softly onto her upper lap, distinct horizontal waist rolls, wide cushioned flanks, and broad hips with very thick thighs",
+        "Late Stage 5 (+21.5–25.0 kg): Clearly plump plus-size 2D anime figure — plush waist rolls, soft double-chin cushion, heavy lower belly resting onto upper lap, and full matching arms & legs.",
+        "youthful cute 2D anime features with expressive sparkling eyes, full round rosy cheeks, and a soft rounded under-chin contour",
+        "a clearly plump, deeply cushioned plus-size 2D anime feminine build (+21.5 to 25 kg) with clean anatomical lineart separation: plush rounded shoulders, thick soft upper arms and proportionately plump forearms (clearly separated from her torso), a heavy voluptuous bust resting naturally against her upper belly along a distinct drawn crease, defined soft horizontal waist rolls and wide cushioned love-handles, a heavy doughy-soft lower belly draping gently onto her upper lap/front thighs with gravity, and broad plush hips with very thick touching thighs and full cushioned calves",
     ),
     (
         33.0,
         "Band 15/18 · Stage 6 Deeply Plump Plus-Size (+25.0–33.0 kg)",
-        "Stage 6: Deeply plump plus-size silhouette with double-tiered soft waist rolls and heavy rounded lower-belly lap overlap.",
-        "chubby rosy cheeks and a soft cushioned double chin while preserving her recognizable anime eyes and features",
-        "a deeply plump, cushioned plus-size anime figure with thick plush upper arms, a heavy round lower-belly fold resting across her upper lap, double-tiered soft horizontal waist rolls, and wide plush hips and thighs",
+        "Stage 6 (+25.0–33.0 kg): Deeply plump plus-size 2D anime silhouette — cute youthful round face, double-tiered soft waist rolls, heavy lap-resting belly fold, and thick plush limbs.",
+        "a cute, youthful 2D anime face with bright expressive eyes, chubby rosy cheeks, and a soft cushioned double-chin contour without any facial aging",
+        "a deeply plump, cohesive plus-size 2D anime feminine figure (+25 to 33 kg) where head, limbs, and torso stay in balanced anime proportion: broad cushioned shoulders, thick plush upper arms and soft full forearms with crisp arm-to-torso ink separation, a very heavy full bust resting along a clean underbust fold over her upper belly, smooth double-tiered horizontal waist and flank rolls, a heavy gravity-draped lower-belly fold resting warmly across her upper lap and front thighs, and wide plush hips with thick thighs (separated by a crisp inner-thigh line) and full soft calves",
     ),
     (
         41.0,
         "Band 16/18 · Stage 7 Heavily Voluptuous & Doughy-Soft (+33.0–41.0 kg)",
-        "Stage 7: Heavily voluptuous, doughy-soft plus-size build with broad cushioned arms, stacked waist rolls, and wide draping belly fold.",
-        "full pillowy rosy cheeks and a clear soft double chin",
-        "a heavily voluptuous, doughy-soft plus-size anime figure with broad cushioned shoulders and arms, a large wide overhanging round belly draping across her upper thighs, deep double-tiered waist rolls, and expansive cushioned hips",
+        "Stage 7 (+33.0–41.0 kg): Heavily voluptuous, doughy-soft plus-size 2D anime build — pillowy cheeks, stacked soft waist rolls, wide gravity-draped belly apron, and matching thick forearms & calves.",
+        "a cute, youthful 2D anime face with expressive eyes, small delicate nose, full pillowy rosy cheeks, and a soft rounded double chin",
+        "a heavily voluptuous, doughy-soft plus-size 2D anime feminine figure (+33 to 41 kg) drawn with clean cel-shaded contour lines separating every curve: wide softly padded shoulders, thick pillowy upper arms and full soft forearms/wrists clearly distinct from her sides, a massive heavy bust resting along a defined crease atop her upper abdomen, deep smooth double-tiered waist and hip rolls, a wide soft overhanging lower-belly apron draping naturally with gravity across her upper thighs, and expansive cushioned hips with very thick plush thighs and proportionately full knees and calves",
     ),
     (
         50.0,
         "Band 17/18 · Stage 8 Lavishly Heavy & Pillowy-Round (+41.0–50.0 kg)",
-        "Stage 8: Lavishly heavy, pillowy-round plus-size figure with deep multi-tiered torso rolls and broad soft overhanging belly apron.",
-        "very full pillowy rosy cheeks and a prominent soft double chin",
-        "a lavishly heavy, pillowy-round plus-size anime silhouette with broad soft shoulders, thick doughy arms, a wide overhanging lower-belly apron resting deeply across her lap, deep multi-tiered stacked waist rolls, and very wide plush hips and thighs",
+        "Stage 8 (+41.0–50.0 kg): Lavishly heavy, pillowy-round plus-size 2D anime figure — youthful anime face, multi-tiered soft torso rolls, broad lap-draping belly apron, and thick cushioned limbs.",
+        "a cute, recognizable youthful 2D anime face with sparkling eyes, very full pillowy rosy cheeks, and a soft cushioned double chin (smooth poreless anime skin, zero wrinkles)",
+        "a lavishly heavy, pillowy-round plus-size 2D anime feminine silhouette (+41 to 50 kg) maintaining clean 2D anime lineart boundaries throughout: broad plush shoulders, very thick doughy upper arms tapering smoothly into plump forearms and soft hands with five clear fingers, an expansive heavy bust resting cleanly atop her upper belly roll, deep smooth multi-tiered horizontal waist and flank rolls, a broad soft overhanging lower-belly apron resting deeply across her lap/upper thighs, and very wide plush hips with thick cushioned thighs (cleanly divided by an inner-thigh seam) and full soft lower legs",
     ),
     (
         999.0,
         "Band 18/18 · Stage 9+ Sumptuously Massive Plus-Size (+50.0+ kg)",
-        "Stage 9+: Sumptuously massive, ultra-plump plus-size figure with deep stacked rolls and expansive heavy curves.",
-        "full pillowy rosy anime cheeks and a prominent soft double chin framing her expressive anime eyes",
-        "a sumptuously massive, ultra-plump plus-size anime figure with thick doughy-soft upper arms, a wide heavy overhanging apron belly draping deeply over her lap, deep stacked waist rolls, and breathtakingly wide plush hips and thighs",
+        "Stage 9+ (+50.0+ kg): Sumptuously massive, ultra-plump plus-size 2D anime figure — cute youthful anime face, deep stacked cel-shaded rolls, and cohesive full-body proportions.",
+        "a cute, youthful 2D anime face with large expressive eyes, full pillowy rosy cheeks, and a soft cushioned double chin rendered in smooth poreless cel shading",
+        "a sumptuously massive, ultra-plump plus-size 2D anime feminine figure (+50+ kg) rendered with clean, well-structured 2D anime ink contours so no limbs merge into her torso: wide deeply cushioned shoulders, very thick doughy-soft upper arms and plump forearms kept clearly distinct from her bust and sides, an ultra-full heavy bust resting along a crisp crease over her upper belly, deep smooth multi-tiered waist and flank rolls, a wide heavy gravity-draped belly apron resting deeply across her lap and thighs, and breathtakingly wide plush hips with massive soft thighs (cleanly separated by an inner-thigh line) and thick cushioned calves",
     ),
 )
 
@@ -2958,63 +3212,101 @@ def _build_qwen3_regional_proportion_clause(
             "Her +8 to 12.5 kg of weight distributes naturally across cheeks, plump arms, full bust, wider soft waist and flanks, wide hips, and thick touching thighs—with soft, natural subcutaneous lower-tummy padding and zero pregnant-like dome.",
         )
 
-    heavy = gain_kg >= 20.0
-    mid = gain_kg >= 13.0
+    if gain_kg < 18.0:
+        # Stage 4 (+12.5-18.0 kg): Visibly chubby head-to-calf proportions
+        late_s4 = gain_kg >= 15.2
+        roll_note = "a soft standing horizontal waist roll" if late_s4 else "a soft horizontal waist crease"
+        s4_map = {
+            "delphine": f"At Stage 4 her chubby-hourglass proportions stay balanced everywhere: plump cheeks, thick soft upper arms and smooth forearms, a large lush bust, {roll_note} with plush flank love-handles, pliable doughy-soft belly fullness, and wide lush hips with thick thighs and soft calves.",
+            "nessa": f"At Stage 4 her cozy chubby figure is evenly cushioned head to calf: plump cheeks, thick soft arms, a fuller soft bust, {roll_note} with squeezable love-handles and a doughy-soft tummy, and broad plush hips with thick thighs and calves.",
+            "ione": f"At Stage 4 her chubby ex-athletic build carries balanced fullness everywhere: plump cheeks, cushioned shoulders and thick soft arms, a full shapely bust, {roll_note} across a wide chubby midsection, and very thick plush thighs, glutes, hips, and calves.",
+            "maelys": f"At Stage 4 her bottom-heavy pear build stays naturally proportional: rounder cheeks, softly plump shoulders and upper arms (never thin), a gently fuller bust, {roll_note} and a soft rounded lower belly, and extra-wide chubby pear hips with very thick soft thighs and calves.",
+            "elowen": f"At Stage 4 her petite top-curvy build carries cohesive chubby roundness: plump rosy cheeks, short thick soft arms, a lush heavy bust, {roll_note} and a doughy round cherub tummy, and wide soft hips with thick thighs and calves.",
+            "yselle": f"At Stage 4 her tall 172 cm frame distributes chubby fullness smoothly from head to calf: plump cheeks, cushioned shoulders and thick soft arms, a fuller bust, {roll_note} along her wide soft torso, and broad chubby-curvy hips with thick thighs and soft calves.",
+            "leonie": f"At Stage 4 her torso-and-hip chubby build stays cohesive across limbs and core: plump cheeks, thick soft arms, a heavy bust, {roll_note} with prominent flank padding and doughy belly fullness, and wide curvy hips with thick thighs and soft calves.",
+        }
+        return s4_map.get(cid, f"Her Stage-4 chubby fullness distributes evenly across plump arms, full bust, {roll_note}, wide hips, and thick thighs and calves.")
+
+    # Stages 5 through 9+ (+18.0 to +50.0+ kg): Granular 4-tier plus-size anime regional scaling with strict forearm/calf balance
+    ps_tier = 3 if gain_kg >= 41.0 else (2 if gain_kg >= 33.0 else (1 if gain_kg >= 25.0 else 0))
+    limb_sync = (
+        "keeping her forearms, wrists, knees, and calves proportionately plump and cushioned in clean 2D anime lineart so limbs never look thin or merge into her torso"
+    )
     if cid == "maelys":
-        bust_tier = "fuller rounded bust" if heavy else ("gently fuller bust" if mid else "modest softly filled-out bust")
-        hip_tier = "very wide, heavy plush pear-shaped hips, thick thighs, and a heavy rounded lower belly" if heavy else (
-            "wide, chubby pear-shaped hips, thick soft thighs, and a rounded soft lower belly" if mid else
-            "noticeably wider pear-shaped hips, thick touching thighs, and a softly rounded lower tummy"
+        tiers = (
+            "softly plump shoulders and upper arms, a fuller rounded bust, soft horizontal waist rolls, and extra-wide plush pear hips, heavy glutes, a soft lower belly brushing her lap, and very thick plush thighs",
+            "thick plush shoulders and arms, a full heavy bust resting over her upper belly, double-tiered soft waist rolls, and deeply cushioned wide pear hips with a heavy lap-resting lower belly and massive soft thighs",
+            "broad doughy-soft shoulders and thick arms, a heavy full bust, stacked soft waist rolls, and sweeping wide plus-size pear hips, heavy thighs, and a wide soft overhanging lower-belly apron",
+            "deeply cushioned shoulders and very thick doughy arms, a large heavy bust, deep multi-tiered waist rolls, and monumentally wide plush pear hips and thighs beneath a broad gravity-draped belly apron",
         )
-        return f"Her weight follows a bottom-heavy pear distribution where her shoulders and upper ribcage stay comparatively narrower with a {bust_tier}, while fullness concentrates into {hip_tier}."
+        return f"Her plus-size pear distribution keeps her upper frame slightly narrower than her lower body yet fully cushioned with {tiers[ps_tier]}, {limb_sync}."
     if cid == "ione":
-        bust_tier = "full heavy chest" if heavy else ("fuller shapely bust" if mid else "shapely medium-full bust")
-        core_tier = "thick plushly cushioned midsection" if heavy else ("chubby rounded midsection" if mid else "softly rounded midsection")
-        leg_tier = "very thick plush thighs, heavy rounded glutes, and wide cushioned hips" if heavy else "thick powerful-turned-soft thighs, full rounded glutes, and wide curvy hips"
-        return f"Her weight follows an athletic lower-body-dominant distribution with a {bust_tier}, {core_tier}, and {leg_tier}."
+        tiers = (
+            "broad cushioned shoulders and thick soft arms, a full heavy chest meeting her upper belly, plush waist rolls, and massive powerful-turned-plush thighs, wide hips, and full glutes",
+            "broad plush shoulders and thick arms, a heavy bust resting on her upper abdomen, double-tiered soft waist rolls, a lap-resting lower-belly fold, and deeply cushioned plus-size hips, glutes, and thighs",
+            "wide doughy-soft shoulders and thick pillowy arms, a massive bust, deep double-tiered torso rolls, a wide draping belly apron, and expansive plush thighs and hips",
+            "expansive cushioned shoulders and very thick doughy arms, an ultra-heavy bust, multi-tiered stacked waist rolls, a broad lap-draping belly apron, and monumentally thick plush thighs and hips",
+        )
+        return f"Her plus-size lower-body-dominant build pairs {tiers[ps_tier]}, {limb_sync}."
     if cid == "elowen":
-        bust_tier = "very large heavy bust" if heavy else ("lush heavy bust" if mid else "large full rounded bust")
-        belly_tier = "plump overhanging cherub belly" if heavy else ("chubby round cherub tummy" if mid else "softly rounded tummy")
-        return f"On her compact petite frame, her weight concentrates in a top-curvy cherubic silhouette with a {bust_tier}, cushioned upper arms, and a {belly_tier} above soft rounded hips and thighs."
+        tiers = (
+            "short thick cushioned arms, a very large lush bust resting against her upper belly, soft waist rolls, and a round plump cherub belly brushing her upper lap above wide soft hips and thick thighs",
+            "thick plush arms, a massive heavy bust resting on her upper belly, double-tiered soft waist rolls, and a heavy round lower-belly fold resting across her lap above wide plush hips and thick thighs",
+            "thick pillowy arms, an ultra-lush heavy bust, deep stacked waist rolls, and a wide doughy overhanging belly apron draping over compact wide hips and thick plush thighs",
+            "very thick doughy-soft arms, a sumptuously massive bust, deep multi-tiered torso rolls, and a broad pillowy belly apron draping deeply across her lap above wide cushioned hips and thighs",
+        )
+        return f"On her compact 163 cm petite frame, her top-curvy plus-size proportions feature {tiers[ps_tier]}, {limb_sync}."
     if cid == "delphine":
-        bust_tier = "massive heavy voluptuous bust" if heavy else ("large lush voluptuous bust" if mid else "full voluptuous bust")
-        waist_tier = "thick, deeply cushioned hourglass midsection and wide plush hips" if heavy else (
-            "chubby, softly rolled hourglass waist and wide lush hips" if mid else "softly thickened hourglass waist and wide curvy hips"
+        tiers = (
+            "thick plush arms, a large voluptuous bust meeting her upper belly, a deeply cushioned yet curve-indented hourglass waist with soft horizontal rolls, a rounded belly brushing her lap, and wide plush hips and thick thighs",
+            "thick cushioned arms, a massive voluptuous bust resting on her upper abdomen, double-tiered soft hourglass waist and flank rolls, a heavy lap-resting belly fold, and wide lush plus-size hips and thighs",
+            "broad pillowy arms, an expansive voluptuous bust, deep double-tiered waist rolls framing a heavy voluptuous hourglass silhouette, a wide overhanging belly fold, and broad plush hips and thighs",
+            "very thick doughy arms, a sumptuously massive bust, deep multi-tiered waist and flank rolls, a broad gravity-draped belly apron, and breathtakingly wide voluptuous plus-size hips and thighs",
         )
-        return f"Her weight follows a voluptuous hourglass distribution with a {bust_tier} and {waist_tier}."
+        return f"Her plus-size voluptuous hourglass distribution features {tiers[ps_tier]}, {limb_sync}."
     if cid == "nessa":
-        bust_tier = "large full bust" if heavy else ("fuller soft bust" if mid else "softly fuller bust")
-        mid_tier = "heavy pillowy round belly and deep cushioned love-handles" if heavy else (
-            "plush chubby round tummy and squeezable flank love-handles" if mid else "softly rounded tummy and gentle flank love-handles"
+        tiers = (
+            "thick soft arms, a large full bust resting against her upper belly, plush waist rolls and deep squeezable love-handles, a soft heavy belly brushing her lap, and wide cozy hips and thick thighs",
+            "thick plush arms, a heavy full bust, double-tiered soft waist rolls and wide cushioned flanks, a heavy round lower-belly fold resting on her lap, and broad plush hips and thighs",
+            "broad pillowy arms, a very large soft bust, deep stacked waist and flank rolls, a wide doughy overhanging belly apron, and expansive cozy hips and thick thighs",
+            "very thick doughy arms, a massive soft bust, deep multi-tiered waist and love-handle rolls, a broad pillowy belly apron resting deeply across her lap, and wide cushioned hips and thighs",
         )
-        return f"Her weight settles warmly into her midsection and hips with a {bust_tier}, a {mid_tier}, and wide cozy hips and thighs."
+        return f"Her cozy midsection-and-hip plus-size distribution features {tiers[ps_tier]}, {limb_sync}."
     if cid == "yselle":
-        bust_tier = "large full bust" if heavy else ("fuller structured bust" if mid else "gently fuller bust")
-        hip_tier = "broad cushioned hips, thick plush thighs, and a heavy rounded belly" if heavy else (
-            "wide chubby-curvy hips, thick soft thighs, and a rounded belly" if mid else "wide regal hips, full soft thighs, and a softly rounded midsection"
+        tiers = (
+            "cushioned shoulders and thick soft arms, a large full bust meeting her upper belly, soft waist rolls along her tall 172 cm torso, a heavy soft belly brushing her lap, and broad regal hips and thick thighs",
+            "broad plush shoulders and thick arms, a heavy bust, double-tiered soft horizontal torso rolls, a heavy lap-resting lower-belly fold, and wide cushioned plus-size hips and thick thighs",
+            "wide pillowy shoulders and thick doughy arms, a very large bust, deep stacked torso rolls along her tall frame, a wide overhanging belly fold, and expansive plush hips and thighs",
+            "expansive cushioned shoulders and very thick doughy arms, a massive bust, deep multi-tiered waist rolls, a broad gravity-draped belly apron, and monumentally wide regal plus-size hips and thighs",
         )
-        return f"Along her tall 172 cm statuesque frame, her weight distributes into a {bust_tier} and {hip_tier}."
+        return f"Along her tall 172 cm statuesque plus-size frame, her weight distributes into {tiers[ps_tier]}, {limb_sync}."
     if cid == "leonie":
-        bust_tier = "heavy full bust" if heavy else ("fuller bust" if mid else "noticeably fuller bust")
-        mid_tier = "thick, heavily rounded waist and belly" if heavy else ("chubby rounded midsection and thicker waist" if mid else "softly rounded waist and tummy")
-        return f"Her weight concentrates across her torso and waist with a {bust_tier}, a {mid_tier}, and curvy filled-out hips and thighs."
-    return "Her fullness distributes gradually across a softer bust, rounded midsection, and wider curvy hips and thighs."
+        tiers = (
+            "thick cushioned arms, a heavy full bust meeting her upper belly, a wide plushly rolled waist and cushioned flanks, a heavy rounded belly brushing her lap, and wide curvy hips and thick thighs",
+            "thick plush arms, a very heavy bust resting on her upper abdomen, double-tiered waist and flank rolls, a heavy lap-resting belly fold, and broad cushioned hips and thick thighs",
+            "broad pillowy arms, a massive bust, deep stacked torso and flank rolls, a wide overhanging lower-belly apron, and wide plush hips and thick thighs",
+            "very thick doughy arms, an expansive heavy bust, deep multi-tiered torso rolls, a broad pillowy belly apron resting deeply over her lap, and wide cushioned plus-size hips and thighs",
+        )
+        return f"Her torso-and-hip executive plus-size build features {tiers[ps_tier]}, {limb_sync}."
+    return f"Her plus-size curves distribute harmoniously across thick cushioned arms, heavy bust, smooth horizontal waist rolls, gravity-draped soft belly, wide hips, and thick thighs, {limb_sync}."
 
 
 def _is_one_piece_without_waistband(outfit_low: str) -> bool:
     """
-    Detects one-piece dresses, gowns, slips, bodysuits, teddies, chemises, and rompers that have no separate
+    Detects one-piece dresses, gowns, slips, bodysuits, teddies, chemises, babydolls, and rompers that have no separate
     skirt/trouser waistband, preventing hallucinated two-piece waistbands or contradictory 'waistband overhang' prose.
     """
     two_piece_bottoms = (
         "skirt", "mini-skirt", "midi-skirt", "maxi skirt", "skort", "jeans", "denim",
         "trousers", "slacks", "chinos", "culottes", "pants", "leggings", "joggers",
-        "shorts", "boyshorts", "tap-short", "tap shorts", "breeches", "garter belt", "waist-cincher",
+        "shorts", "boyshorts", "tap-short", "tap shorts", "breeches", "garter belt", "waist-cincher", "micro-sarong",
     )
     if any(b in outfit_low for b in two_piece_bottoms):
         return False
     one_piece_cues = (
-        "gown", "dress", "ballgown", "chemise", "babydoll", "teddy", "bodysuit",
+        "gown", "dress", "ballgown", "micro-dress", "shirtdress", "sundress", "nightdress",
+        "chemise", "micro-chemise", "babydoll", "teddy", "bodysuit",
+        "micro-slip", "boudoir slip", "lounge slip", "short slip",
         "torsolette", "jumpsuit", "romper", "mini-romper", "pinafore", "sheath",
     )
     return any(c in outfit_low for c in one_piece_cues)
@@ -3025,6 +3317,15 @@ def _outfit_already_exposes_bra_or_lingerie(outfit_low: str, outfit_key: str) ->
     Prevents injecting a second conflicting underwear bra description when the selected outfit
     itself is already boudoir lingerie or already specifies an exposed bra/bralette/bustier/teddy.
     """
+    if outfit_key.startswith("after_close_") or "_private_" in outfit_key:
+        if any(
+            t in outfit_low
+            for t in (
+                "bra", "bralette", "balconette", "demi-bra", "bustier", "teddy", "bodysuit",
+                "chemise", "babydoll", "torsolette", "bandeau", "corset", "peignoir", "lingerie", "garter", "micro-slip", "boudoir slip",
+            )
+        ):
+            return True
     if outfit_key.startswith("after_close_"):
         return True
     exposed_lingerie_terms = (
@@ -3037,13 +3338,24 @@ def _outfit_already_exposes_bra_or_lingerie(outfit_low: str, outfit_key: str) ->
 def _normalize_outfit_for_qwen3_fit(raw_outfit: str, sev: int, gain_kg: float, bloat_cm: float) -> str:
     """
     Removes obstructing held-prop clauses and resolves conflicting 'oversized/baggy/neatly tucked/buttoned to the collar'
-    wording when the garment is actually strained (Tier 2-3) or broken open (Tier 4).
+    wording when the garment is actually strained (Tier 2-3) or broken open (Tier 4), while strictly preserving
+    open/parted outer robes, peignoirs, shrugs, and cowl necklines 1-for-1.
     """
     txt = _clean_for_qwen3(raw_outfit)
     # Strip trailing prop clauses that contradict unobstructed hands-clear posture
     txt = re.sub(r",?\s*tablet tucked under one arm", "", txt, flags=re.IGNORECASE)
     txt = re.sub(r",?\s*and an overstuffed canvas backpack", "", txt, flags=re.IGNORECASE)
     txt = re.sub(r"\s+with an event radio clipped to her lapel", "", txt, flags=re.IGNORECASE)
+
+    # Protect intentional parted/open outer robe & cowl-neck constructions before applying tight-fit swaps
+    protected_tokens = (
+        ("belted loosely over", "__PARTED_BELTED_OVER__"),
+        ("draped loosely over", "__PARTED_DRAPED_OVER__"),
+        ("loosely belted", "__PARTED_LOOSE_BELT__"),
+        ("draped cowl-neck", "__COWL_NECK_CUT__"),
+    )
+    for raw_tok, guard_tok in protected_tokens:
+        txt = txt.replace(raw_tok, guard_tok)
 
     if sev >= 1:
         mild_loose_swaps = (
@@ -3078,7 +3390,6 @@ def _normalize_outfit_for_qwen3_fit(raw_outfit: str, sev: int, gain_kg: float, b
             ("draped ", "tautly stretched "),
             ("a loose ", "a tight "),
             ("loose ", "tight "),
-            ("loosely ", "tightly "),
             ("boxy ", "closely fitted "),
             ("relaxed-fit ", "tightly fitted "),
             ("relaxed ", "snug "),
@@ -3105,13 +3416,27 @@ def _normalize_outfit_for_qwen3_fit(raw_outfit: str, sev: int, gain_kg: float, b
         for old_c, new_c in collar_swaps:
             txt = txt.replace(old_c, new_c)
 
+    restore_tokens = (
+        ("__PARTED_BELTED_OVER__", "parted open in front and loosely sashed at the sides over"),
+        ("__PARTED_DRAPED_OVER__", "hanging open off her shoulders over"),
+        ("__PARTED_LOOSE_BELT__", "open-front parted"),
+        ("__COWL_NECK_CUT__", "cowl-neck"),
+    )
+    for guard_tok, final_tok in restore_tokens:
+        txt = txt.replace(guard_tok, final_tok)
+
     return re.sub(r"\s+", " ", txt).strip()
 
 
-def _clean_posture_for_qwen3(raw_pose_prose: str) -> str:
+def _adapt_posture_for_qwen3_context(
+    raw_pose_prose: str,
+    outfit_low: str,
+    outfit_key: str,
+    location_id: str,
+) -> str:
     """
-    Cleans redundant angle numbers and camera jargon out of CHARACTER_POSTURES prose so orientation
-    is stated cleanly and unambiguously once without triple-repeating degree phrases.
+    Cleans redundant degree phrases AND removes venue- or outfit-mismatched props (e.g., snow/scarves indoors,
+    or boots/briefcases/textbooks/takeaway cups when wearing lingerie or formal evening gowns) for 1-for-1 accuracy.
     """
     p = _clean_for_qwen3(raw_pose_prose)
     angle_patterns = (
@@ -3126,7 +3451,91 @@ def _clean_posture_for_qwen3(raw_pose_prose: str) -> str:
     )
     for pat in angle_patterns:
         p = re.sub(pat, "", p, flags=re.IGNORECASE)
+
+    is_outdoor_loc = location_id in ("campus_ice_rink", "cabane_a_sucre", "maple_harvest_market", "founders_quad")
+    if not is_outdoor_loc:
+        indoor_swaps = (
+            ("on the open snowy walkway", "in open indoor floor space"),
+            ("along the open snowy walkway", "in open indoor floor space"),
+            ("beside the open snowy walkway", "in open indoor floor space"),
+            ("on the open snowy quad", "in open indoor floor space"),
+            ("on the open snowy path", "in open indoor floor space"),
+            ("beneath the lantern-lit snowfall", "in the warm indoor lighting"),
+            ("with her cashmere scarf draped loosely around her neck so her front coat placket", "with her shoulders open so her front bodice"),
+            ("keeping her front coat closure", "keeping her front outfit closure"),
+        )
+        for old_in, new_in in indoor_swaps:
+            p = p.replace(old_in, new_in)
+
+    is_priv_or_formal = (
+        outfit_key.startswith("after_close_")
+        or "_private_" in outfit_key
+        or outfit_key.startswith("fancy_")
+        or outfit_key in ("formal", "formal_winter")
+    )
+    has_stockings = any(k in outfit_low for k in ("stockings", "thigh-high"))
+    if is_priv_or_formal:
+        leg_tuck = "one stockinged ankle tucked neatly under her knee" if has_stockings else "one ankle tucked neatly under her knee"
+        prop_swaps = (
+            ("one boot tucked neatly under her knee", leg_tuck),
+            ("and her designer strap hooked low by her hip", "and both hands relaxed gracefully clear of her hips"),
+            ("with her psychology reader held low at her side", "with both arms relaxed slightly clear of her sides"),
+            ("with her handbag set beside her hip on the cushion", "with her hands resting lightly on the cushion beside her thighs"),
+            ("and her sketchbook set beside her hip", "with her fingers clearly visible on the cushion"),
+            ("and her book set beside her hip", "and her hands resting lightly beside her hip"),
+            ("with her tablet held low by her outer hip", "with both arms relaxed cleanly clear of her hips"),
+            ("and her clipboard set beside her hip on the seat", "and her hands resting beside her thighs on the seat"),
+            ("with her clipboard held low at her side", "with both arms relaxed slightly clear of her sides"),
+            ("briefcase held low at her side", "arms relaxed slightly clear of her sides"),
+            ("holding her takeaway cup low at her side", "with both arms relaxed clear of her sides"),
+            ("warm cup held low at her side", "both hands relaxed clear of her sides"),
+            ("holding her pastry bag low at her side", "one arm relaxed clear of her hip"),
+        )
+        for old_p, new_p in prop_swaps:
+            p = p.replace(old_p, new_p)
+
     return re.sub(r"\s+", " ", p).strip()
+
+
+def _build_qwen3_visual_silhouette_ratio(
+    cid: str,
+    metrics: Dict[str, Any],
+    gain_kg: float,
+    bloat_cm: float,
+) -> str:
+    """
+    Converts each heroine's live bust / waist / hip / thigh ratio into an explicit 1-for-1 visual proportion anchor
+    so Qwen Image 3 Pro renders her unique body-shape archetype rather than a generic template figure.
+    """
+    bust_cm = float(metrics.get("bust_cm", 90.0))
+    waist_cm = float(metrics.get("waist_cm", 66.0))
+    hips_cm = float(metrics.get("hips_cm", 94.0))
+    hip_minus_bust = hips_cm - bust_cm
+    waist_to_hip = waist_cm / max(1.0, hips_cm)
+
+    if cid == "maelys" or hip_minus_bust >= 7.5:
+        shape_core = "a distinct bottom-heavy pear silhouette where her hips and upper thighs flare noticeably wider than her narrower shoulders and medium bust"
+    elif cid == "elowen" or (bust_cm - hips_cm >= 1.5):
+        shape_core = "a compact, top-curvy silhouette on a petite 163 cm frame where her prominent full bust leads her upper silhouette above softly rounded hips"
+    elif cid == "delphine":
+        shape_core = "a voluptuous balanced hourglass silhouette where her full bust and wide rounded hips curve out symmetrically around her waist"
+    elif cid == "ione":
+        shape_core = "a lower-body-strong athletic-curvy silhouette with full glutes, thick shapely thighs, and balanced broad shoulders"
+    elif cid == "yselle":
+        shape_core = "a tall 172 cm statuesque long-waisted silhouette where gain concentrates heavily into wide regal hips, full thighs, and a full bust"
+    elif cid == "leonie":
+        shape_core = "a torso-and-hip-focused executive silhouette carrying noticeable fullness through her bust, softened midsection, and rounded hips"
+    else:
+        shape_core = "a cozy, evenly curved feminine silhouette carrying natural fullness across her waist, flank hip-crests, bust, and rounded hips"
+
+    if waist_to_hip >= 0.88 or gain_kg >= 18.0 or bloat_cm >= 4.2:
+        taper_note = "with a wide, plushly filled midsection profile"
+    elif waist_to_hip >= 0.78 or gain_kg >= 6.5 or bloat_cm >= 2.2:
+        taper_note = "with a noticeably softened, wider waist-to-hip transition"
+    else:
+        taper_note = "with a natural feminine waist-to-hip curve"
+
+    return f"Visually, her body proportions follow {shape_core} {taper_note}."
 
 
 def _build_qwen3_dynamic_negative_prompt(
@@ -3327,25 +3736,48 @@ def _build_qwen3_dynamic_negative_prompt(
             "thigh gap, visible ribs, sharp bony jawline, athletic six-pack abs, "
             f"morbidly obese, extreme super-plus-size, massive knee-length apron belly, extreme multi-tiered body folds, {anti_preg_dome}"
         )
+    plus_size_quality_guards = (
+        "old woman, middle-aged face, facial wrinkles, nasolabial creases, masculine face, ugly caricature, grotesque face, "
+        "realistic fat photo, photorealistic skin pores, 3D CGI render, arms merged into torso, fused breasts and belly, "
+        "fused thighs mono-leg, amorphous shapeless blob torso, sack-like undefined body, stick forearms on thick upper arms, "
+        "skinny calves on thick thighs, tiny shrunken head, giant disproportionate head, spherical inflated balloon belly, "
+        "taut pregnant maternity bump, pregnant"
+    )
     if gain_kg < 25.0:
-        # Bands 13-14 (Stage 5 Plump): block slim/mid-slim/flat builds AND block extreme hyper-obesity
+        # Bands 13-14 (Stage 5 +18.0-25.0 kg Softly Plump to Plump): block slim/mid-size regression AND block Stage 7-9 massive apron/extreme obesity
         return (
-            f"{base}{garment_guard}, skinny body, slim build, slender waist, flat stomach, trim athletic body, "
-            "thin arms, thin legs, thigh gap, visible collarbone, sharp bony jawline, six-pack abs, "
-            "extreme hyper-obese proportions, exaggerated cartoon blob anatomy, pregnant"
+            f"{base}{garment_guard}, skinny body, slim build, slender waist, average slim weight, flat stomach, trim athletic body, "
+            "pinched wasp waist, thin arms, thin forearms, thin legs, skinny calves, thigh gap, visible collarbone, visible ribs, sharp bony jawline, six-pack abs, "
+            "morbidly obese, massive knee-length hanging apron belly, extreme multi-tiered super-obese folds, triple chin, "
+            f"{plus_size_quality_guards}"
+        )
+    if gain_kg < 33.0:
+        # Band 15 (Stage 6 +25.0-33.0 kg Deeply Plump Plus-Size): block slim/mid-size/mild-chubby regression AND block Stage 8-9 extreme mass
+        return (
+            f"{base}{garment_guard}, skinny, slim, slender, average weight, mid-size slim-curvy, small waist, flat stomach, "
+            "thin arms, thin forearms, thin thighs, skinny calves, thigh gap, sharp bony face, visible ribs, visible collarbone, athletic build, "
+            "extreme super-morbid obesity, knee-length hanging apron, exaggerated cartoon blob proportions, "
+            f"{plus_size_quality_guards}"
         )
     if gain_kg < 41.0:
-        # Bands 15-16 (Stages 6-7 Deeply Plump Plus-Size): block slim/average/mid-size regression AND block grotesque distortion
+        # Band 16 (Stage 7 +33.0-41.0 kg Heavily Voluptuous Plus-Size): block slim/average/mid-size regression AND block non-human blob distortion
         return (
-            f"{base}{garment_guard}, skinny, slim, slender, average weight, small waist, flat stomach, "
-            "thin arms, thin thighs, thigh gap, sharp bony face, visible ribs, athletic build, "
-            "grotesque distorted blob anatomy, non-human proportions, pregnant"
+            f"{base}{garment_guard}, skinny, slim, slender, average weight, mid-size build, mildly chubby slim waist, small pinched waist, flat stomach, "
+            "thin arms, thin forearms, thin thighs, skinny calves, thigh gap, sharp bony jawline, visible ribs, athletic build, "
+            f"exaggerated cartoon blob anatomy, non-human proportions, {plus_size_quality_guards}"
         )
-    # Bands 17-18 (Stages 8-9+ Lavishly Heavy Plus-Size): strictly block any slim/mid-size regression
+    if gain_kg < 50.0:
+        # Band 17 (Stage 8 +41.0-50.0 kg Lavishly Heavy Plus-Size): strictly block any slim/mid-size/small-chubby regression + preserve clean 2D anime anatomy
+        return (
+            f"{base}{garment_guard}, skinny, slim, slender, average weight, mid-size build, small chubby build, small pinched waist, flat stomach, "
+            "thin arms, thin forearms, thin thighs, skinny calves, thigh gap, sharp bony jawline, gaunt face, visible ribs, athletic six-pack abs, "
+            f"distorted non-human blob anatomy, {plus_size_quality_guards}"
+        )
+    # Band 18 (Stage 9+ +50.0+ kg Sumptuously Massive Plus-Size): strictly block slim/mid-size/moderate regression + preserve clean 2D anime lineart
     return (
-        f"{base}{garment_guard}, skinny, slim, slender, average weight, mid-size build, small pinched waist, flat stomach, "
-        "thin arms, thin thighs, thigh gap, sharp bony jawline, visible ribs, athletic six-pack abs, "
-        "distorted non-human blob anatomy, pregnant"
+        f"{base}{garment_guard}, skinny, slim, slender, average weight, mid-size build, slightly chubby build, small pinched waist, flat stomach, "
+        "thin arms, thin forearms, thin thighs, skinny calves, thigh gap, sharp bony jawline, gaunt face, visible ribs, athletic six-pack abs, "
+        f"distorted non-human blob anatomy, {plus_size_quality_guards}"
     )
 
 
@@ -3357,6 +3789,7 @@ def _build_qwen3_outfit_and_malfunction(
     top_f: str,
     bot_f: str,
     is_cropped: bool,
+    is_two_piece_lingerie: bool,
     one_piece: bool,
     zone: str,
     sev: int,
@@ -3367,8 +3800,8 @@ def _build_qwen3_outfit_and_malfunction(
     bvg: str,
 ) -> Tuple[str, str]:
     """
-    Natural-language outfit + garment-accurate Tiers 0-4 strain & malfunction geometry for Qwen Image 3 Pro,
-    with zero section-label prefixes, zero contradictory fit adjectives, and zero duplicate bra layering.
+    Natural-language 1-for-1 outfit inventory + garment-accurate Tiers 0-4 strain & malfunction geometry for Qwen Image 3 Pro,
+    separating exact clothing pieces/colors/fabrics from live fit physics with zero duplicate bra layering.
     """
     clean_outfit = _normalize_outfit_for_qwen3_fit(outfit, sev=sev, gain_kg=gain_kg, bloat_cm=bloat_cm)
     clean_underwear = _clean_for_qwen3(underwear)
@@ -3383,7 +3816,20 @@ def _build_qwen3_outfit_and_malfunction(
     has_bot_clasp = (not one_piece) and any(k in low or k in bot_f.lower() for k in ("hook", "clasp", "buckle", "trousers", "slacks", "chinos", "pencil skirt"))
 
     crop_clause = ""
-    if is_cropped and not one_piece:
+    if is_two_piece_lingerie and not one_piece:
+        if gain_kg >= 8.0 or bloat_cm >= 3.0:
+            crop_clause = (
+                " Between her snug upper underband and low-rise bottoms, her entire bare soft midriff, navel, and plush waist-and-flank contour remain openly exposed in plain view."
+            )
+        elif gain_kg >= 3.6 or bloat_cm >= 1.5:
+            crop_clause = (
+                " Between her upper underband and low-rise bottoms, her entire smooth bare midriff, navel, and gently curved lower tummy remain openly visible."
+            )
+        else:
+            crop_clause = (
+                " Between her upper underband and bottoms, her bare midriff, waist, and navel remain cleanly exposed."
+            )
+    elif is_cropped and not one_piece:
         if gain_kg >= 8.0 or bloat_cm >= 3.0:
             crop_clause = (
                 " The short cropped hem rides high beneath her fuller bust, leaving an expanse of bare soft midriff "
@@ -3458,7 +3904,7 @@ def _build_qwen3_outfit_and_malfunction(
                     f"with separated drawn clasp halves on each corner while {bloat_flesh}"
                 )
             return (
-                f"She wears {clean_outfit}; while her shoulders and sleeves still fit trimly, crisp 2D anime horizontal pull-creases radiate across her taut midsection where {geom}.{crop_clause}{hosiery_clause}{under_clause}",
+                f"Her exact outfit consists of {clean_outfit}, rendered faithfully piece for piece. While her shoulders and upper fit stay trim, crisp 2D anime horizontal pull-creases radiate across her taut midsection where {geom}.{crop_clause}{hosiery_clause}{under_clause}",
                 "Tier 4 · Open Fastener / Split-Seam Malfunction",
             )
 
@@ -3589,7 +4035,7 @@ def _build_qwen3_outfit_and_malfunction(
             else ""
         )
         return (
-            f"She wears {clean_outfit} ({why_broke}){one_piece_cling}, with crisp 2D anime horizontal tension creases radiating toward the break point where {break_geom}.{crop_clause}{hosiery_clause}{under_clause}",
+            f"Her exact outfit consists of {clean_outfit} ({why_broke}){one_piece_cling}, rendered faithfully piece for piece with crisp 2D anime horizontal tension creases radiating toward the break point where {break_geom}.{crop_clause}{hosiery_clause}{under_clause}",
             "Tier 4 · Active Open-Fastener & Split-Seam Malfunction",
         )
 
@@ -3618,9 +4064,9 @@ def _build_qwen3_outfit_and_malfunction(
             )
         elif one_piece:
             s_geom = (
-                f"the outgrown dress stretches drum-tight like a second skin with zero loose slack, wrapping tightly around her full bust, {mid_contour_lbl}, "
+                f"the outgrown garment stretches drum-tight like a second skin with zero loose slack, wrapping tightly around her full bust, {mid_contour_lbl}, "
                 "and wide rounded hips and thighs with deep horizontal tension creases, taut specular stretch highlights across her bust, hips, and waist, "
-                "strained side seams indenting into her soft silhouette, and the tight skirt pulling inward beneath her thick thighs so the hem rides slightly up"
+                "strained side seams indenting into her soft silhouette, and the tight hem pulling inward beneath her thick thighs"
             )
         else:
             s_geom = (
@@ -3628,16 +4074,16 @@ def _build_qwen3_outfit_and_malfunction(
                 f"a riding-up strained hem on her {top_f}, and her tight {bot_f} pinching deeply into her soft waist"
             )
         return (
-            f"She wears {clean_outfit}, clinging under extreme skin-tight tension as {s_geom}.{crop_clause}{hosiery_clause}{under_clause}",
+            f"Her exact outfit consists of {clean_outfit}, rendered faithfully piece for piece and clinging under extreme skin-tight tension as {s_geom}.{crop_clause}{hosiery_clause}{under_clause}",
             "Tier 3 · Critical Tension & Gapping Fasteners",
         )
 
     if sev == 2:
         if one_piece:
             return (
-                f"She wears {clean_outfit}, fitting noticeably tight and clinging like a second skin around her bust, {mid_contour_lbl}, and full hips and thighs with zero loose drape; "
+                f"Her exact outfit consists of {clean_outfit}, rendered faithfully piece for piece and clinging like a second skin around her bust, {mid_contour_lbl}, and full hips and thighs with zero loose drape; "
                 "crisp horizontal stretch pull-lines and taut fabric highlights bridge across her bust apex, across her snug waist and lower abdomen, and from hip to hip, "
-                f"clearly outlining her wider soft waist, hips, and thigh silhouette beneath the tight cloth while the snug skirt tapers inward beneath her thighs.{crop_clause}{hosiery_clause}{under_clause}",
+                f"clearly outlining her wider soft waist, hips, and thigh silhouette beneath the tight cloth.{crop_clause}{hosiery_clause}{under_clause}",
                 "Tier 2 · Skin-Tight Contour & Taut Pull-Creases",
             )
         fastener_pull = (
@@ -3646,7 +4092,7 @@ def _build_qwen3_outfit_and_malfunction(
             else f"taut horizontal stretch lines pulling across her {top_f}, "
         )
         return (
-            f"She wears {clean_outfit}, pulled skin-tight across her bust, soft waist, and full hips with clear horizontal and diagonal tension creases, "
+            f"Her exact outfit consists of {clean_outfit}, rendered faithfully piece for piece and pulled skin-tight across her bust, soft waist, and full hips with clear horizontal and diagonal tension creases, "
             f"{fastener_pull}and her tight {bot_f} indenting visibly into her soft waist and hugging her hips with zero loose slack.{crop_clause}{hosiery_clause}{under_clause}",
             "Tier 2 · Taut Pull-Creases & Snug Waistband",
         )
@@ -3654,17 +4100,17 @@ def _build_qwen3_outfit_and_malfunction(
     if sev == 1:
         if one_piece:
             return (
-                f"She wears {clean_outfit}, hugging her silhouette closely with zero baggy slack so the fitted fabric traces the exact side-profile contour of her bust, waist, lower tummy, and hips with gentle horizontal tension.{crop_clause}{hosiery_clause}{under_clause}",
+                f"Her exact outfit consists of {clean_outfit}, rendered faithfully piece for piece and hugging her silhouette closely with zero baggy slack so the fitted fabric traces the exact side-profile contour of her bust, waist, lower tummy, and hips with gentle horizontal tension.{crop_clause}{hosiery_clause}{under_clause}",
                 "Tier 1 · Closely Contoured Snug Fit",
             )
         return (
-            f"She wears {clean_outfit}, closely contoured to her soft curves with snug fabric tension across her {top_f} and a form-fitting {bot_f} hugging her waist and hips without loose slack.{crop_clause}{hosiery_clause}{under_clause}",
+            f"Her exact outfit consists of {clean_outfit}, rendered faithfully piece for piece and closely contoured to her soft curves with snug fabric tension across her {top_f} and a form-fitting {bot_f} hugging her waist and hips without loose slack.{crop_clause}{hosiery_clause}{under_clause}",
             "Tier 1 · Closely Contoured Snug Fit",
         )
 
-    upsized_note = " in an upsized, freshly tailored cut that drapes comfortably over her current curves without seam strain" if gain_kg >= 3.5 else " with a clean, comfortable tailored drape"
+    upsized_note = " in an upsized, freshly tailored cut that drapes comfortably over her current curves without seam strain" if gain_kg >= 3.5 else " with a clean, comfortable tailored fit"
     return (
-        f"She wears {clean_outfit}{upsized_note}.{crop_clause}{hosiery_clause}{under_clause}",
+        f"Her exact outfit consists of {clean_outfit}{upsized_note}, rendered faithfully piece for piece.{crop_clause}{hosiery_clause}{under_clause}",
         "Tier 0 · Clean Tailored Fit",
     )
 
@@ -3706,38 +4152,48 @@ def build_venice_flux3_prompt_bundle(
     top_f = _clean_for_qwen3(fasteners["top_fastener"])
     bot_f = _clean_for_qwen3(fasteners["bottom_fastener"])
     is_cropped = bool(fasteners["is_cropped_top"])
+    is_two_piece_lingerie = bool(fasteners.get("is_two_piece_lingerie"))
     one_piece = _is_one_piece_without_waistband(outfit.lower())
 
-    # 1. Pure 2D Japanese Anime CG Medium & Single Unambiguous 45-to-90-Degree Spatial Orientation
+    # 1. Pure 2D Japanese Anime CG Medium, Eye-Level Straight-Horizon Perspective & Single Unambiguous 45-to-90-Degree Spatial Orientation
     angle_deg = min(90, max(45, int(posture.get("angle_deg", 60))))
     raw_pose = posture.get("prose", "stands in an open three-quarter side turn")
-    is_seated = any( raw_pose.lower().startswith(v) or f" {v} " in f" {raw_pose.lower()} " for v in ("sits", "perches") )
+    is_seated = any(raw_pose.lower().startswith(v) or f" {v} " in f" {raw_pose.lower()} " for v in ("sits", "perches"))
     framing_span = "seated three-quarter portrait from head to lower calves" if is_seated else "standing three-quarter portrait from head to mid-calf"
 
     if angle_deg >= 85:
         angle_desc = (
-            "framed in an exact 90-degree lateral side profile across the canvas with her torso, bust, natural waist, and hip silhouette facing cleanly sideways left-or-right across the frame while her head turns slightly toward the viewer"
+            "viewed at eye-level straight-horizon camera height (zero high-angle slimming or low-angle foreshortening) in an exact 90-degree lateral side profile across the canvas, with her torso, bust, natural waist, stomach, and hip silhouette facing cleanly sideways across the frame while her head turns gently toward the viewer"
         )
     else:
         angle_desc = (
-            f"framed at an exact {angle_deg}-degree front-side three-quarter angle so both the front center of her outfit and the side-three-quarter contour of her bust, waist, hips, and thighs are clearly visible at once, with her face angled warmly toward the viewer"
+            f"viewed at eye-level straight-horizon camera height (zero high-angle slimming or low-angle foreshortening) at an exact {angle_deg}-degree front-side three-quarter angle, so both the front center closures of her outfit and the outward side-three-quarter contour of her bust, waist, stomach, hips, and thighs are simultaneously visible in 1-for-1 proportion, with her face angled warmly toward the viewer"
         )
 
     opening_brief = (
-        f"Create a single-frame vertical 3:4 2D Japanese anime light-novel CG character illustration ({framing_span}), {angle_desc}. "
-        "Use crisp fine dark-brown hand-drawn anime ink lineart, luminous 2D cel shading blended with soft anime airbrush gradients, smooth poreless illustrated 2D skin, and expressive multi-highlight anime eyes."
+        f"Create a single-frame vertical 3:4 2D Japanese anime visual-novel CG character illustration ({framing_span}), {angle_desc}. "
+        "Use crisp fine dark-brown hand-drawn anime ink lineart, clean 2D cel shading blended with soft anime airbrush gradients, smooth poreless illustrated 2D skin, and expressive multi-highlight anime eyes."
     )
 
     fallback_id = _clean_for_qwen3(
         f"{spec.get('age', 21)}-year-old adult woman with {spec.get('hair', '')}, {spec.get('eyes', '')}, and {spec.get('skin', '')}"
     )
     identity_desc = _QWEN3_HEROINE_IDENTITY.get(cid, fallback_id)
+    if gain_kg >= 8.0:
+        # Remove baseline lean/athletic frame descriptors once mid-size or plus-size curves arrive so early tokens never contradict her live build
+        identity_desc = (
+            identity_desc.replace(", athletic-framed", "")
+            .replace("athletic-framed ", "")
+            .replace(", fine-boned", "")
+            .replace("fine-boned ", "")
+        )
 
-    # 2. 18-Band Slow-Progression Body Anatomy + Heroine-Specific Stage Proportions
+    # 2. 18-Band Slow-Progression Body Anatomy + Heroine-Specific Live Silhouette Ratio & Stage Proportions
     if bvg == "bloat_only" and gain_kg < 0.7:
         band_label, progress_summary, face_desc, body_desc = _select_qwen3_weight_band(0.0)
     else:
         band_label, progress_summary, face_desc, body_desc = _select_qwen3_weight_band(gain_kg)
+    silhouette_ratio_clause = _build_qwen3_visual_silhouette_ratio(cid=cid, metrics=metrics, gain_kg=gain_kg, bloat_cm=bloat_cm)
     regional_clause = _build_qwen3_regional_proportion_clause(cid=cid, metrics=metrics, gain_kg=gain_kg, bvg=bvg)
 
     # 3. Centimeter-Precise Post-Meal Bloat vs. Settled Gradual Body Progression
@@ -3761,8 +4217,14 @@ def build_venice_flux3_prompt_bundle(
             belly_state = "Her stomach is completely unbloated right now; her +8.0 to 10.2 kg of natural weight sits mostly across her wider waist, hips, thighs, bust, and arms, keeping a smooth flat-sloped upper abdomen under her ribs with soft, relaxed lower-tummy subcutaneous padding below the navel—never a forward-sticking ball or pregnant-like belly."
         elif gain_kg < 12.5:
             belly_state = "Her stomach is completely unbloated right now; her +10.3 to 12.5 kg of natural weight widens her waist and flanks softly and settles as pliable, gravity-relaxed subcutaneous tummy softness (sloped smoothly under her bust with a light crease if seated)—never a high, spherical, or pregnant-like bump."
+        elif gain_kg < 18.0:
+            belly_state = "Her stomach is unbloated right now, so her Stage-4 chubby belly and soft waist crease settle with natural, pliable subcutaneous softness rather than a stiff spherical dome."
+        elif gain_kg < 25.0:
+            belly_state = "Her stomach is unbloated right now, so her Stage-5 plump belly and soft waist rolls hang and rest naturally with gravity toward her upper lap—pliable, smooth cel-shaded body fat with clean 2D anime contour lines rather than a stiff inflated balloon."
+        elif gain_kg < 33.0:
+            belly_state = "Her stomach is unbloated right now, so her Stage-6 deeply plump lower belly and double-tiered waist rolls drape softly and naturally with gravity onto her upper lap in smooth 2D anime cel shading rather than a spherical pregnant dome."
         else:
-            belly_state = "Her stomach is unbloated right now, so her fullness rests purely as soft, relaxed permanent body curves settling naturally with gravity rather than stiff bloating."
+            belly_state = "Her stomach is unbloated right now, so her heavy plus-size belly apron and stacked soft waist rolls settle naturally downward with gravity in clean, smooth 2D anime cel-shaded folds rather than a taut inflated sphere."
     elif bloat_cm < 1.50:
         bloat_tier_tag = f"+{bloat_cm:.1f} cm (Barely Perceptible Trace Fullness)"
         if gain_kg < 1.8:
@@ -3885,7 +4347,8 @@ def build_venice_flux3_prompt_bundle(
             "a warm, character-authentic anime smile with a gentle natural cheek blush, looking toward the viewer"
         )
 
-    # 6. Full Outfit & Malfunction Geometry
+    # 6. Full 1-for-1 Outfit Inventory & Malfunction Geometry
+    outfit_low_str = outfit.lower()
     outfit_section, fit_mode_badge = _build_qwen3_outfit_and_malfunction(
         outfit=outfit,
         outfit_key=outfit_key,
@@ -3894,6 +4357,7 @@ def build_venice_flux3_prompt_bundle(
         top_f=top_f,
         bot_f=bot_f,
         is_cropped=is_cropped,
+        is_two_piece_lingerie=is_two_piece_lingerie,
         one_piece=one_piece,
         zone=zone,
         sev=sev,
@@ -3904,19 +4368,23 @@ def build_venice_flux3_prompt_bundle(
         bvg=bvg,
     )
 
-    # 7. Deduplicated Unobstructed Pose, Setting & Explicit Anti-Photo / Anti-Text Guard for Qwen Image 3 Pro
-    pose_prose = _clean_posture_for_qwen3(raw_pose)
+    # 7. Venue- & Outfit-Matched Unobstructed Pose, Setting & Explicit Anti-Photo / Anti-Text Guard for Qwen Image 3 Pro
+    pose_prose = _adapt_posture_for_qwen3_context(
+        raw_pose_prose=raw_pose,
+        outfit_low=outfit_low_str,
+        outfit_key=outfit_key,
+        location_id=location_id,
+    )
     loc = LOCATIONS.get(location_id, LOCATIONS["gilded_finch"])
     raw_backdrop = LOCATION_VISUAL_BACKDROPS.get(location_id, loc.get("desc", loc["name"]))
     clean_backdrop = _clean_for_qwen3(raw_backdrop).replace(" — ", ", featuring ")
     season = get_season_for_week(week)
     is_hideaway = int(slot_idx) == AFTER_CLOSE_SLOT_IDX or location_id in PRIVATE_LOCKED_LOCATION_IDS
     if is_hideaway:
-        light_desc = "warm candlelit evening ambiance, soft painted golden string-light glow, and gentle warm rim lighting tracing her side torso, belly, and hip silhouette"
+        light_desc = "warm candlelit evening ambiance, soft painted golden string-light glow, and crisp warm rim lighting tracing her exact side bust, belly, waist, and hip silhouette"
     else:
-        light_desc = f"warm {season['label'].lower()} anime slice-of-life lighting with soft rim illumination highlighting her front bodice, side belly curve, and illustrated fabric folds"
+        light_desc = f"warm {season['label'].lower()} anime slice-of-life lighting with crisp rim illumination highlighting her front bodice, side belly curve, and illustrated fabric folds"
 
-    outfit_low_str = outfit.lower()
     has_sheer_panel = any(
         k in outfit_low_str
         for k in ("sheer", "translucent", "mesh", "lace", "chiffon", "tulle", "organza", "gossamer")
@@ -3924,26 +4392,30 @@ def build_venice_flux3_prompt_bundle(
     if is_broken:
         opacity_guard = (
             "Render the parted fastener hardware, the indenting cloth edges, and the soft skin puffing through the opening strictly in clean 2D hand-drawn anime ink lineart and smooth cel shading (never realistic skin or macro photo cloth); "
-            "outside that single defined break opening, all surrounding clothing panels stay solid, completely opaque fabric so skin never bleeds through covered cloth."
+            "outside that single defined break opening and any intentional sheer lace accents, all covered clothing panels stay solid, opaque fabric so skin never bleeds anomalously through covered cloth."
         )
     elif not has_sheer_panel:
         opacity_guard = (
-            "All covered clothing panels are rendered as solid, completely opaque fabric with distinct cloth folds and crisp edges "
-            "so unexposed skin never bleeds or shows through covered shirts or skirts."
+            "All covered clothing panels are rendered as solid, completely opaque fabric with distinct cloth folds and crisp ink edges "
+            "so unexposed skin never bleeds or shows through covered shirts, dresses, or skirts."
         )
     else:
         opacity_guard = (
-            "Opaque fabric panels keep crisp, solid cloth boundaries distinct from sheer lace or mesh accents so skin never bleeds anomalously into solid garment cloth."
+            "Opaque fabric cups, satin panels, and hems keep crisp, solid cloth boundaries clearly distinct from intentional sheer lace, tulle, or mesh panels so skin never bleeds anomalously into solid cloth."
         )
+
+    hand_visibility_guard = (
+        "keeping both complete arms, wrists, hands, and all five separated fingers on each hand cleanly drawn and 100% visible clear of her front torso and waist—never disappearing, never hidden behind her back, and never sunken or tucked into her skin, thighs, or pocketless fabric—with zero foreground tables or counters blocking her chest, waist, stomach, or hips"
+    )
 
     unified_prompt = (
         f"{opening_brief} "
         f"The sole character in frame is a {identity_desc}, drawn with {face_desc} and {expr_desc}. "
-        f"She has {body_desc} (strictly matching her exact current weight band—neither heavier nor thinner than described). "
-        f"{regional_clause} {belly_state}{folds_sentence} "
+        f"She has {body_desc} (strictly locked 1-for-1 to her exact current weight band—neither heavier nor thinner than described). "
+        f"{silhouette_ratio_clause} {regional_clause} {belly_state}{folds_sentence} "
         f"{outfit_section} {opacity_guard} "
-        f"She {pose_prose}, keeping both full arms, both complete hands, and all five fingers on each hand clearly drawn and fully visible in open air slightly clear of her body—never disappearing, never hidden behind her, and never tucked or sunken into her skin, hips, or pocketless clothing—while keeping her chest, waist, and stomach completely unobstructed in plain view. "
-        f"The background is set {clean_backdrop}, bathed in {light_desc}. "
+        f"She {pose_prose}, {hand_visibility_guard}. "
+        f"The background behind her is set {clean_backdrop}, bathed in {light_desc}. "
         "The entire image must look like an authentic full-bleed 2D Japanese anime visual-novel CG illustration with clean hand-drawn linework and cel-plus-soft-gradient coloring, not a photograph, cosplay photo, 3D render, or multi-panel character sheet. "
         "Do not include any text, words, captions, labels, logos, signatures, UI elements, or watermarks anywhere in the image."
     )
@@ -3970,6 +4442,8 @@ def build_venice_flux3_prompt_bundle(
         "qwen3_pro_v8": "true",
         "qwen3_pro_v9": "true",
         "qwen3_pro_v10": "true",
+        "qwen3_pro_v11": "true",
+        "qwen3_pro_v12": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,

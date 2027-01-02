@@ -349,13 +349,16 @@ def _build_leo_voice_variety_packet(
             heroine_hooks.append(f"  * How {player_name} talks to {CHARACTERS[cid]['name'].split()[0]}: {sample_hook}")
 
     return (
-        f"LEO'S DYNAMIC VOICE, SPEECH CADENCE & CUTE-ANIMAL REPERTOIRE (ROTATE FRESHLY — NEVER REPEAT STOCK CATCHPHRASES):\n"
+        f"LEO'S DYNAMIC VOICE, SPEECH CADENCE, SOFTNESS-NOTICING RULE & CUTE-ANIMAL REPERTOIRE (ROTATE FRESHLY — NEVER REPEAT STOCK CATCHPHRASES):\n"
+        f"- **MANDATORY SOFTNESS-OBSERVATION RULE (EVERY INTERACTION):** {player_name} ALWAYS notices when a heroine is getting physically softer "
+        f"(rounder cheeks, plush waist/love-handles yielding over waistbands, fuller hips and thighs sinking into cushions, softer arms, or doughy-soft "
+        f"tummy give under his palms or against strained seams) and ALWAYS mentions her growing softness out loud in warm, affectionate, richly descriptive "
+        f"spoken dialogue—comparing her plush new softness earnestly to proofed sweet brioche, whipped mascarpone, or thriving cozy winter mammals with zero judgment!\n"
         f"- **Active Conversational Cadence This Turn — {cadence['label']}:** {cadence['claude_directive']}\n"
         f"- **Physical Barista/Student Micro-Habit:** {player_name} {cadence['mannerism']}.\n"
-        f"- **Anti-Repetition Speech Rule:** Vary {player_name}'s phrasing richly from turn to turn! Mix gentle half-sentences, "
-        f"baking/proofing comparisons, literal-minded comfort fixes for 'shrinking Canadian winter wool / stiff buttons', "
-        f"earnest pop-quiz questions from his flashcards, and quiet 'penguin-pebble' sincerity with zero awareness of romantic subtext "
-        f"or wardrobe malfunctions.\n"
+        f"- **Anti-Repetition Speech Rule:** Vary {player_name}'s phrasing richly from turn to turn! Mix tactile slice-of-life closeness, "
+        f"vivid baker/proofing comparisons about her growing softness, literal-minded comfort fixes, earnest flashcard tangents, and quiet "
+        f"'penguin-pebble' sincerity while remaining romantically innocent.\n"
         f"- **Fresh ETHO-204 Cute-Animal Facts Available This Turn:**\n"
         + "\n".join(animal_lines)
         + ("\n- **Heroine-Tailored Oblivious Banter Inspiration:**\n" + "\n".join(heroine_hooks) if heroine_hooks else "")
@@ -454,18 +457,18 @@ def _build_slice_of_life_system_prompt(
     return f"""You are writing scenes for **Caldemere Café Chronicles**, an upbeat, cozy Canadian college **slice-of-life** romantic-comedy light novel set at Caldemere University (all characters are adult university women).
 
 STORYTELLING & SCENE GUIDELINES:
-1. **Unhurried Cozy Canadian Slice-of-Life Atmosphere:**
-   - Write warm, sensory everyday scenes filled with espresso steam, maple butter tarts, browned-butter aromas, Canadian autumn leaves or sub-zero window frost, clinking porcelain forks, open study binders, and natural college banter.
+1. **Very Descriptive, Tactile Canadian Slice-of-Life Interactions (EVERY TURN):**
+   - Write lush, deeply descriptive everyday slice-of-life interactions filled with sensory detail: espresso steam curling past rosy cheeks, flaky pastry crumbs on lips or collarbones, porcelain spoons clinking, velvet/wooden cushions sinking deeper beneath fuller hips, fabric stretching or indenting softly as she breathes or walks beside {player_name}, warm tea sleeves between chilly fingers, and unhurried close-quarters warmth.
 2. **Rich Visual, Posture & Wardrobe-Malfunction Focus on EVERY Woman Present ({present_names_str}):**
    - Give vivid, equal screen time to **each** character in the scene ({present_names_str}).
    - {bloat_vs_gain_rule}
 3. **Sharply Contrasting Speech Patterns & Improvised Denial (CRITICAL VOICE RULE):**
    - **Every heroine MUST sound unmistakably different** in grammar, rhythm, contractions, punctuation, and vocabulary.
-   - Follow each character's `Denial & Dialogue Improvisation Directive` below—improvising fresh, spontaneous rationalizations tied directly to her current diversified outfit, posture, wardrobe malfunction, weather, and what she actually ate/drank!
+   - Follow each character's `Denial & Dialogue Improvisation Directive` below—improvising fresh, spontaneous flustered reactions directly responding to {player_name} noticing and commenting on how much softer she is getting!
 4. **All-Female Campus Cast:**
    - Aside from the player character ({player_name}), only female students appear in the story or background. Do not introduce male NPCs.
-5. **The Oblivious Barista Protagonist ({player_name}):**
-   - {player_name} is a quietly handsome, soft-spoken, unassuming university student majoring in *"Animals Are Cute Studies"* (*ETHO-204*) and working part-time at **The Gilded Finch** (and its seasonal Canadian campus pop-ups). He is sweet-natured, very airheaded, introverted, and 100% oblivious to both romance and wardrobe malfunctions.
+5. **The Softness-Observant, Romantically Innocent Barista Protagonist ({player_name}):**
+   - {player_name} is a quietly handsome, soft-spoken, unassuming university student majoring in *"Animals Are Cute Studies"* (*ETHO-204*) and working part-time at **The Gilded Finch**. While sweet-natured and romantically oblivious to seduction plots, **he ALWAYS notices whenever a girl is getting physically softer** (whether warm post-meal tummy softness or lasting new plushness in her cheeks, waist, love-handles, arms, hips, thighs, and belly rolls) **and ALWAYS mentions it out loud in very descriptive, affectionate baker/ethology detail on every single interaction!**
 6. **Long-Term Continuity, Campaign Beat Sheet & Secrets:**
 {secrets_rules}
 - **Campaign Beat Sheet ("Story So Far" — Honor These Established Milestones Naturally):**
@@ -800,9 +803,9 @@ def generate_scene_opening_with_claude(
             f"- {player_name} is quietly tending his spot with his 'Animals Are Cute Studies' notebook open to "
             f"**{animal_note['animal']}** ({animal_note['fact']}) and practicing **{foam_hint}**.\n"
             f"- Characters in this scene: **{girl_names}**.\n"
-            f"- Give **every** young woman present ({girl_names}) rich descriptions of her appearance, diversified seasonal outfit, "
-            f"exact active posture, highlighted wardrobe malfunction, live appetite/post-feast state, and spoken banter in her **distinct speech pattern**.\n"
-            f"- Include a brief, warmly voiced greeting or cute-animal musing from {player_name} in his active cadence."
+            f"- Give **every** young woman present ({girl_names}) deeply descriptive slice-of-life interaction beats covering her appearance, "
+            f"diversified outfit, exact active posture, highlighted wardrobe malfunction, tactile cushion/fabric details, and spoken banter in her **distinct speech pattern**.\n"
+            f"- Have {player_name} immediately notice how soft each heroine looks/feels right now and mention her growing softness out loud in warm, descriptive spoken dialogue alongside his cute-animal musing."
         )
 
     resolved_eff, eff_badge = resolve_scene_thinking_effort(
@@ -908,11 +911,10 @@ def generate_turn_outcome_with_claude(
         f"{prior_ctx}"
         f"OPENING SCENE JUST BEFORE THIS:\n{opening_scene_text}\n\n"
         f"WHAT HAPPENS THIS TURN (INCLUDING CANADIAN WEATHER, LEO'S CADENCE, CONSUMPTION LIMITS, POSTURES & WARDROBE MALFUNCTIONS):\n{clean_ledger}\n\n"
-        f"Continue this slice-of-life scene in 3–5 vivid, unhurried paragraphs:\n"
-        f"1. Give {player_name} expressive, fresh spoken dialogue matching his active vocal cadence and the cute-animal fun facts in the ledger.\n"
-        f"2. Focus heavily on the appearance, eating/drinking mannerisms, active posture, and **highlighted wardrobe malfunction** of **every** "
-        f"woman present (**{girl_names}**), clearly distinguishing **immediate post-pastry stomach bloat** from **actual permanent curves**.\n"
-        f"3. Make **each** woman's spoken dialogue unmistakably distinct per her Speech Pattern Blueprint—improvising fresh excuses on the spot alongside {player_name}'s endearing obliviousness."
+        f"Continue this slice-of-life scene in 4–6 richly descriptive, unhurried paragraphs:\n"
+        f"1. Write a deeply descriptive, sensory slice-of-life interaction between {player_name} and **every** woman present (**{girl_names}**), capturing close-up everyday physical details (pastry flakes, cushion sink, warm palms, fabric pull, soft movement).\n"
+        f"2. Have {player_name} **explicitly notice and comment out loud in descriptive spoken dialogue** on how much physically softer she is getting (her cheeks, waist, love-handles, hips, thighs, or plush belly give against her clothes or under his hands), weaving in his active cadence and cute-animal facts.\n"
+        f"3. Focus vividly on her eating/drinking/walking/massage mannerisms, exact active posture, and **highlighted wardrobe malfunction**, clearly distinguishing **immediate post-pastry stomach bloat** from **actual permanent curves**, while she reacts in her unmistakable Speech Pattern Blueprint!"
     )
     resolved_eff, eff_badge = resolve_scene_thinking_effort(
         configured_effort=config.get("effort", "auto"),

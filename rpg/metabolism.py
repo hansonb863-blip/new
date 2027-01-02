@@ -80,6 +80,9 @@ def compute_tdee(bmr: float, effective_pal: float) -> float:
     return bmr * effective_pal
 
 
+WEIGHT_GAIN_PACE_MULTIPLIER = 0.75  # Slows permanent weight-gain progression by 25% (a quarter) for every heroine
+
+
 def partition_net_calories(
     net_kcal: float,
     current_fat_kg: float,
@@ -96,7 +99,8 @@ def partition_net_calories(
     fat_mass_fraction = 1.0 - lean_mass_fraction
 
     effective_rho = (fat_mass_fraction * RHO_FAT_KCAL_PER_KG) + (lean_mass_fraction * RHO_LEAN_KCAL_PER_KG)
-    total_delta_kg = net_kcal / effective_rho
+    pace_mult = WEIGHT_GAIN_PACE_MULTIPLIER if net_kcal > 0.0 else 1.0
+    total_delta_kg = (net_kcal / effective_rho) * pace_mult
     return total_delta_kg * fat_mass_fraction, total_delta_kg * lean_mass_fraction
 
 

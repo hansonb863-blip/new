@@ -119,25 +119,25 @@ WARDROBE_CATEGORIES: List[Dict[str, Any]] = [
             "after_close_burgundy_velvet_corset_shorts",
             "after_close_ivory_silk_camisole_slit",
             "after_close_obsidian_sheer_cardigan_mini",
-            *[f"after_close_{i}" for i in range(22, 42)],
+            *[f"after_close_{i}" for i in range(22, 72)],
         ],
     },
     {
         "id": "ione_private_loft",
-        "label": "⚡ Ione's Private Lingerie, Sauna & Recovery Loft Outfits (80 Looks)",
+        "label": "⚡ Ione's Private Lingerie, Sauna & Recovery Loft Outfits (110 Looks)",
         "short": "Ione Private Loft",
         "badge_icon": "⚡",
-        "keys": [f"ione_private_{i}" for i in range(1, 81)],
+        "keys": [f"ione_private_{i}" for i in range(1, 111)],
     },
     {
         "id": "heroine_private_takeover",
-        "label": "🔒 Lingerie & Revealing Private 1-on-1 Outfits (70 Looks Each — Unlocks After Min Private Days)",
+        "label": "🔒 Lingerie & Revealing Private 1-on-1 Outfits (100 Looks Each — Unlocks After Min Private Days)",
         "short": "Revealing Private",
         "badge_icon": "🔒",
         "keys": [
             f"{cid}_private_{idx}"
             for cid in ("nessa", "maelys", "elowen", "yselle", "leonie")
-            for idx in range(1, 71)
+            for idx in range(1, 101)
         ],
     },
 ]
@@ -1103,7 +1103,7 @@ def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[D
     spec = HEROINE_PRIVATE_TAKEOVER_SPECS["ione"]
     idx = (w * 7 + d * 3 + int(seed)) % len(IONE_TAKEOVER_EXCUSES)
     excuse = IONE_TAKEOVER_EXCUSES[idx]
-    outfit_pool = [f"ione_private_{i}" for i in range(1, 81)]
+    outfit_pool = [f"ione_private_{i}" for i in range(1, 111)]
     hideaway_note = (
         "(Delphine's after-close Velvet Mezzanine hideaway still awaits tonight since it's Mon/Wed/Fri!)"
         if is_delphine_hideaway_day(d)
@@ -1131,16 +1131,16 @@ def get_ione_takeover_event(week: int, day: int, seed: int = 2026) -> Optional[D
 def _resolve_heroine_private_outfit_pool(cid: str, char_state: Optional[Dict[str, Any]] = None, is_special_invite: bool = False) -> List[str]:
     """
     Resolves each heroine's private-day outfit pool:
-    - Ione (`ione`): wears her 80 private lingerie & recovery-loft outfits (`ione_private_1..80`).
-    - Other 5 heroines (`HEROINE_REVEALING_UNLOCK_DAYS`, 5..10 days): wear their 70 lingerie & revealing private outfits
+    - Ione (`ione`): wears her 110 private lingerie & recovery-loft outfits (`ione_private_1..110`).
+    - Other 5 heroines (`HEROINE_REVEALING_UNLOCK_DAYS`, 5..10 days): wear their 100 lingerie & revealing private outfits
       once `private_days_with_leo >= min_days`, or cozy/date attire prior to unlock.
     """
     if cid == "ione":
-        return [f"ione_private_{i}" for i in range(1, 81)]
+        return [f"ione_private_{i}" for i in range(1, 111)]
     priv_days = int(char_state.get("private_days_with_leo", 0)) if isinstance(char_state, dict) else 0
     min_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 5))
     if priv_days >= min_days:
-        return [f"{cid}_private_{i}" for i in range(1, 71)]
+        return [f"{cid}_private_{i}" for i in range(1, 101)]
     if is_special_invite:
         return ["fancy_cocktail_soiree", "lounge_evening", "cafe_weekend", "daily_6"]
     return ["lounge_evening", "cafe_weekend", "casual", "daily_1", "daily_2", "daily_6"]
@@ -1167,9 +1167,9 @@ def get_heroine_weekly_takeover_event(
     unlocked = priv_days >= min_days
     outfit_pool = _resolve_heroine_private_outfit_pool(cid, char_state, is_special_invite=False)
     wardrobe_note = (
-        f"Having now spent {priv_days}+ private 1-on-1 days with Leo (meeting her {min_days}-day threshold!), she boldly wears one of her 70 lingerie and fairly revealing private outfits!"
+        f"Having now spent {priv_days}+ private 1-on-1 days with Leo (meeting her {min_days}-day threshold!), she boldly wears one of her 100 lingerie and fairly revealing private outfits!"
         if unlocked
-        else f"At {priv_days}/{min_days} private days before her 70 lingerie & revealing private outfits unlock, she wears cozy off-duty loungewear."
+        else f"At {priv_days}/{min_days} private days before her 100 lingerie & revealing private outfits unlock, she wears cozy off-duty loungewear."
     )
     return {
         "id": f"{cid}_takeover_w{w}_d{d}",
@@ -1281,7 +1281,7 @@ def scan_and_queue_heroine_milestone_invites(game: Dict[str, Any]) -> List[Dict[
         first_priv_label = (
             f"⚡ {min_rev_days} Private Days — Exclusive Cedar Sauna & Hydro-Spa Feast!"
             if cid == "ione"
-            else f"🔓 {min_rev_days} Private Days — 70 Lingerie & Revealing Private Outfits Debut!"
+            else f"🔓 {min_rev_days} Private Days — 100 Lingerie & Revealing Private Outfits Debut!"
         )
         priv_milestones = [
             (
@@ -1349,15 +1349,15 @@ def build_heroine_milestone_invite_event(
     if cid == "ione":
         unlocked = True
         w_cat = "ione_private_loft"
-        outfit_clause = f"Having shared {priv_days} private 1-on-1 days with Leo, she dressed in one of her 80 daring private lingerie & recovery-loft outfits just for him!"
+        outfit_clause = f"Having shared {priv_days} private 1-on-1 days with Leo, she dressed in one of her 110 daring private lingerie & recovery-loft outfits just for him!"
     else:
         min_days = int(HEROINE_REVEALING_UNLOCK_DAYS.get(cid, 5))
         unlocked = priv_days >= min_days
         w_cat = "heroine_private_takeover" if unlocked else "special_occasion"
         outfit_clause = (
-            f"Having reached {priv_days} private days with Leo (threshold: {min_days}), she explicitly dressed in one of her 70 lingerie and fairly revealing private outfits just for him!"
+            f"Having reached {priv_days} private days with Leo (threshold: {min_days}), she explicitly dressed in one of her 100 lingerie and fairly revealing private outfits just for him!"
             if unlocked
-            else f"At {priv_days}/{min_days} private days before unlocking her 70 lingerie & revealing private outfits, she dressed in a flattering cocktail/date look."
+            else f"At {priv_days}/{min_days} private days before unlocking her 100 lingerie & revealing private outfits, she dressed in a flattering cocktail/date look."
         )
     outfit_pool = _resolve_heroine_private_outfit_pool(cid, char_state, is_special_invite=True)
     return {
