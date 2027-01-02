@@ -3169,6 +3169,15 @@ def _build_qwen3_dynamic_negative_prompt(
             "hands in pockets, thumb hooked in pocket, fake pockets on bare skin, hand tucked into waistband"
         )
 
+    if is_broken:
+        extra_guards.append(
+            "realistic macro textile photography, realistic metal zipper photo, photorealistic skin texture, 3D cloth simulation, "
+            "hyperrealistic flesh, garbled broken zipper, melted fastener details, blurry smudged clothing gap, "
+            "black void inside parted clothes, shredded ragged zombie clothes"
+        )
+        if bloat_cm < 1.80:
+            extra_guards.append("stiff bloated balloon belly, taut spherical distended stomach")
+
     if sev >= 2 or is_broken:
         extra_guards.append(
             "baggy clothes, loose oversized dress, billowing loose skirt, roomy shapeless fit, loose waist drape, hidden body contour"
@@ -3422,88 +3431,151 @@ def _build_qwen3_outfit_and_malfunction(
 
     if is_broken:
         if bvg == "bloat_only":
-            if one_piece:
+            bloat_flesh = "a smooth cel-shaded curve of her taut rounded post-meal lower tummy pressing cleanly out through the parted gap"
+            if one_piece and (has_top_zip or has_bot_zip):
                 geom = (
-                    f"the strained waist seam of her {bot_f} parts into a narrow vertical split opening over her taut rounded post-feast belly, "
-                    "with fine white sewing threads stretched taut across a small oval gap of soft skin"
+                    "drawn in crisp 2D anime ink lineart, the dress's single zipper has burst open at the waist into a clean V-shaped gap "
+                    f"with its lone small drawn slider stuck halfway down at the V-point, crisp zipper-tooth trim along both parted cloth edges, and {bloat_flesh}"
+                )
+            elif one_piece:
+                geom = (
+                    f"drawn in crisp 2D anime ink lineart, the overstretched waist seam of her {bot_f} has split open into a clean vertical oval gap "
+                    f"with three crisp drawn horizontal stitch lines stretched across {bloat_flesh}"
                 )
             elif has_bot_button:
                 geom = (
-                    f"the top waistband closure of her {bot_f} sits pulled wide open in a V-shaped notch over her taut rounded lower belly, "
-                    "showing an empty stitched buttonhole on one corner opposite a short loose thread tail where the top button popped off"
+                    f"drawn in crisp 2D anime ink lineart, the top button of her {bot_f} has popped off so the tight waistband parts wide into a clean V-shaped notch, "
+                    f"clearly showing an empty oval buttonhole on one corner opposite a tiny drawn thread mark on the other while {bloat_flesh}"
                 )
             elif has_bot_zip:
                 geom = (
-                    f"the single zipper track of her {bot_f} sits parted open in a sharp V-shaped gap with its lone metal slider forced halfway down "
-                    "along that single strained track around her taut waist"
+                    f"drawn in crisp 2D anime ink lineart, the single zipper of her {bot_f} has burst apart from the top into a clean V-shaped gap "
+                    f"with its lone small drawn slider stuck halfway down at the bottom tip of the V, drawn zipper-tooth trim on both parted edges, and {bloat_flesh}"
                 )
             else:
                 geom = (
-                    f"the top waist clasp of her {bot_f} sits unhooked and parted wide in a V-shaped gap with separated metal hook halves, "
-                    "paired with a narrow vertical split seam bridged by taut stitching threads over soft skin"
+                    f"drawn in crisp 2D anime ink lineart, the top clasp of her {bot_f} has snapped unhooked into a clean V-shaped waistband gap "
+                    f"with separated drawn clasp halves on each corner while {bloat_flesh}"
                 )
             return (
-                f"She wears {clean_outfit}; while her shoulders and sleeves still fit trimly, sharp horizontal pull-creases radiate across her taut midsection where {geom}.{crop_clause}{hosiery_clause}{under_clause}",
+                f"She wears {clean_outfit}; while her shoulders and sleeves still fit trimly, crisp 2D anime horizontal pull-creases radiate across her taut midsection where {geom}.{crop_clause}{hosiery_clause}{under_clause}",
                 "Tier 4 · Open Fastener / Split-Seam Malfunction",
             )
 
-        top_geom = ""
-        bot_geom = ""
-        if zone in ("bust", "midriff") or one_piece or (not has_bot_zip and not has_bot_button and has_top_buttons):
-            if has_top_buttons:
-                top_geom = (
-                    "her tight front button placket pulls wide apart over her fuller bust and soft belly into an open diamond-shaped gap exposing soft skin, "
-                    "showing an empty stitched buttonhole on one placket edge opposite a short loose thread tail where the center button popped off"
+        # Stage-calibrated soft flesh sticking through the broken gap — explicitly distinguishes unbloated outgrown tightness vs. active bloat!
+        if bloat_cm >= 2.6:
+            why_broke = "stretched past its limit by her permanent curves plus post-meal fullness"
+            flesh_stick = (
+                "a smooth, rounded cel-shaded curve of her full tummy pressing firmly outward through the parted fabric gap with a crisp anime rim shadow along the indenting cloth edges"
+            )
+        elif gain_kg < 8.0:
+            why_broke = (
+                "tailored a size too narrow for her current unbloated Stage-1/2 curves (her stomach itself is NOT bloated and stays strictly at her modest current stage size)"
+            )
+            flesh_stick = (
+                "a small, modest cel-shaded cushion of her smooth unbloated skin puffing gently out through the parted gap where the too-narrow cloth edges pinch inward slightly around her waist"
+            )
+        elif gain_kg < 12.5:
+            why_broke = (
+                "tailored too small for her unbloated +8 to 12.5 kg Stage-3 mid-size curves (her stomach is completely unbloated, breaking the fastener purely because the outgrown garment circumference is narrower than her soft permanent waist and hips)"
+            )
+            flesh_stick = (
+                "a soft, pinchable cel-shaded cushion of pliable unbloated subcutaneous waist-and-tummy flesh puffing naturally out through the parted opening where the tight fabric edges indent snugly around it, keeping her overall stomach relaxed and proportional rather than bloated"
+            )
+        elif gain_kg < 25.0:
+            why_broke = (
+                "severely outgrown by her unbloated chubby-plump permanent curves (her stomach is unbloated and doughy-soft, bursting the tight closure because the garment is far too narrow for her soft girth)"
+            )
+            flesh_stick = (
+                "a plush, doughy-soft cel-shaded roll of unbloated belly-and-waist flesh spilling and puffing visibly out through the parted opening between the deeply indenting fabric edges"
+            )
+        else:
+            why_broke = "completely outgrown by her heavy, unbloated plus-size permanent curves"
+            flesh_stick = (
+                "a deep, pillowy cel-shaded cushion of doughy-soft unbloated belly flesh spilling generously out through the wide parted opening between the tightly indenting garment edges"
+            )
+
+        has_any_zip = has_top_zip or has_bot_zip
+        break_geom = ""
+        if one_piece:
+            if has_any_zip:
+                zip_loc = "front bodice-to-waist" if has_top_zip else "fitted waist-to-hip"
+                break_geom = (
+                    f"drawn in crisp 2D anime ink lineart, the dress's single {zip_loc} zipper has burst open under curve pressure into a clean, well-defined V-shaped parted gap, "
+                    "clearly showing one lone small anime-drawn slider jammed halfway down at the V-point and neat drawn zipper-tooth trim along both flared fabric edges, "
+                    f"with {flesh_stick}"
                 )
-            elif has_top_zip:
-                top_geom = (
-                    "her single strained front zipper track sits parted open in a wide V-shaped wedge with its lone metal slider forced halfway down "
-                    "and metallic teeth framing soft skin along that single opening"
+            elif has_top_buttons:
+                break_geom = (
+                    "drawn in crisp 2D anime ink lineart, the center button on the dress front has popped clean off so the tight placket pulls wide apart into a clean diamond-shaped opening, "
+                    "clearly showing an empty oval buttonhole on one edge opposite a tiny drawn thread tuft on the other while neighboring buttons pull taut, "
+                    f"with {flesh_stick}"
                 )
             elif has_top_clasp_or_tie:
-                top_geom = (
-                    f"the strained front closure on her {top_f} sits unfastened and pulled apart under tension, "
-                    "showing separated clasp halves framing an open diamond gap of soft skin"
+                break_geom = (
+                    f"drawn in crisp 2D anime ink lineart, the strained front closure on her {top_f} has snapped unfastened into a clean open diamond gap "
+                    f"with the two separated clasp ends clearly drawn on opposite edges and {flesh_stick}"
                 )
             else:
-                top_geom = (
-                    f"the overstretched side-bodice stitch seam of her {top_f} parts into a narrow vertical almond-shaped split opening "
-                    "with taut sewing threads stretched horizontally across soft skin pressing into the gap"
+                break_geom = (
+                    f"drawn in crisp 2D anime ink lineart, the overstretched waist-to-hip seam of her {bot_f} has split open into a clean vertical almond-shaped gap "
+                    f"with three or four crisp drawn horizontal stitch lines stretched taut across {flesh_stick}"
                 )
-
-        if not one_piece and (zone == "zipper" or (not top_geom and (has_top_zip or has_bot_zip))):
-            if has_top_zip and not top_geom:
-                top_geom = (
-                    f"the single strained zipper track on her {top_f} sits parted wide open in a sharp V-shaped gap mid-track with its lone metal slider halfway down"
-                )
-            elif has_bot_zip and not top_geom:
-                bot_geom = (
-                    f"the single zipper track on her {bot_f} parts open in a V-shaped wedge with its lone metal slider forced down alongside a narrow vertical split hip seam bridged by taut stretched threads"
-                )
-            elif not bot_geom and not has_top_zip:
-                bot_geom = (
-                    f"a narrow vertical split opening parts along the snug hip-waist stitch seam of her {bot_f}, showing taut sewing threads bridging a small oval gap of soft skin"
-                )
-
-        if not top_geom and not bot_geom:
-            if one_piece:
-                bot_geom = (
-                    f"the overstretched waist-to-hip seam of her {bot_f} parts into a narrow vertical split opening with taut fine sewing threads stretched across an oval gap of soft skin"
+        else:
+            if (zone in ("bust", "midriff") and (has_top_buttons or has_top_zip or has_top_clasp_or_tie)) or (
+                not has_bot_zip and not has_bot_button and not has_bot_clasp and (has_top_buttons or has_top_zip or has_top_clasp_or_tie)
+            ):
+                if has_top_zip:
+                    break_geom = (
+                        "drawn in crisp 2D anime ink lineart, her top's single front zipper has burst open into a clean V-shaped wedge "
+                        "with its lone small anime-drawn slider stuck halfway down at the V-point and drawn zipper-tooth trim along both parted edges, "
+                        f"framing {flesh_stick}"
+                    )
+                elif has_top_buttons:
+                    break_geom = (
+                        "drawn in crisp 2D anime ink lineart, a strained center button on her front placket has popped clean off into a clear open diamond-shaped gap, "
+                        "showing an empty drawn buttonhole on one placket edge opposite a tiny thread tuft on the other while neighboring buttons pull taut, "
+                        f"with {flesh_stick}"
+                    )
+                else:
+                    break_geom = (
+                        f"drawn in crisp 2D anime ink lineart, the strained front clasp on her {top_f} has snapped apart into a clean open diamond gap "
+                        f"showing separated drawn clasp halves on opposite edges with {flesh_stick}"
+                    )
+            elif has_bot_zip:
+                break_geom = (
+                    f"drawn in crisp 2D anime ink lineart, the single waist zipper on her {bot_f} has burst apart from the top into a clean, sharp V-shaped opening "
+                    "with its lone small drawn slider jammed halfway down at the bottom tip of the V and crisp drawn zipper-tooth trim lining both parted cloth edges, "
+                    f"while {flesh_stick}"
                 )
             elif has_bot_button:
-                bot_geom = (
-                    f"the top waistband closure of her {bot_f} sits pulled wide open in a V-shaped notch showing an empty buttonhole opposite a loose thread tail, "
-                    "paired with a narrow vertical split seam bridged by taut stretched threads along her outer hip"
+                break_geom = (
+                    f"drawn in crisp 2D anime ink lineart, the top waistband button of her {bot_f} has popped off under tension so the tight fly/waistband spreads open in a clean V-shaped notch, "
+                    "clearly showing an empty oval buttonhole on one corner opposite a tiny drawn thread mark on the other, "
+                    f"while {flesh_stick}"
                 )
             elif has_bot_clasp:
-                bot_geom = (
-                    f"the top waist hook of her {bot_f} sits unfastened in a wide V-shaped gap showing separated metal clasp halves, "
-                    "paired with a narrow vertical split hip seam where taut fine threads stretch across soft skin"
+                break_geom = (
+                    f"drawn in crisp 2D anime ink lineart, the top waist hook of her {bot_f} has snapped unhooked so the tight waistband parts open in a clean V-shaped gap "
+                    "with the two small separated hook halves clearly drawn on opposite corners, "
+                    f"while {flesh_stick}"
+                )
+            elif has_top_zip:
+                break_geom = (
+                    "drawn in crisp 2D anime ink lineart, her single front zipper has burst open into a clean V-shaped wedge "
+                    "with its lone small drawn slider stuck halfway down and drawn zipper-tooth trim along both parted edges, "
+                    f"framing {flesh_stick}"
+                )
+            elif has_top_buttons:
+                break_geom = (
+                    "drawn in crisp 2D anime ink lineart, a strained lower-center button on her front placket has popped off into a clean open diamond gap "
+                    "showing an empty oval buttonhole opposite a tiny thread mark, "
+                    f"with {flesh_stick}"
                 )
             else:
-                bot_geom = (
-                    f"her {bot_f} indents deeply into her soft waist while a narrow vertical split opening parts along the overstretched outer hip-waist seam, "
-                    "showing taut fine sewing threads stretched horizontally across an oval gap of soft skin"
+                break_geom = (
+                    f"drawn in crisp 2D anime ink lineart, her tight {bot_f} pinches firmly into her soft waist while its overstretched outer hip-waist seam splits open into a clean vertical oval gap "
+                    f"bridged by three crisp drawn taut stitch lines across {flesh_stick}"
                 )
 
         mid_contour_lbl = (
@@ -3511,10 +3583,13 @@ def _build_qwen3_outfit_and_malfunction(
             if bloat_cm >= 3.6
             else ("heavy soft belly" if gain_kg >= 16.0 else "softened waist, flanks, and lower abdomen")
         )
-        joined_geom = " and ".join(g for g in (top_geom, bot_geom) if g)
-        one_piece_cling = f" clinging like a second skin around her bust, {mid_contour_lbl}, and full hips with the tight hem riding higher on her thighs" if one_piece else ""
+        one_piece_cling = (
+            f", clinging like a second skin around her bust, {mid_contour_lbl}, and full hips with the tight hem riding higher on her thighs"
+            if one_piece
+            else ""
+        )
         return (
-            f"She wears {clean_outfit}, visibly outgrown and stretched drum-tight{one_piece_cling} with crisp horizontal tension creases radiating across the strained fabric as {joined_geom}.{crop_clause}{hosiery_clause}{under_clause}",
+            f"She wears {clean_outfit} ({why_broke}){one_piece_cling}, with crisp 2D anime horizontal tension creases radiating toward the break point where {break_geom}.{crop_clause}{hosiery_clause}{under_clause}",
             "Tier 4 · Active Open-Fastener & Split-Seam Malfunction",
         )
 
@@ -3848,8 +3923,8 @@ def build_venice_flux3_prompt_bundle(
     )
     if is_broken:
         opacity_guard = (
-            "Outside the specific parted fastener or split-seam opening, all surrounding clothing panels are rendered "
-            "as solid, completely opaque fabric with crisp cloth-to-skin boundaries so unexposed skin never bleeds through covered garments."
+            "Render the parted fastener hardware, the indenting cloth edges, and the soft skin puffing through the opening strictly in clean 2D hand-drawn anime ink lineart and smooth cel shading (never realistic skin or macro photo cloth); "
+            "outside that single defined break opening, all surrounding clothing panels stay solid, completely opaque fabric so skin never bleeds through covered cloth."
         )
     elif not has_sheer_panel:
         opacity_guard = (
@@ -3894,6 +3969,7 @@ def build_venice_flux3_prompt_bundle(
         "qwen3_pro_v7": "true",
         "qwen3_pro_v8": "true",
         "qwen3_pro_v9": "true",
+        "qwen3_pro_v10": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
