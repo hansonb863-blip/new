@@ -2680,17 +2680,17 @@ _QWEN3_WEIGHT_BANDS: Tuple[Tuple[float, str, str, str, str], ...] = (
     ),
     (
         10.2,
-        "Band 9/18 · Early Stage 3 Early Chubby-Curvy (+8.0–10.2 kg)",
-        "Early Stage 3: Stepping gradually into early chubby-curvy fullness — soft rounded tummy, gentle hip-crest padding, and touching upper thighs.",
-        "softly rounded rosy cheeks with a subtle gentle fullness along her lower jaw",
-        "an early chubby-curvy feminine build with softly cushioned upper arms, a softly rounded tummy projecting modestly forward in profile, gentle early love-handle padding at her hip crests, and full curvy hips with soft touching upper thighs",
+        "Band 9/18 · Early Stage 3 Soft Rounded & Early Chubby-Curvy (+8.0–10.2 kg)",
+        "Early Stage 3: Harmonious early chubby-curvy proportions head-to-calf — soft cheeks/jaw, smooth cushioned arms & shoulders, thick soft waist, rounded tummy, and full hips & touching thighs.",
+        "softly rounded rosy cheeks, a smooth gently filled lower jawline, and a softly cushioned neck and collarbone without sharp hollows",
+        "a harmoniously proportioned soft-rounded, early chubby-curvy feminine figure across every body part: softly rounded shoulders, visibly plump smooth upper arms and softly filled forearms, a full rounded bust, a thickened soft un-pinched waist with gentle flank love-handles, a clearly rounded soft chubby tummy curving smoothly forward in side profile (self-supporting without an overhanging apron), wide rounded hips and full glutes, and thick soft thighs pressing smoothly together above softly rounded calves",
     ),
     (
         12.5,
-        "Band 10/18 · Late Stage 3 Pinchably Soft & Rounded (+10.2–12.5 kg)",
-        "Late Stage 3: Clearly rounded and pinchably soft across waist, tummy, and thighs, with a faint natural waist crease when seated.",
-        "rounder rosy cheeks and a faint soft contour beneath her chin",
-        "a clearly rounded, softly chubby feminine figure with plush upper arms, a fuller soft round belly showing a faint natural crease when seated, soft flank love-handles, and wide rounded hips with thick soft thighs",
+        "Band 10/18 · Late Stage 3 Pinchably Soft Chubby-Curvy (+10.2–12.5 kg)",
+        "Late Stage 3: Cohesively rounded chubby-curvy proportions everywhere — rounder cheeks, plush arms, fuller round belly with seated waist crease, squeezable flanks, and thick thighs/calves.",
+        "noticeably rounder rosy cheeks, a soft smooth under-jaw contour, and a plushly smoothed collarbone line",
+        "a cohesively proportioned, clearly rounded chubby-curvy feminine build where every limb and curve matches in softness: plush rounded shoulders, thick soft upper arms and smooth forearms, a lush heavy bust, a wide pinchably soft waist with clear soft flank love-handles and a faint natural horizontal crease when seated, a full round soft belly projecting clearly in side profile (without deep standing rolls or lap overhang), and broad plush hips with thick soft thighs pressing together down toward the knees and softly filled calves",
     ),
     (
         15.2,
@@ -2913,6 +2913,50 @@ def _build_qwen3_regional_proportion_clause(
             ),
         }
         return s2_map.get(cid, "Across Stage 2, her emerging soft rounded tummy curve, thicker waist, and fuller hips and touching thighs become clearly visible.")
+
+    if gain_kg < 12.5:
+        late_s3 = gain_kg >= 10.2
+        s3_map = {
+            "delphine": (
+                "At late Stage 3 her voluptuous chubby-hourglass proportions stay balanced from head to calf: rounder cheeks, softly cushioned shoulders and plump upper arms, a lush heavy bust, a noticeably thick yet softly curved hourglass waist with plush hip-crest love-handles, a full rounded soft belly in profile, and wide rounded hips with thick touching thighs and soft calves."
+                if late_s3 else
+                "At early Stage 3 every aspect of her hourglass build shares cohesive early chubby-curvy softness: gently rounded cheeks, smooth cushioned shoulders and upper arms, a full heavy bust, a softened thickened hourglass waist without a sharp pinch, a clearly rounded soft tummy curve, and wide curvy hips with thick touching thighs and softly filled calves."
+            ),
+            "nessa": (
+                "At late Stage 3 her cozy chubby-curvy figure is evenly proportioned everywhere: round rosy cheeks, soft cushioned upper arms and forearms, a full soft bust, a wide pinchably soft midsection with clear flank love-handles and a full round tummy mound, and broad cozy hips with thick soft thighs pressing smoothly together."
+                if late_s3 else
+                "At early Stage 3 her frame carries harmonious early chubby-curvy proportions across every feature: softly rounded cheeks, smooth plump upper arms, a fuller bust, a thickened soft waist with gentle love-handle padding and a rounded soft belly curve, and wide rounded hips with thick touching thighs."
+            ),
+            "ione": (
+                "At late Stage 3 her softened athletic frame displays balanced chubby-curvy thickness from shoulders to calves: rounder cheeks, broad softly cushioned shoulders and plump arms, a full shapely bust, a wide soft midsection with rounded belly fullness and flank padding, and thick, plushly rounded hips, glutes, thighs, and calves."
+                if late_s3 else
+                "At early Stage 3 her athletic build transitions into cohesive early chubby-curvy proportions everywhere: smooth rounded cheeks, softly padded shoulders and upper arms, a full bust, a thick un-toned soft waist and rounded tummy curve, and wide hips with thick soft touching thighs and shapely filled calves."
+            ),
+            "maelys": (
+                "At late Stage 3 her pear-shaped chubby-curvy figure stays naturally harmonious across her whole body: softened cheeks, smooth gently padded shoulders and upper arms (never bony or stick-thin), a softly filled-out medium bust, a wide soft waist with a full rounded lower belly and flank softness, and extra-plush wide pear hips with thick touching thighs and soft calves."
+                if late_s3 else
+                "At early Stage 3 her pear-shaped build carries balanced early chubby-curvy softness throughout: smooth cheeks, softly filled shoulders and upper arms without boniness, a gently fuller bust, a thickened soft waist and rounded lower tummy, flowing smoothly into wide cushioned pear hips and thick touching thighs."
+            ),
+            "elowen": (
+                "At late Stage 3 her compact petite figure has cohesive chubby-cherubic proportions across every part: plump rosy cheeks, short plushly cushioned upper arms and soft forearms, a very full heavy bust, a wide soft waist with a prominent round cherub tummy, and rounded hips with thick soft touching thighs and calves."
+                if late_s3 else
+                "At early Stage 3 her petite frame shows harmonious early chubby-curvy roundness everywhere: round rosy cheeks, softly plump shoulders and upper arms, a large full bust, a thick soft waist and clearly rounded cherub tummy, and soft wide hips with thick touching thighs."
+            ),
+            "yselle": (
+                "At late Stage 3 her tall 172 cm statuesque build carries evenly distributed chubby-curvy fullness from head to calf: rounder cheeks, softly cushioned shoulders and plump arms, a full bust, a wide soft long torso with a full rounded belly curve and flank padding, and broad regal hips with thick touching thighs and softly filled calves."
+                if late_s3 else
+                "At early Stage 3 her tall frame displays balanced early chubby-curvy proportions across every region: smooth rounded cheeks, softly padded shoulders and upper arms, a fuller bust, a thickened soft waist and rounded tummy curve, and wide rounded hips with thick touching thighs."
+            ),
+            "leonie": (
+                "At late Stage 3 her executive build carries cohesive chubby-curvy proportions everywhere: rounder cheeks, softly padded shoulders and plump upper arms, a heavy full bust, a wide cushioned waist and full round belly with soft flank love-handles, balanced by wide curvy hips, thick touching thighs, and softly filled calves."
+                if late_s3 else
+                "At early Stage 3 her frame shows harmonious early chubby-curvy softness across every part: smooth rounded cheeks, softly cushioned upper arms, a noticeably full bust, a thickened soft waist with a clearly rounded tummy and gentle flank fullness, and filled-out curvy hips and thick touching thighs."
+            ),
+        }
+        return s3_map.get(
+            cid,
+            "Every aspect of her Stage-3 build—cheeks, shoulders, plump arms, full bust, thick soft waist, rounded tummy, wide hips, and thick touching thighs—shares cohesive early chubby-curvy proportions.",
+        )
 
     heavy = gain_kg >= 20.0
     mid = gain_kg >= 13.0
@@ -3243,13 +3287,23 @@ def _build_qwen3_dynamic_negative_prompt(
             "morbidly obese, super-plus-size, huge overhanging apron belly, deep multi-tiered stacked fat rolls, "
             "heavy double chin, triple chin, pregnant"
         )
-    if gain_kg < 12.5:
-        # Bands 9-10 (Stage 3 Chubby-Curvy): block slim/toned waist AND block Stage 5+ heavy apron belly/obesity
+    if gain_kg < 10.2:
+        # Band 9 (Early Stage 3 Soft Rounded & Early Chubby-Curvy): enforce cohesive whole-body chubby-curvy floor + block Stage 4/5+ heavy rolls/apron
         return (
-            f"{base}{garment_guard}, skinny body, slim waist, slender runway model, flat stomach, toned athletic waist, "
-            "six-pack abs, concave belly, bony collarbone, thin stick arms, thigh gap, "
-            "morbidly obese, super-plus-size, massive overhanging apron belly, belly draping over thighs, "
-            "deep multi-tiered fat rolls, heavy double chin, triple chin, pregnant"
+            f"{base}{garment_guard}, skinny body, slim build, slender runway model, flat stomach, trim waist, pinched wasp waist, "
+            "narrow corseted waist, six-pack abs, concave belly, sharp protruding collarbone, bony shoulders, skinny arms, thin stick forearms, "
+            "skinny legs, thin calves, thigh gap, gaunt sharp jawline, disproportionate body, skinny arms with fat belly, mismatched body proportions, "
+            "morbidly obese, super-plus-size, overhanging apron belly, belly hanging over thighs, "
+            "deep stacked fat rolls, multi-tiered standing waist rolls, heavy double chin, triple chin, pregnant"
+        )
+    if gain_kg < 12.5:
+        # Band 10 (Late Stage 3 Pinchably Soft Chubby-Curvy): enforce full chubby-curvy proportions everywhere + block Stage 5+ apron/extreme obesity
+        return (
+            f"{base}{garment_guard}, skinny body, slim build, slender waist, trim figure, pinched wasp waist, flat stomach, "
+            "toned athletic waist, six-pack abs, concave belly, visible ribs, sharp bony collarbone, bony shoulders, thin arms, thin forearms, "
+            "thin thighs, skinny calves, thigh gap, sharp bony jawline, disproportionate body, skinny limbs on curvy torso, mismatched body proportions, "
+            "morbidly obese, extreme super-plus-size, massive overhanging apron belly, belly draping down over knees, "
+            "deep multi-tiered stacked fat rolls, heavy triple chin, pregnant"
         )
     if gain_kg < 18.0:
         # Bands 11-12 (Stage 4 Visibly Chubby): block slim/trim/mildly-curvy AND block extreme Stage 7+ massive obesity
@@ -3612,6 +3666,10 @@ def build_venice_flux3_prompt_bundle(
             belly_state = "Her stomach is unbloated right now, yet her permanent mid-Stage-2 softness stands out clearly in side profile as a continuous, soft rounded tummy mound and thicker un-toned waist."
         elif gain_kg < 8.0:
             belly_state = "Her stomach is unbloated right now, yet her permanent late-Stage-2 curves show prominently in side profile as a full, soft rounded belly curve and cushioned waist settling naturally with gravity."
+        elif gain_kg < 10.2:
+            belly_state = "Her stomach is unbloated right now, so her permanent early-Stage-3 chubby-curvy midsection shows naturally in side profile as a smooth, self-supporting rounded soft tummy and thick un-pinched waist in seamless proportion with her cushioned arms, hips, and thighs."
+        elif gain_kg < 12.5:
+            belly_state = "Her stomach is unbloated right now, so her permanent late-Stage-3 chubby-curvy belly rests naturally in side profile as a full, pinchably soft rounded mound (without stiff bloating or a hanging apron) matched proportionally to her plump arms, wide hips, and thick thighs."
         else:
             belly_state = "Her stomach is unbloated right now, so her fullness rests purely as soft, relaxed permanent body curves settling naturally with gravity rather than stiff bloating."
     elif bloat_cm < 1.50:
@@ -3818,6 +3876,7 @@ def build_venice_flux3_prompt_bundle(
         "qwen3_pro_v5": "true",
         "qwen3_pro_v6": "true",
         "qwen3_pro_v7": "true",
+        "qwen3_pro_v8": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
