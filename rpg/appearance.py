@@ -2544,6 +2544,10 @@ VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT = (
     "chibi, childlike proportions, character reference sheet, turnaround sheet, multiple views, split panels, "
     "infographic layout, diagram callouts, arrows, UI interface, text, letters, numbers, caption, label, "
     "watermark, logo, signature, speech bubble, bad anatomy, deformed hands, extra fingers, extra limbs, "
+    "skin bleeding through clothes, skin clipping through fabric, flesh-colored clothing patches, "
+    "clothing merged into skin, painted-on bodypaint clothes, navel visible through opaque shirt, "
+    "belly button showing through covered fabric, unexposed skin showing through shirt, accidental clothing cutouts, "
+    "missing fabric patches, random holes in shirt, "
     "crying, tears, multiple people, crowd, from behind, back view, rear view, rear three-quarter angle, "
     "back turned, looking back over shoulder, dorsal spine view, flat 0-degree straight-on passport view, "
     "foreground table or counter blocking waist, arms crossed over stomach, blurry, low quality"
@@ -3035,60 +3039,158 @@ def _build_qwen3_dynamic_negative_prompt(
     bvg: str,
     bloat_cm: float = 0.0,
     one_piece: bool = False,
+    outfit_low: str = "",
+    is_cropped: bool = False,
+    is_broken: bool = False,
 ) -> str:
     """
-    Stage- and bloat-cm-calibrated Negative Prompt for Venice AI's `Qwen Image 3 Pro` enforcing slow body progression
-    and preventing tiny trace bloats (e.g. +0.2 cm) from rendering as full-on bloated bellies.
+    Precision Negative Prompt for Venice AI `Qwen Image 3 Pro` enforcing:
+      1. Zero unexposed skin bleeding/clipping through opaque shirts or covered garments.
+      2. Dual-sided [Too-Skinny Floor + Too-Fat Ceiling] guards across every weight band so the character
+         never renders fatter OR skinnier than her exact current weight & bloat state.
     """
     base = VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT
-    garment_guard = ", separate skirt waistband, two-piece outfit" if one_piece else ""
+    extra_guards: List[str] = []
+    if one_piece:
+        extra_guards.append("separate skirt waistband, two-piece outfit")
+
+    has_intentional_sheer = any(
+        k in outfit_low
+        for k in ("sheer", "translucent", "mesh", "lace", "chiffon", "tulle", "organza", "gossamer")
+    )
+    has_intentional_midriff_skin = (
+        is_cropped
+        or is_broken
+        or any(
+            k in outfit_low
+            for k in (
+                "cutout", "keyhole", "bikini", "bralette", "balconette", "demi-bra", "bandeau",
+                "underbust", "half-corset", "garter", "open ", "parted ", "unfastened", "unbuttoned", "knotted",
+            )
+        )
+    )
+    if not has_intentional_sheer:
+        extra_guards.append(
+            "see-through clothing, transparent shirt, translucent fabric, sheer top, skin visible through covered shirt"
+        )
+    if not has_intentional_midriff_skin:
+        extra_guards.append(
+            "exposed bare midriff, bare belly skin showing through shirt, crop top, open shirt exposing stomach"
+        )
+
+    garment_guard = (", " + ", ".join(extra_guards)) if extra_guards else ""
+
+    # Bloat-only on a Stage-0 frame: keep limbs/face strictly at Stage-0 while bounding stomach strictly to bloat_cm
     if bvg == "bloat_only" and bloat_cm >= 0.75:
+        floor_s0 = "emaciated, gaunt, skeletal ribs, anorexic, sunken hollow cheeks, stick-thin limbs"
+        limb_ceil_s0 = "overweight body, chubby face, double chin, fat arms, thick fat thighs, obese body, love handles, back fat rolls"
         if bloat_cm < 1.80:
-            # Faint bloat (<1.8 cm): strictly block huge distended bellies and DO NOT ban flat stomachs
             return (
-                f"{base}{garment_guard}, chubby face, double chin, fat arms, thick fat thighs, obese body, back fat rolls, "
+                f"{base}{garment_guard}, {floor_s0}, {limb_ceil_s0}, "
                 "huge bloated belly, large protruding belly, distended dome belly, stomach rolls, muffin top, pregnant"
             )
         if bloat_cm < 3.60:
-            # Mild-to-moderate bloat (1.8-3.6 cm): allow modest tummy swell while blocking extreme dome/pregnant distension
             return (
-                f"{base}{garment_guard}, chubby face, double chin, fat arms, thick fat thighs, obese body, back fat rolls, "
-                "huge pregnant dome belly, massive distended belly, stacked fat rolls, pregnant"
+                f"{base}{garment_guard}, {floor_s0}, {limb_ceil_s0}, "
+                "huge pregnant dome belly, massive distended belly, stacked fat rolls, overhanging belly, pregnant"
             )
-        return f"{base}{garment_guard}, chubby face, double chin, fat arms, thick fat thighs, obese body, back fat rolls, flat concave stomach"
-    if gain_kg < 1.8:
-        # Stage 0 (with <0.75 cm negligible bloat): prevent any premature pooch, bloat, rolls, chubbiness, or obesity
+        return f"{base}{garment_guard}, {floor_s0}, {limb_ceil_s0}, stacked fat rolls, overhanging apron belly, flat concave stomach, pregnant"
+
+    # Helper for active meal bloat stacked on permanent stages: allow proportional tummy swell without inflating overall fat stage
+    heavy_bloat = bloat_cm >= 3.60
+    mild_bloat = 0.75 <= bloat_cm < 3.60
+
+    if gain_kg < 0.7:
+        # Band 1 (Stage 0 Crisp Baseline): neither gaunt/emaciated nor any soft gain/pooch
+        stomach_ceil = "flat concave stomach" if heavy_bloat else (
+            "huge bloated belly, large protruding belly, distended dome belly" if mild_bloat
+            else "belly pooch, protruding stomach, bloated stomach, distended belly, soft belly fat"
+        )
         return (
-            f"{base}{garment_guard}, fat body, chubby body, obese, belly pooch, protruding stomach, stomach rolls, "
-            "muffin top, love handles, double chin, chubby cheeks, thick fat arms, bloated stomach, distended belly, pregnant"
+            f"{base}{garment_guard}, emaciated, gaunt, skeletal ribs, sunken cheeks, anorexic, stick-thin limbs, "
+            f"overweight, chubby, plump, fat body, obese, plus-size, {stomach_ceil}, stomach rolls, "
+            "muffin top, love handles, double chin, chubby cheeks, thick fat arms, fat thighs, pregnant"
+        )
+    if gain_kg < 1.8:
+        # Band 2 (Late Stage 0 Trace Definition Loss): block ripped bodybuilder abs/gauntness AND block any pooch/chubbiness
+        stomach_ceil = "flat concave stomach" if heavy_bloat else (
+            "huge bloated belly, large protruding belly, distended dome belly" if mild_bloat
+            else "belly pooch, round protruding stomach, bloated stomach, distended belly"
+        )
+        return (
+            f"{base}{garment_guard}, emaciated, gaunt, skeletal ribs, sunken hollow stomach, shredded bodybuilder abs, "
+            f"overweight, chubby, plump, fat body, obese, plus-size, {stomach_ceil}, stomach rolls, "
+            "muffin top, love handles, double chin, chubby cheeks, fat arms, thick fat thighs, pregnant"
         )
     if gain_kg < 3.6:
-        # Early/Mid Stage 1: lost ab definition, but NO big belly, NO rolls, NO chubby face
+        # Bands 3-4 (Early/Mid Stage 1 Lost Core Definition): block six-pack/skinny ribs AND block visible belly/chubbiness
+        stomach_ceil = "flat concave stomach" if heavy_bloat else (
+            "huge bloated belly, massive distended dome belly" if mild_bloat
+            else "large protruding belly, bloated stomach, distended belly, big belly pooch"
+        )
         return (
-            f"{base}{garment_guard}, ripped six-pack abs, sharp muscular abs, skeletal ribs, fat body, obese, "
-            "large protruding belly, stomach rolls, overhanging belly, heavy muffin top, double chin, chubby face, pregnant"
+            f"{base}{garment_guard}, emaciated, gaunt, skeletal ribs, ripped six-pack abs, sharp muscular abs, sunken concave stomach, "
+            f"chubby, plump, fat body, overweight, obese, plus-size, {stomach_ceil}, stomach rolls, "
+            "overhanging belly, muffin top, love handles, double chin, round chubby face, thick fat arms, pregnant"
         )
     if gain_kg < 4.5:
-        # Late Stage 1: tiny lower-belly pooch allowed, block both shredded abs AND big chubby/obese bellies
+        # Band 5 (Late Stage 1 First Tiny Pooch): block shredded abs/flat sunken belly AND block chubby/plump/rolls
+        stomach_ceil = "huge overhanging apron belly" if heavy_bloat else "large protruding fat belly, huge bloated belly, overhanging apron belly"
         return (
-            f"{base}{garment_guard}, ripped six-pack abs, sharp muscular abs, concave sunken stomach, skeletal ribs, "
-            "obese, huge fat belly, stacked fat rolls, overhanging apron belly, double chin, fat arms, pregnant"
+            f"{base}{garment_guard}, emaciated, gaunt, skeletal ribs, ripped six-pack abs, sharp muscular abs, concave sunken stomach, bony hips, "
+            f"plump, fat body, very chubby, obese, plus-size, {stomach_ceil}, stacked waist rolls, "
+            "heavy muffin top, thick love handles, double chin, fat chubby face, thick fat arms, pregnant"
+        )
+    if gain_kg < 6.9:
+        # Bands 6-7 (Early/Mid Stage 2 Emerging Soft Curves): block skinny/washboard abs AND block Stage 4+ chubby rolls/double-chin
+        return (
+            f"{base}{garment_guard}, skinny stick figure, emaciated, flat washboard stomach, concave belly, athletic six-pack abs, "
+            "sharp ab muscles, skeletal ribs, bony hips, gaunt face, "
+            "very chubby, plump, obese, morbidly obese, heavy plus-size, huge overhanging apron belly, "
+            "stacked fat rolls, standing waist rolls, heavy muffin top, double chin, fat neck, bulky fat arms, pregnant"
         )
     if gain_kg < 8.0:
-        # Stage 2: emerging soft tummy & curves — block shredded abs/emaciation AND block Stage-5+ heavy rolls/double-chin/obesity
+        # Band 8 (Late Stage 2 Filled-Out Soft-Curvy): block skinny/flat stomach AND block Stage 5+ plumpness/deep rolls/double-chin
         return (
-            f"{base}{garment_guard}, athletic six-pack abs, sharp ab muscles, concave sunken stomach, skeletal ribs, "
-            "thin stick limbs, morbidly obese, huge overhanging apron belly, deep stacked fat rolls, double chin, pregnant"
+            f"{base}{garment_guard}, skinny body, slender fashion model, flat board stomach, concave belly, athletic six-pack abs, "
+            "visible ribs, stick-thin arms, wide thigh gap, sharp bony jawline, "
+            "obese, morbidly obese, heavy plus-size, huge overhanging apron belly, deep stacked fat rolls, "
+            "multi-tiered belly rolls, heavy double chin, fat neck, pregnant"
         )
-    if gain_kg < 15.0:
-        # Stage 3 - Early Stage 4: softly chubby-curvy — block flat/skinny body AND block extreme morbid obesity
+    if gain_kg < 12.5:
+        # Bands 9-10 (Stage 3 Chubby-Curvy): block slim/toned waist AND block Stage 5+ heavy apron belly/obesity
         return (
-            f"{base}{garment_guard}, skinny body, flat board stomach, concave belly, bony collarbone, "
-            "thin stick arms, thigh gap, athletic six-pack abs, huge overhanging apron belly, pregnant"
+            f"{base}{garment_guard}, skinny body, slim waist, slender runway model, flat stomach, toned athletic waist, "
+            "six-pack abs, concave belly, bony collarbone, thin stick arms, thigh gap, "
+            "morbidly obese, super-plus-size, massive overhanging apron belly, belly draping over thighs, "
+            "deep multi-tiered fat rolls, heavy double chin, triple chin, pregnant"
         )
+    if gain_kg < 18.0:
+        # Bands 11-12 (Stage 4 Visibly Chubby): block slim/trim/mildly-curvy AND block extreme Stage 7+ massive obesity
+        return (
+            f"{base}{garment_guard}, skinny body, slim waist, flat stomach, trim figure, slender arms, thin thighs, "
+            "thigh gap, visible ribs, sharp bony jawline, athletic six-pack abs, "
+            "morbidly obese, extreme super-plus-size, massive knee-length apron belly, extreme multi-tiered body folds, pregnant"
+        )
+    if gain_kg < 25.0:
+        # Bands 13-14 (Stage 5 Plump): block slim/mid-slim/flat builds AND block extreme hyper-obesity
+        return (
+            f"{base}{garment_guard}, skinny body, slim build, slender waist, flat stomach, trim athletic body, "
+            "thin arms, thin legs, thigh gap, visible collarbone, sharp bony jawline, six-pack abs, "
+            "extreme hyper-obese proportions, exaggerated cartoon blob anatomy, pregnant"
+        )
+    if gain_kg < 41.0:
+        # Bands 15-16 (Stages 6-7 Deeply Plump Plus-Size): block slim/average/mid-size regression AND block grotesque distortion
+        return (
+            f"{base}{garment_guard}, skinny, slim, slender, average weight, small waist, flat stomach, "
+            "thin arms, thin thighs, thigh gap, sharp bony face, visible ribs, athletic build, "
+            "grotesque distorted blob anatomy, non-human proportions, pregnant"
+        )
+    # Bands 17-18 (Stages 8-9+ Lavishly Heavy Plus-Size): strictly block any slim/mid-size regression
     return (
-        f"{base}{garment_guard}, skinny body, slim waist, flat stomach, slender fashion model, thin arms, "
-        "thin thighs, thigh gap, visible ribs, sharp bony jawline, athletic six-pack abs, pregnant"
+        f"{base}{garment_guard}, skinny, slim, slender, average weight, mid-size build, small pinched waist, flat stomach, "
+        "thin arms, thin thighs, thigh gap, sharp bony jawline, visible ribs, athletic six-pack abs, "
+        "distorted non-human blob anatomy, pregnant"
     )
 
 
@@ -3558,11 +3660,32 @@ def build_venice_flux3_prompt_bundle(
     else:
         light_desc = f"warm {season['label'].lower()} anime slice-of-life lighting with soft rim illumination highlighting her front bodice, side belly curve, and illustrated fabric folds"
 
+    outfit_low_str = outfit.lower()
+    has_sheer_panel = any(
+        k in outfit_low_str
+        for k in ("sheer", "translucent", "mesh", "lace", "chiffon", "tulle", "organza", "gossamer")
+    )
+    if is_broken:
+        opacity_guard = (
+            "Outside the specific parted fastener or split-seam opening, all surrounding clothing panels are rendered "
+            "as solid, completely opaque fabric with crisp cloth-to-skin boundaries so unexposed skin never bleeds through covered garments."
+        )
+    elif not has_sheer_panel:
+        opacity_guard = (
+            "All covered clothing panels are rendered as solid, completely opaque fabric with distinct cloth folds and crisp edges "
+            "so unexposed skin never bleeds or shows through covered shirts or skirts."
+        )
+    else:
+        opacity_guard = (
+            "Opaque fabric panels keep crisp, solid cloth boundaries distinct from sheer lace or mesh accents so skin never bleeds anomalously into solid garment cloth."
+        )
+
     unified_prompt = (
         f"{opening_brief} "
         f"The sole character in frame is a {identity_desc}, drawn with {face_desc} and {expr_desc}. "
-        f"She has {body_desc}. {regional_clause} {belly_state}{folds_sentence} "
-        f"{outfit_section} "
+        f"She has {body_desc} (strictly matching her exact current weight band—neither heavier nor thinner than described). "
+        f"{regional_clause} {belly_state}{folds_sentence} "
+        f"{outfit_section} {opacity_guard} "
         f"She {pose_prose}, keeping both hands, arms, and any props completely clear of her chest, waist, and stomach so her front fasteners, outward side-belly contour, and garment fit stay completely unobstructed in plain view. "
         f"The background is set {clean_backdrop}, bathed in {light_desc}. "
         "The entire image must look like an authentic full-bleed 2D Japanese anime visual-novel CG illustration with clean hand-drawn linework and cel-plus-soft-gradient coloring, not a photograph, cosplay photo, 3D render, or multi-panel character sheet. "
@@ -3573,6 +3696,9 @@ def build_venice_flux3_prompt_bundle(
         bvg=bvg,
         bloat_cm=bloat_cm,
         one_piece=one_piece,
+        outfit_low=outfit_low_str,
+        is_cropped=is_cropped,
+        is_broken=is_broken,
     )
     c_len = len(unified_prompt)
 
@@ -3581,6 +3707,7 @@ def build_venice_flux3_prompt_bundle(
         "qwen3_pro_v2": "true",
         "qwen3_pro_v3": "true",
         "qwen3_pro_v4": "true",
+        "qwen3_pro_v5": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
