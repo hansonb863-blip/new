@@ -672,7 +672,7 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "stress_zone": "bust",
             "prose": (
                 "stands free in open café floor space angled at a 45-degree front-facing three-quarter view toward the camera "
-                "with her chest and stomach facing forward-sideways toward the lens, one hand tucked lightly behind her hip and "
+                "with her chest and stomach facing forward-sideways toward the lens, both arms relaxed slightly clear of her sides with open visible hands and "
                 "her gaze directed toward the viewer with her bodice, stomach, and hem completely clear"
             ),
         },
@@ -766,7 +766,7 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "stress_zone": "zipper",
             "prose": (
                 "stands upright in the open café walkway angled forward at a 60-degree front-three-quarter view toward the camera, "
-                "one thumb hooked into her hip pocket with her front torso and side belly silhouette completely clear"
+                "both arms hanging naturally slightly clear of her sides with open visible hands and her front torso and side belly silhouette completely clear"
             ),
         },
         {
@@ -788,7 +788,7 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "stress_zone": "bust",
             "prose": (
                 "stands free in open floor space angled forward at a 60-degree front-three-quarter view toward the camera with her "
-                "shoulders rolled back and both hands resting lightly at her lower hips, smiling brightly toward the viewer"
+                "shoulders rolled back and both arms relaxed slightly out from her sides with both hands and all fingers clearly visible in open air, smiling brightly toward the viewer"
             ),
         },
         {
@@ -880,7 +880,7 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "stress_zone": "bust",
             "prose": (
                 "stands tall at an exact 90-degree perpendicular side profile across the sunlit aisle with her chest and stomach facing "
-                "cleanly sideways across the frame, fingers loosely laced behind her lower waist and her face turned slightly toward the viewer"
+                "cleanly sideways across the frame, arms hanging gracefully slightly clear of her sides with fully visible hands and her face turned slightly toward the viewer"
             ),
         },
         {
@@ -890,7 +890,7 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "stress_zone": "hips",
             "prose": (
                 "perches angled forward at a 45-degree front-three-quarter angle toward the camera on an open backless end stool, "
-                "tucking her raven bob behind her ear with one hand while her front torso and side hip contour face the lens"
+                "brushing her raven bob behind her ear with one hand while her other hand rests on the stool edge beside her hip"
             ),
         },
         {
@@ -899,8 +899,8 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "label": "75° Front-Side Belted Coat Promenade",
             "stress_zone": "midriff",
             "prose": (
-                "stands at a 75-degree front-side angle toward the camera beneath the lantern-lit snowfall with her hands resting at "
-                "her outer coat pockets, keeping her front closure and side belly profile clearly visible to the viewer"
+                "stands at a 75-degree front-side angle toward the camera beneath the lantern-lit snowfall with both arms relaxed "
+                "slightly clear of her sides and both hands completely visible in open air, keeping her front closure and side belly profile clearly visible to the viewer"
             ),
         },
     ],
@@ -922,7 +922,7 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "stress_zone": "midriff",
             "prose": (
                 "rises eagerly onto her tiptoes in open café floor space angled forward at a 60-degree front-three-quarter view toward "
-                "the camera with her hands clasped lightly behind her lower waist and her sky-blue eyes beaming directly at the viewer"
+                "the camera with both arms angled lightly outward from her sides and open hands visible in plain air as her sky-blue eyes beam directly at the viewer"
             ),
         },
         {
@@ -931,18 +931,18 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "label": "45° Front-Three-Quarter Open Bench Sit",
             "stress_zone": "hips",
             "prose": (
-                "sits angled forward at a 45-degree front-three-quarter view toward the camera on an open warm bench with her sketchbook "
-                "set beside her hip on the seat, keeping her front bodice, soft tummy, and waistband completely clear"
+                "sits angled forward at a 45-degree front-three-quarter view toward the camera on an open warm bench with both hands resting on the bench cushion beside her thighs "
+                "and her sketchbook set beside her hip, keeping her front bodice, soft tummy, and waistband completely clear"
             ),
         },
         {
             "id": "standing_poise",
             "angle_deg": 75,
-            "label": "75° Front-Side Hands-Behind-Waist Pose",
+            "label": "75° Front-Side Open-Arms Studio Pose",
             "stress_zone": "bust",
             "prose": (
-                "stands free in open space at a 75-degree front-side angle toward the camera with her hands clasped lightly behind her "
-                "lower waist, chest and stomach angled forward-sideways toward the lens as she smiles warmly at the viewer"
+                "stands free in open space at a 75-degree front-side angle toward the camera with both arms relaxed slightly away from her sides "
+                "and all fingers clearly visible in open air, chest and stomach angled forward-sideways toward the lens as she smiles warmly at the viewer"
             ),
         },
         {
@@ -984,7 +984,7 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "stress_zone": "bust",
             "prose": (
                 "stands free in open floor space angled forward at a 60-degree front-three-quarter view toward the camera with immaculate "
-                "upright posture, hands clasped behind her lower waist and her violet eyes looking directly toward the viewer"
+                "upright posture, both arms hanging straight and slightly clear of her sides with fully visible hands and her violet eyes looking directly toward the viewer"
             ),
         },
         {
@@ -1055,8 +1055,8 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "label": "75° Front-Side Brisk Briefing Stance",
             "stress_zone": "bust",
             "prose": (
-                "stands upright at a 75-degree front-side angle toward the camera in the open walkway with one hand tucked behind her "
-                "lower waist and her free hand gesturing out to the side, keeping her front jacket closure and side waist unobstructed"
+                "stands upright at a 75-degree front-side angle toward the camera in the open walkway with one arm relaxed slightly clear of her side "
+                "and her other hand gesturing cleanly out to the side in open air, keeping both hands fully visible and her front closure and side waist unobstructed"
             ),
         },
         {
@@ -2544,6 +2544,10 @@ VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT = (
     "chibi, childlike proportions, character reference sheet, turnaround sheet, multiple views, split panels, "
     "infographic layout, diagram callouts, arrows, UI interface, text, letters, numbers, caption, label, "
     "watermark, logo, signature, speech bubble, bad anatomy, deformed hands, extra fingers, extra limbs, "
+    "missing hands, missing fingers, disappearing hands, disappearing fingers, disappearing arms, missing arms, "
+    "cut-off hands, hidden hands, hands behind back, amputated limbs, stump arms, fused fingers, "
+    "hand tucked into skin, fingers sunken into skin, hand clipping into hip, hand merged into thigh or torso, "
+    "skin pocket, flesh pocket, hand inside skin, arm clipping through body, "
     "skin bleeding through clothes, skin clipping through fabric, flesh-colored clothing patches, "
     "clothing merged into skin, painted-on bodypaint clothes, navel visible through opaque shirt, "
     "belly button showing through covered fabric, unexposed skin showing through shirt, accidental clothing cutouts, "
@@ -3114,6 +3118,11 @@ def _build_qwen3_dynamic_negative_prompt(
     if not has_double_zipper:
         extra_guards.append(
             "double zippers, dual zippers, two parallel zipper tracks, duplicate zipper sliders, multiple zippers on one garment, extra fake zippers"
+        )
+
+    if "pocket" not in outfit_low:
+        extra_guards.append(
+            "hands in pockets, thumb hooked in pocket, fake pockets on bare skin, hand tucked into waistband"
         )
 
     if sev >= 2 or is_broken:
@@ -3784,7 +3793,7 @@ def build_venice_flux3_prompt_bundle(
         f"She has {body_desc} (strictly matching her exact current weight band—neither heavier nor thinner than described). "
         f"{regional_clause} {belly_state}{folds_sentence} "
         f"{outfit_section} {opacity_guard} "
-        f"She {pose_prose}, keeping both hands, arms, and any props completely clear of her chest, waist, and stomach so her front fasteners, outward side-belly contour, and garment fit stay completely unobstructed in plain view. "
+        f"She {pose_prose}, keeping both full arms, both complete hands, and all five fingers on each hand clearly drawn and fully visible in open air slightly clear of her body—never disappearing, never hidden behind her, and never tucked or sunken into her skin, hips, or pocketless clothing—while keeping her chest, waist, and stomach completely unobstructed in plain view. "
         f"The background is set {clean_backdrop}, bathed in {light_desc}. "
         "The entire image must look like an authentic full-bleed 2D Japanese anime visual-novel CG illustration with clean hand-drawn linework and cel-plus-soft-gradient coloring, not a photograph, cosplay photo, 3D render, or multi-panel character sheet. "
         "Do not include any text, words, captions, labels, logos, signatures, UI elements, or watermarks anywhere in the image."
@@ -3808,6 +3817,7 @@ def build_venice_flux3_prompt_bundle(
         "qwen3_pro_v4": "true",
         "qwen3_pro_v5": "true",
         "qwen3_pro_v6": "true",
+        "qwen3_pro_v7": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
