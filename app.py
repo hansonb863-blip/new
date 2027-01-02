@@ -1,122 +1,133 @@
 """
 Caldemere Café Chronicles — Slice-of-Life Streamlit RPG
 Featuring Live Daily Canadian Weather & Statutory/Campus Holiday Tracker, Canadian Event Foods & Places,
-439 Categorized Outfits (40–81 per Heroine), 48 Side-Angled Dynamic Postures (6 per Heroine),
+391 Categorized Outfits (50–81 per Heroine across 7 Heroines), 42 Side-Angled Dynamic Postures (6 per Heroine),
 Highlighted Wardrobe Malfunction Alerts (Tiers 0–4), and Trainable Consumption Limits.
 """
 
 import importlib
 import json
+import os
 import random
 import re
 import sys
+import threading
 import pandas as pd
 import altair as alt
 import streamlit as st
 import streamlit.components.v1 as components
 
-# Evict stale cached rpg.* submodules when Streamlit Community Cloud hot-reloads after a GitHub push
-_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v43"
-if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
-    for _m in [
-        "rpg.leo_persona",
-        "rpg.canadian_calendar",
-        "rpg.data",
-        "rpg.events",
-        "rpg.continuity",
-        "rpg.heroine_speech",
-        "rpg.metabolism",
-        "rpg.appearance",
-        "rpg.narrative",
-        "rpg.llm",
-        "rpg.state",
-        "rpg",
-    ]:
-        sys.modules.pop(_m, None)
-    importlib.invalidate_caches()
-    import rpg as _rpg_pkg
-    _rpg_pkg._schema_tag = _RPG_SCHEMA_TAG
+# Ensure the repository root is always pinned in sys.path on Streamlit Community Cloud
+_APP_ROOT = os.path.dirname(os.path.abspath(__file__))
+if _APP_ROOT and _APP_ROOT not in sys.path:
+    sys.path.insert(0, _APP_ROOT)
 
-from rpg.data import (
-    CHARACTERS,
-    CAFE_MENU,
-    LOCATIONS,
-    PRIVATE_LOCKED_LOCATION_IDS,
-    SLOTS_PER_DAY,
-    AFTER_CLOSE_SLOT_IDX,
-    SEMESTER_WEEKS,
-    AUTUMN_BET_DEADLINE_WEEK,
-    THANKSGIVING_WEEK,
-    SEMESTER_MILESTONES,
-    CUTE_ANIMAL_FACTS,
-    HEROINE_REVEALING_UNLOCK_DAYS,
-)
-from rpg.canadian_calendar import (
-    CANADIAN_HOLIDAYS,
-    get_calendar_date,
-    get_daily_canadian_weather,
-)
-from rpg.leo_persona import ensure_leo_speech_memory
-from rpg.events import (
-    DELPHINE_PRIVATE_INVITES,
-    PUBLIC_UNIVERSITY_EVENTS,
-    HEROINE_PRIVATE_TAKEOVER_SPECS,
-    get_outfit_category_info,
-    group_wardrobe_by_category,
-    get_active_day_event,
-    get_next_upcoming_special_event,
-    get_ione_takeover_event,
-    get_mandatory_takeover_event,
-    scan_and_queue_heroine_milestone_invites,
-)
-from rpg.continuity import (
-    resolve_scene_thinking_effort,
-    extract_recent_anti_echo_guard,
-    ensure_campaign_beat_sheet,
-    scan_and_record_campaign_beats,
-    format_campaign_beat_sheet_for_llm,
-    ensure_heroine_episodic_memory,
-)
-from rpg.metabolism import (
-    TIMESKIP_REGIMES,
-    get_character_metrics,
-    parse_timeskip_from_text,
-)
-from rpg.appearance import (
-    WARDROBE_LABELS,
-    UNDERWEAR_LABELS,
-    CHARACTER_POSTURES,
-    VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT,
-    get_delphine_stage_habit_note,
-    describe_female_character,
-)
-from rpg.narrative import resolve_player_choice
-from rpg.llm import (
-    DEFAULT_CLAUDE_MODEL,
-    VALID_EFFORT_LEVELS,
-    resolve_api_config,
-    generate_scene_opening_with_claude,
-    generate_turn_outcome_with_claude,
-)
-from rpg.state import (
-    AUTOSAVE_FILENAME,
-    AUTOSAVE_PREV_FILENAME,
-    STANDARD_SLOTS,
-    ensure_game_state,
-    create_new_game,
-    advance_to_next_slot,
-    execute_multiweek_timeskip,
-    refresh_scene_spotlights,
-    trigger_autosave,
-    save_to_slot,
-    list_saved_games,
-    load_saved_file,
-    delete_saved_file,
-    flip_leo_flashcard,
-    export_save_json,
-    import_save_json,
-    _recent_story_snippets,
-)
+# Thread-safe hot-reload guard: prevents concurrent Streamlit script-runner threads from
+# popping 'rpg' from sys.modules mid-import inside Python 3.12/3.13 importlib._load_unlocked
+_RPG_SCHEMA_TAG = "canadian_venice_qwen3pro_v45"
+_RPG_RELOAD_LOCK = sys.__dict__.setdefault("_caldemere_rpg_reload_lock", threading.RLock())
+with _RPG_RELOAD_LOCK:
+    if getattr(sys.modules.get("rpg"), "_schema_tag", None) != _RPG_SCHEMA_TAG:
+        for _m in [
+            "rpg.leo_persona",
+            "rpg.canadian_calendar",
+            "rpg.data",
+            "rpg.events",
+            "rpg.continuity",
+            "rpg.heroine_speech",
+            "rpg.metabolism",
+            "rpg.appearance",
+            "rpg.narrative",
+            "rpg.llm",
+            "rpg.state",
+            "rpg",
+        ]:
+            sys.modules.pop(_m, None)
+        importlib.invalidate_caches()
+        _rpg_pkg = importlib.import_module("rpg")
+        _rpg_pkg._schema_tag = _RPG_SCHEMA_TAG
+
+    from rpg.data import (
+        CHARACTERS,
+        CAFE_MENU,
+        LOCATIONS,
+        PRIVATE_LOCKED_LOCATION_IDS,
+        SLOTS_PER_DAY,
+        AFTER_CLOSE_SLOT_IDX,
+        SEMESTER_WEEKS,
+        AUTUMN_BET_DEADLINE_WEEK,
+        THANKSGIVING_WEEK,
+        SEMESTER_MILESTONES,
+        CUTE_ANIMAL_FACTS,
+        HEROINE_REVEALING_UNLOCK_DAYS,
+        is_delphine_hideaway_day,
+    )
+    from rpg.canadian_calendar import (
+        CANADIAN_HOLIDAYS,
+        get_calendar_date,
+        get_daily_canadian_weather,
+    )
+    from rpg.leo_persona import ensure_leo_speech_memory
+    from rpg.events import (
+        DELPHINE_PRIVATE_INVITES,
+        PUBLIC_UNIVERSITY_EVENTS,
+        HEROINE_PRIVATE_TAKEOVER_SPECS,
+        get_outfit_category_info,
+        group_wardrobe_by_category,
+        get_active_day_event,
+        get_next_upcoming_special_event,
+        get_ione_takeover_event,
+        get_mandatory_takeover_event,
+        scan_and_queue_heroine_milestone_invites,
+    )
+    from rpg.continuity import (
+        resolve_scene_thinking_effort,
+        extract_recent_anti_echo_guard,
+        ensure_campaign_beat_sheet,
+        scan_and_record_campaign_beats,
+        format_campaign_beat_sheet_for_llm,
+        ensure_heroine_episodic_memory,
+    )
+    from rpg.metabolism import (
+        TIMESKIP_REGIMES,
+        get_character_metrics,
+        parse_timeskip_from_text,
+    )
+    from rpg.appearance import (
+        WARDROBE_LABELS,
+        UNDERWEAR_LABELS,
+        CHARACTER_POSTURES,
+        VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT,
+        get_delphine_stage_habit_note,
+        describe_female_character,
+    )
+    from rpg.narrative import resolve_player_choice
+    from rpg.llm import (
+        DEFAULT_CLAUDE_MODEL,
+        VALID_EFFORT_LEVELS,
+        resolve_api_config,
+        generate_scene_opening_with_claude,
+        generate_turn_outcome_with_claude,
+    )
+    from rpg.state import (
+        AUTOSAVE_FILENAME,
+        AUTOSAVE_PREV_FILENAME,
+        STANDARD_SLOTS,
+        ensure_game_state,
+        create_new_game,
+        advance_to_next_slot,
+        execute_multiweek_timeskip,
+        refresh_scene_spotlights,
+        trigger_autosave,
+        save_to_slot,
+        list_saved_games,
+        load_saved_file,
+        delete_saved_file,
+        flip_leo_flashcard,
+        export_save_json,
+        import_save_json,
+        _recent_story_snippets,
+    )
 
 st.set_page_config(
     page_title="Caldemere Café Chronicles — Canadian Seasons, Postures & Wardrobe Malfunctions",
@@ -351,6 +362,7 @@ def _render_qwen3_pro_copy_expander(
     folds_lbl: str,
     unified_txt: str,
     neg_txt: str,
+    progress_lbl: str = "",
     expanded: bool = True,
 ) -> None:
     """Renders true 1-Click Clipboard Copy buttons + code blocks calibrated for Venice AI Qwen Image 3 Pro."""
@@ -403,6 +415,8 @@ def _render_qwen3_pro_copy_expander(
             """,
             height=44,
         )
+        if progress_lbl:
+            st.caption(f"📏 **Gradual Body-Weight Progression:** {progress_lbl}")
         st.caption(
             f"✨ **1. Main Prompt (`Qwen Image 3 Pro`):** `{band_lbl}` · `{fit_mode_lbl}` · `{budget_lbl}` · "
             f"`{posture_lbl}` · `{outfit_lbl}` ({rep_lbl}) · `{folds_lbl}`"
@@ -768,10 +782,13 @@ with st.sidebar:
 # ---------------------------------------------------------------------------
 # MAIN TABS
 # ---------------------------------------------------------------------------
+_TOTAL_CAST_OUTFITS = sum(len(s["wardrobe"]) for s in CHARACTERS.values())
+_TOTAL_CAST_UNDERWEAR = sum(len(s.get("underwear_wardrobe", {})) for s in CHARACTERS.values())
+
 tab_play, tab_dossiers, tab_calendar, tab_animals, tab_mechanics, tab_log = st.tabs(
     [
         "☕ Play Slice-of-Life RPG",
-        "👩‍🎓 All 8 Female Dossiers (289 Categorized Outfits, 42 Underwear Sets & Folds)",
+        f"👩‍🎓 All {len(CHARACTERS)} Female Dossiers ({_TOTAL_CAST_OUTFITS} Categorized Outfits, {_TOTAL_CAST_UNDERWEAR} Underwear Sets & Folds)",
         "🍁 Events, Private Invites, Holidays & Menu",
         f"🐾 Leo's ETHO-204 Cute-Animal Binder ({len(CUTE_ANIMAL_FACTS)} Species)",
         "⚖️ Bloat vs. Gain & Body Fat %",
@@ -822,24 +839,29 @@ with tab_play:
 
     active_ev = game.get("active_event")
     if isinstance(active_ev, dict):
+        _hideaway_today_tag = (
+            "Delphine's After-Close Hideaway Runs Tonight (Mon/Wed/Fri)"
+            if is_delphine_hideaway_day(game["day"])
+            else "No After-Close Hideaway Tonight (Mon/Wed/Fri Only)"
+        )
         if active_ev.get("kind") in ("ione_takeover", "heroine_takeover"):
             st.warning(
-                f"**{active_ev['name']} (Mandatory 1-on-1 Daytime Takeover — Leo Has Zero Choice! · Delphine's After-Close Hideaway Still Runs Tonight)**\n\n"
+                f"**{active_ev['name']} (Mandatory 1-on-1 Daytime Special Day — Leo Has Zero Choice! · {_hideaway_today_tag})**\n\n"
                 f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
             )
         elif active_ev.get("kind") == "heroine_private_invite":
             st.info(
-                f"**{active_ev['name']} (Milestone 1-on-1 Private Special-Event Invitation)**\n\n"
+                f"**{active_ev['name']} (Milestone 1-on-1 Private Special-Event Invitation · {_hideaway_today_tag})**\n\n"
                 f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
             )
         elif active_ev.get("kind") == "delphine_private":
             st.info(
-                f"**{active_ev['name']} (1-on-1 Exclusive Private Invitation)**\n\n"
+                f"**{active_ev['name']} (1-on-1 Exclusive Private Invitation — 100% Delphine · {_hideaway_today_tag})**\n\n"
                 f"*{active_ev.get('invite_excuse', active_ev['summary'])}*"
             )
         else:
             st.success(
-                f"**{active_ev['name']} (Public Caldemere University Event — All 8 Heroines Eligible!)** — "
+                f"**{active_ev['name']} (Public Caldemere University Event — All {len(CHARACTERS)} Heroines Eligible · Delphine 100% Guaranteed!)** — "
                 f"{active_ev['summary']}"
             )
 
@@ -984,7 +1006,9 @@ with tab_play:
                 is_season_event = 0 if (item.get("is_event_special") and season_key in item.get("featured_seasons", [])) else 1
                 return (is_hol_pick, is_season_event)
 
-            sorted_menu = sorted(CAFE_MENU, key=_menu_sort_key)
+            sorted_menu = [m_item for m_item in sorted(CAFE_MENU, key=_menu_sort_key) if m_item["kcal"] > 100]
+            if not sorted_menu:
+                sorted_menu = sorted(CAFE_MENU, key=_menu_sort_key)
             menu_options = {}
             for m_item in sorted_menu:
                 if m_item["id"] in hol_featured_ids:
@@ -996,106 +1020,189 @@ with tab_play:
                 menu_options[m_item["id"]] = (
                     f"{prefix}{m_item['name']} ({m_item['kcal']} kcal · ~{m_item.get('serving_mass_kg', 0.25):.2f} kg)"
                 )
+            menu_key_list = list(menu_options.keys())
 
-            st.markdown("##### 🌐 Main Menu (Affects Everyone Present)")
-            m_col, q_col = st.columns([0.76, 0.24])
-            with m_col:
-                selected_menu_id = st.selectbox(
-                    "Select House Pastry, Drink, or Canadian Event Special (today's holiday/seasonal foods float to the top!):",
-                    options=list(menu_options.keys()),
-                    format_func=lambda k: menu_options[k],
-                )
-            with q_col:
-                serve_quantity = st.number_input(
-                    "Servings (organic ±)",
-                    min_value=1,
-                    max_value=25,
-                    value=1,
-                    step=1,
-                    help="Set a multi-item batch (e.g. 5–12 butter tarts) — physically caps at her single-meal push ceiling if she taps out!",
-                )
-            extra_portion = st.checkbox(
-                "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
-                value=True,
-            )
+            present_metrics = {cid: get_character_metrics(game["characters"][cid]) for cid in present_ids}
+            ready_100_ids = [
+                cid
+                for cid in present_ids
+                if present_metrics[cid].get("is_at_full_appetite", present_metrics[cid]["appetite_readiness_pct"] >= 100)
+            ]
+            below_100_ids = [cid for cid in present_ids if cid not in ready_100_ids]
 
             action_triggered = None
             custom_text = ""
             per_girl_choices_payload = None
-            serve_btn_label = (
-                f"🥐 Serve {serve_quantity}× Specialty & Custom Animal"
-                if serve_quantity > 1
-                else "🥐 Serve Specialty & Custom Animal"
-            )
+            serve_quantity = 1
+            selected_menu_id = menu_key_list[0]
+            extra_portion = True
 
-            mc1, mc2 = st.columns(2)
-            with mc1:
-                if st.button(serve_btn_label, use_container_width=True, type="primary"):
-                    action_triggered = "serve_rich_treat"
-                if st.button("🍽️ Fill to Comfortable Limit", use_container_width=True):
-                    action_triggered = "serve_to_capacity"
-                if st.button("🍁 Push Past Limit", use_container_width=True):
+            if ready_100_ids and not below_100_ids:
+                st.caption(
+                    "✅ **100% Appetite Ready:** Everyone present is at **100% Appetite**, so by default she will eat her chosen specialty all the way to her max limit!"
+                )
+                selected_menu_id = st.selectbox(
+                    "Select House Pastry, Drink, or Canadian Event Special (today's holiday/seasonal foods float to the top!):",
+                    options=menu_key_list,
+                    format_func=lambda k: menu_options[k],
+                )
+                extra_portion = st.checkbox(
+                    "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
+                    value=True,
+                )
+                if st.button("🥐 Serve Specialty — Eat to Max Limit (100% Appetite)", use_container_width=True, type="primary"):
                     action_triggered = "serve_over_capacity"
-            with mc2:
-                if st.button("🍵 Brew Herbal Tea & Walk", use_container_width=True):
-                    action_triggered = "light_tea_and_walk"
-                if st.button("💆 Massage Belly", use_container_width=True):
-                    action_triggered = "massage_belly"
 
-            st.divider()
-            st.markdown("##### 🎯 Custom Choices by Present Girl")
-            st.caption(
-                "Choose individualized actions, specialties, and servings for only the girls currently present, then click **Apply Custom Girl Choices**."
-            )
-            per_girl_action_labels = {
-                "no_action": "⏸️ No Action (Skip)",
-                "serve_rich_treat": "🥐 Serve Specialty & Custom Animal",
-                "serve_to_capacity": "🍽️ Fill to Comfortable Limit",
-                "serve_over_capacity": "🍁 Push Past Limit",
-                "light_tea_and_walk": "🍵 Brew Herbal Tea & Walk",
-                "massage_belly": "💆 Massage Belly",
-            }
-            draft_per_girl = {}
-            menu_key_list = list(menu_options.keys())
-            for pg_cid in present_ids:
-                pg_spec = CHARACTERS[pg_cid]
-                pg_c1, pg_c2, pg_c3 = st.columns([0.38, 0.46, 0.16])
-                with pg_c1:
-                    pg_act = st.selectbox(
-                        f"{pg_spec['emoji']} {pg_spec['name']} — Action",
-                        options=list(per_girl_action_labels.keys()),
-                        format_func=lambda k: per_girl_action_labels[k],
-                        key=f"pg_act_{game['turn_count']}_{pg_cid}",
-                    )
-                with pg_c2:
-                    pg_food = st.selectbox(
-                        f"{pg_spec['name']} — Specialty",
-                        options=menu_key_list,
-                        format_func=lambda k: menu_options[k],
-                        key=f"pg_food_{game['turn_count']}_{pg_cid}",
-                    )
-                with pg_c3:
-                    pg_qty = st.number_input(
-                        f"{pg_spec['name'].split()[0]} Qty",
-                        min_value=1,
-                        max_value=25,
-                        value=1,
-                        step=1,
-                        key=f"pg_qty_{game['turn_count']}_{pg_cid}",
-                    )
-                draft_per_girl[pg_cid] = {
-                    "choice_type": pg_act,
-                    "menu_item_id": pg_food,
-                    "serve_quantity": float(pg_qty),
-                    "extra_portion": extra_portion,
-                }
+                if len(present_ids) > 1:
+                    with st.expander("🎯 Or Pick Individual Max-Feast Specialties Per Girl", expanded=False):
+                        per_girl_100_labels = {
+                            "serve_over_capacity": "🥐 Eat Specialty to Max Limit (100%)",
+                            "no_action": "⏸️ No Action (Skip)",
+                        }
+                        draft_per_girl = {}
+                        for pg_cid in present_ids:
+                            pg_spec = CHARACTERS[pg_cid]
+                            pg_c1, pg_c2 = st.columns([0.42, 0.58])
+                            with pg_c1:
+                                pg_act = st.selectbox(
+                                    f"{pg_spec['emoji']} {pg_spec['name']} — Action",
+                                    options=list(per_girl_100_labels.keys()),
+                                    format_func=lambda k: per_girl_100_labels[k],
+                                    key=f"pg_act100_{game['turn_count']}_{pg_cid}",
+                                )
+                            with pg_c2:
+                                pg_food = st.selectbox(
+                                    f"{pg_spec['name']} — Specialty",
+                                    options=menu_key_list,
+                                    format_func=lambda k: menu_options[k],
+                                    key=f"pg_food100_{game['turn_count']}_{pg_cid}",
+                                )
+                            draft_per_girl[pg_cid] = {
+                                "choice_type": pg_act,
+                                "menu_item_id": pg_food,
+                                "serve_quantity": 1.0,
+                                "extra_portion": extra_portion,
+                            }
+                        if st.button("🎯 Apply Individual Max-Feast Choices", use_container_width=True):
+                            if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
+                                action_triggered = "per_girl_custom"
+                                per_girl_choices_payload = draft_per_girl
+                            else:
+                                st.warning("Keep at least one present girl active to serve.")
 
-            if st.button("🎯 Apply Custom Girl Choices", use_container_width=True):
-                if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
-                    action_triggered = "per_girl_custom"
-                    per_girl_choices_payload = draft_per_girl
-                else:
-                    st.warning("Select an action for at least one present girl above, or use the Main Menu to affect everyone.")
+            elif below_100_ids and not ready_100_ids:
+                selected_menu_id = "herbal_tea"
+                extra_portion = False
+                status_bits = [
+                    f"**{CHARACTERS[cid]['name']}** ({present_metrics[cid]['appetite_readiness_pct']}% Appetite)"
+                    for cid in below_100_ids
+                ]
+                st.info(
+                    f"🍵 **Below 100% Appetite:** {', '.join(status_bits)} isn't back at 100% appetite yet. "
+                    "Choose to either take a walk with warm herbal tea or massage her belly so her fullness and satiety hangover settle!"
+                )
+                rc1, rc2 = st.columns(2)
+                with rc1:
+                    if st.button("🍵 Walk & Give Herbal Tea", use_container_width=True, type="primary"):
+                        action_triggered = "light_tea_and_walk"
+                with rc2:
+                    if st.button("💆 Massage Belly", use_container_width=True, type="primary"):
+                        action_triggered = "massage_belly"
+
+                if len(present_ids) > 1:
+                    with st.expander("🎯 Or Choose Tea & Walk vs. Belly Massage Individually Per Girl", expanded=False):
+                        relief_labels = {
+                            "light_tea_and_walk": "🍵 Walk & Give Herbal Tea",
+                            "massage_belly": "💆 Massage Belly",
+                            "no_action": "⏸️ No Action (Skip)",
+                        }
+                        draft_per_girl = {}
+                        for pg_cid in present_ids:
+                            pg_spec = CHARACTERS[pg_cid]
+                            pg_pct = present_metrics[pg_cid]["appetite_readiness_pct"]
+                            pg_act = st.selectbox(
+                                f"{pg_spec['emoji']} {pg_spec['name']} ({pg_pct}% Appetite) — Relief Option",
+                                options=list(relief_labels.keys()),
+                                format_func=lambda k: relief_labels[k],
+                                key=f"pg_rel_{game['turn_count']}_{pg_cid}",
+                            )
+                            draft_per_girl[pg_cid] = {
+                                "choice_type": pg_act,
+                                "menu_item_id": "herbal_tea",
+                                "serve_quantity": 1.0,
+                                "extra_portion": False,
+                            }
+                        if st.button("🎯 Apply Individual Relief Choices", use_container_width=True):
+                            if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
+                                action_triggered = "per_girl_custom"
+                                per_girl_choices_payload = draft_per_girl
+                            else:
+                                st.warning("Select Tea & Walk or Belly Massage for at least one girl.")
+
+            else:
+                # Mixed multi-girl scene: 100% girls eat to max; <100% girls get Tea & Walk or Belly Massage
+                st.info(
+                    "🧁 **Mixed Appetite Group:** Girls at **100% Appetite** eat their chosen specialty to their max limit by default, "
+                    "while girls **below 100% Appetite** can either walk with herbal tea or receive a belly massage."
+                )
+                extra_portion = st.checkbox(
+                    "🐾 Add Leo's Airheaded 'Winter Mammal Insulation' Bonus (+Extra Whipped Breve Cream & Test-Batch Swirls)",
+                    value=True,
+                )
+                draft_per_girl = {}
+                for pg_cid in present_ids:
+                    pg_spec = CHARACTERS[pg_cid]
+                    pg_pct = present_metrics[pg_cid]["appetite_readiness_pct"]
+                    if pg_cid in ready_100_ids:
+                        pg_c1, pg_c2 = st.columns([0.44, 0.56])
+                        opt_100 = {
+                            "serve_over_capacity": "🥐 Eat Specialty to Max Limit (100% Appetite)",
+                            "no_action": "⏸️ No Action (Skip)",
+                        }
+                        with pg_c1:
+                            pg_act = st.selectbox(
+                                f"{pg_spec['emoji']} {pg_spec['name']} (100% Appetite)",
+                                options=list(opt_100.keys()),
+                                format_func=lambda k: opt_100[k],
+                                key=f"pg_mix_act_{game['turn_count']}_{pg_cid}",
+                            )
+                        with pg_c2:
+                            pg_food = st.selectbox(
+                                f"{pg_spec['name']} — Max-Feast Specialty",
+                                options=menu_key_list,
+                                format_func=lambda k: menu_options[k],
+                                key=f"pg_mix_food_{game['turn_count']}_{pg_cid}",
+                            )
+                        draft_per_girl[pg_cid] = {
+                            "choice_type": pg_act,
+                            "menu_item_id": pg_food,
+                            "serve_quantity": 1.0,
+                            "extra_portion": extra_portion,
+                        }
+                    else:
+                        opt_rel = {
+                            "light_tea_and_walk": "🍵 Walk & Give Herbal Tea",
+                            "massage_belly": "💆 Massage Belly",
+                            "no_action": "⏸️ No Action (Skip)",
+                        }
+                        pg_act = st.selectbox(
+                            f"{pg_spec['emoji']} {pg_spec['name']} ({pg_pct}% Appetite — Below 100%)",
+                            options=list(opt_rel.keys()),
+                            format_func=lambda k: opt_rel[k],
+                            key=f"pg_mix_rel_{game['turn_count']}_{pg_cid}",
+                        )
+                        draft_per_girl[pg_cid] = {
+                            "choice_type": pg_act,
+                            "menu_item_id": "herbal_tea",
+                            "serve_quantity": 1.0,
+                            "extra_portion": False,
+                        }
+                if st.button("✨ Confirm Turn Actions for Present Girls", use_container_width=True, type="primary"):
+                    if any(cfg["choice_type"] != "no_action" for cfg in draft_per_girl.values()):
+                        action_triggered = "per_girl_custom"
+                        per_girl_choices_payload = draft_per_girl
+                    else:
+                        st.warning("Keep at least one action selected above.")
 
             if action_triggered:
                 rng = random.Random(game["seed"] + game["turn_count"] * 313 + random.randint(1, 999))
@@ -1240,8 +1347,9 @@ with tab_play:
             st.markdown(game["last_outcome_text"])
 
             st.divider()
-            st.markdown("#### 🚶 Quick 2-Slot Day Advance (Daytime Shift → Delphine's Secret Hideaway)")
-            next_slot_idx = (game["slot_idx"] + 1) % len(SLOTS_PER_DAY)
+            st.markdown("#### 🚶 Day & After-Hours Advance (Delphine's Secret Hideaway: Mon / Wed / Fri Only)")
+            has_hideaway_tonight = (game["slot_idx"] == 0) and is_delphine_hideaway_day(game["day"])
+            next_slot_idx = AFTER_CLOSE_SLOT_IDX if has_hideaway_tonight else 0
             next_slot_label = SLOTS_PER_DAY[next_slot_idx]
 
             probe_week = game["week"]
@@ -1272,17 +1380,23 @@ with tab_play:
                 next_loc = "vauclair_alcove"
                 chosen_event_id = "none"
                 st.info(
-                    f"🕯️ **Next Destination:** {LOCATIONS['vauclair_alcove']['name']} — "
-                    f"*Only Delphine appears in her locked secret hideaway every single night after close (wearing her lingerie-like revealing outfits 100% of nights!).*"
+                    f"🕯️ **Next Destination ({next_weather['weekday']} After Hours):** {LOCATIONS['vauclair_alcove']['name']} — "
+                    f"*Delphine is a 100% guaranteed 1-on-1 encounter after close on Monday, Wednesday, and Friday nights (wearing her lingerie-like revealing outfits 100% of those nights!).*"
                 )
                 pref_girl = "delphine"
             else:
                 sched_ev_next = get_active_day_event(probe_week, probe_day)
                 next_up_ev = get_next_upcoming_special_event(probe_week, probe_day)
+                valid_pending_invs = [iv for iv in game.get("pending_heroine_invites", []) if iv.get("heroine_id") in CHARACTERS]
+                probe_hideaway_clause = (
+                    "Delphine's Mon/Wed/Fri after-close hideaway still runs that evening!"
+                    if is_delphine_hideaway_day(probe_day)
+                    else "no after-close hideaway that evening (Mon/Wed/Fri only)"
+                )
 
                 if sched_ev_next and sched_ev_next.get("kind") == "delphine_private":
                     st.info(
-                        f"💌 **Specific-Day Private VIP Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
+                        f"💌 **Specific-Day Private VIP Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — 100% Delphine Encounter):** "
                         f"**{sched_ev_next['name']}**\n\n*{sched_ev_next['invite_excuse']}*"
                     )
                     rsvp_choice = st.radio(
@@ -1313,14 +1427,14 @@ with tab_play:
                 elif sched_ev_next and sched_ev_next.get("kind") == "public_university":
                     st.success(
                         f"🏛️ **Specific-Day Public University Event ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
-                        f"**{sched_ev_next['name']}** — *{sched_ev_next['summary']}* *(All 8 Heroines Eligible!)*"
+                        f"**{sched_ev_next['name']}** — *{sched_ev_next['summary']}* *(All {len(CHARACTERS)} Heroines Eligible · Delphine 100% Guaranteed!)*"
                     )
                     pub_rsvp = st.radio(
                         f"Schedule for **{next_weather['month_day']}**:",
                         options=["attend", "skip"],
                         index=0,
                         format_func=lambda r: (
-                            f"🏛️ Attend {sched_ev_next['name']} @ {LOCATIONS[sched_ev_next['location_id']]['name']}"
+                            f"🏛️ Attend {sched_ev_next['name']} @ {LOCATIONS[sched_ev_next['location_id']]['name']} (Delphine 100% + 2 Attendees)"
                             if r == "attend"
                             else "☕ Skip Event & Work Quiet Campus / Café Shift Instead"
                         ),
@@ -1328,13 +1442,13 @@ with tab_play:
                     if pub_rsvp == "attend":
                         chosen_event_id = sched_ev_next["id"]
                         next_loc = sched_ev_next["location_id"]
-                        girl_opts = ["auto"] + list(CHARACTERS.keys())
+                        girl_opts = ["auto"] + [gid for gid in CHARACTERS.keys() if gid != "delphine"]
                         pref_girl = st.selectbox(
-                            "Spot a specific girl at today's university event (or draw 3 purely at random across all 8 girls):",
+                            "Delphine is 100% guaranteed! Optionally spot one additional girl (or draw 2 purely at random across the other 6 girls):",
                             options=girl_opts,
-                            format_func=lambda gid: "🎲 Purely Random Across ALL 8 Girls (3 Attendees, No Spawn Boost)"
+                            format_func=lambda gid: "👑 Delphine (100% Guaranteed) + 🎲 2 Equal-Random Girls from the Other 6"
                             if gid == "auto"
-                            else f"{CHARACTERS[gid]['emoji']} Guarantee {CHARACTERS[gid]['name']} + 2 Random Attendees",
+                            else f"👑 Delphine (100%) + {CHARACTERS[gid]['emoji']} Guarantee {CHARACTERS[gid]['name']} + 1 Random Attendee",
                         )
                     else:
                         chosen_event_id = "none"
@@ -1347,29 +1461,19 @@ with tab_play:
                         )
                         pref_girl = "auto"
 
-                elif get_ione_takeover_event(probe_week, probe_day, game["seed"]) is not None:
-                    ione_tk_next = get_ione_takeover_event(probe_week, probe_day, game["seed"])
-                    chosen_event_id = ione_tk_next["id"]
-                    next_loc = ione_tk_next["location_id"]
-                    pref_girl = "ione"
-                    st.warning(
-                        f"⚡ **MANDATORY IONE PRIORITY DAYTIME TAKEOVER ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — Leo Gets Zero Choice!):** "
-                        f"**{ione_tk_next['name']}**\n\n*{ione_tk_next['invite_excuse']}*\n\n"
-                        f"🔒 **Destination Locked:** {LOCATIONS[next_loc]['name']} *(1-on-1 with Ione Mercer in one of her 20 private recovery-loft outfits — does NOT interfere with Delphine's after-close hours tonight!)*"
-                    )
-
-                elif not (probe_week == 1 and probe_day == 1) and game.get("pending_heroine_invites"):
-                    next_inv = game["pending_heroine_invites"][0]
+                elif valid_pending_invs:
+                    next_inv = valid_pending_invs[0]
                     inv_cid = next_inv["heroine_id"]
                     inv_spec = CHARACTERS[inv_cid]
                     inv_loc = HEROINE_PRIVATE_TAKEOVER_SPECS[inv_cid]["location_id"]
                     inv_pdays = int(game["characters"][inv_cid].get("private_days_with_leo", 0)) + 1
-                    inv_req = int(HEROINE_REVEALING_UNLOCK_DAYS.get(inv_cid, 5))
-                    rev_note = (
-                        f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **20 fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
-                        if inv_pdays >= inv_req
-                        else f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 20 revealing private outfits)"
-                    )
+                    inv_req = int(HEROINE_REVEALING_UNLOCK_DAYS.get(inv_cid, 0))
+                    if inv_cid == "ione" or inv_req == 0:
+                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **30 private recovery-loft outfits** (Private Day #{inv_pdays})"
+                    elif inv_pdays >= inv_req:
+                        rev_note = f"1-on-1 in one of {inv_spec['name'].split()[0]}'s **20 fairly revealing private outfits** ({inv_pdays} private days ≥ {inv_req}!)"
+                    else:
+                        rev_note = f"1-on-1 private date ({inv_pdays}/{inv_req} private days toward unlocking her 20 revealing private outfits)"
                     st.info(
                         f"💝 **Milestone 1-on-1 Private Special-Event Invitation ({next_weather['date_pretty']} · W{probe_week}D{probe_day}):** "
                         f"**{next_inv['title']}**\n\n*{next_inv['invite_excuse']}*"
@@ -1381,7 +1485,7 @@ with tab_play:
                         format_func=lambda r: (
                             f"💝 Accept {inv_spec['name'].split()[0]}'s Private Special-Event Invitation — {LOCATIONS[inv_loc]['name']} ({rev_note})"
                             if r == "accept"
-                            else "☕ Politely Decline Invitation & Follow Regular Daytime Schedule"
+                            else "☕ Politely Decline Invitation & Follow Today's Scheduled Special Day"
                         ),
                     )
                     if inv_rsvp == "accept":
@@ -1424,9 +1528,9 @@ with tab_play:
                         )
                     )
                     st.warning(
-                        f"{tk_spec['emoji']} **MANDATORY {tk_first.upper()} DAYTIME TAKEOVER ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — Leo Gets Zero Choice!):** "
+                        f"{tk_spec['emoji']} **MANDATORY {tk_first.upper()} 1-ON-1 SPECIAL DAY ({next_weather['date_pretty']} · W{probe_week}D{probe_day} — Equal 6-Girl Daily Rotation):** "
                         f"**{mand_tk_next['name']}**\n\n*{mand_tk_next['invite_excuse']}*\n\n"
-                        f"🔒 **Destination Locked:** {LOCATIONS[next_loc]['name']} *(1-on-1 with {tk_spec['name']} {attire_note} — does NOT interfere with Delphine's after-close hours tonight!)*"
+                        f"🔒 **Destination Locked:** {LOCATIONS[next_loc]['name']} *(1-on-1 with {tk_spec['name']} {attire_note} — {probe_hideaway_clause})*"
                     )
 
                 else:
@@ -1449,11 +1553,11 @@ with tab_play:
                             else (" ☕ [Leo's Café Shift]" if LOCATIONS[lid]["is_cafe"] else "")
                         ),
                     )
-                    girl_opts = ["auto"] + list(CHARACTERS.keys())
+                    girl_opts = ["auto"] + [gid for gid in CHARACTERS.keys() if gid != "delphine"]
                     pref_girl = st.selectbox(
                         "Focus daytime encounter on a particular girl (optional):",
                         options=girl_opts,
-                        format_func=lambda gid: "⚡ Ione (Everyday Regular) + 1–2 Random Daytime Girls"
+                        format_func=lambda gid: "🎲 Equal Random Daytime Girls (Same Rate Across All 6 Non-Delphine Girls)"
                         if gid == "auto"
                         else f"{CHARACTERS[gid]['emoji']} {CHARACTERS[gid]['name']}",
                     )
@@ -1479,7 +1583,7 @@ with tab_play:
             "Displays build-specific rolls/folds/muffin-tops/love-handles, categorized outfits & private looks, underwear sets with persistent break & replacement tracking, side/three-quarter non-leaning postures, and a 1-click copy Venice AI Qwen Image 3 Pro image & dynamic negative prompt."
         )
 
-        if any("qwen3_pro_v2" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
+        if any("qwen3_pro_v3" not in s.get("flux_prompt_bundle", {}) for s in scene.get("spotlights", [])):
             refresh_scene_spotlights(game)
             scene = game["current_scene"]
 
@@ -1690,6 +1794,7 @@ with tab_play:
                     folds_lbl=folds.get("summary_badge", "Smooth"),
                     unified_txt=f_bundle.get("flux_unified_prompt", spot["visual_prompt"]),
                     neg_txt=f_bundle.get("flux_negative_prompt", VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT),
+                    progress_lbl=f_bundle.get("flux_progress_summary", ""),
                     expanded=True,
                 )
             st.markdown(
@@ -1699,10 +1804,10 @@ with tab_play:
             st.write("")
 
 # ===========================================================================
-# TAB 2: ALL 8 FEMALE STUDENT DOSSIERS (289 OUTFITS, 42 UNDERWEAR SETS & FOLDS)
+# TAB 2: ALL 7 FEMALE STUDENT DOSSIERS (CATEGORIZED OUTFITS, UNDERWEAR SETS & FOLDS)
 # ===========================================================================
 with tab_dossiers:
-    st.subheader("👩‍🎓 Caldemere Female Cast — 289 Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal · Secret Hideaway), 42 Underwear Sets & Folds")
+    st.subheader(f"👩‍🎓 Caldemere Female Cast ({len(CHARACTERS)} Heroines) — {_TOTAL_CAST_OUTFITS} Categorized Outfits (Daily · Special Occasion/Fancy · Holiday/Seasonal · Secret Hideaway), {_TOTAL_CAST_UNDERWEAR} Underwear Sets & Folds")
     st.caption(
         "Inspect each student's permanent curves, build-specific muffin-tops/love-handles/rolls/folds, multiple underwear pairs, and permanently replaced broken outfits."
     )
@@ -1865,6 +1970,7 @@ with tab_dossiers:
                     folds_lbl=folds.get("summary_badge", "Smooth"),
                     unified_txt=f_bundle_d.get("flux_unified_prompt", spot["visual_prompt"]),
                     neg_txt=f_bundle_d.get("flux_negative_prompt", VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT),
+                    progress_lbl=f_bundle_d.get("flux_progress_summary", ""),
                     expanded=False,
                 )
             st.markdown(
@@ -1960,7 +2066,7 @@ with tab_calendar:
         )
     st.dataframe(pd.DataFrame(priv_rows), use_container_width=True, hide_index=True)
 
-    st.markdown("#### 🏛️ All 12 Specific-Day Public University Events (Fixed Calendar Dates · All 8 Girls Eligible!)")
+    st.markdown(f"#### 🏛️ All 12 Specific-Day Public University Events (Fixed Calendar Dates · All {len(CHARACTERS)} Girls Eligible · Delphine 100% Guaranteed!)")
     pub_rows = []
     for uev in PUBLIC_UNIVERSITY_EVENTS:
         uw0, ud0 = uev["weeks_days"][0]
@@ -1968,7 +2074,7 @@ with tab_calendar:
             {
                 "Public University Event": uev["name"],
                 "Specific Calendar Day": f"{get_calendar_date(uw0, ud0).strftime('%a, %b %d')} (Week {uw0}, Day {ud0})",
-                "Venue (All 8 Girls Eligible)": LOCATIONS.get(uev["location_id"], {}).get("name", uev["location_id"]),
+                "Venue (Delphine 100% + 2 Random)": LOCATIONS.get(uev["location_id"], {}).get("name", uev["location_id"]),
                 "Dress Code Category": "✨ Special Occasion & Fancy" if uev["wardrobe_category"] == "special_occasion" else "🍁 Holiday & Seasonal",
                 "Event Highlights": uev["summary"],
             }

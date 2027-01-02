@@ -127,16 +127,16 @@ def get_weight_stage(true_gain_kg: float) -> int:
 DELPHINE_LATE_S4_HABIT_START_KG = 16.0  # Late end of Stage 4 (+16.0 kg -> Stage 5+ rapid 3-phase progression)
 
 STAGE_LABELS = {
-    0: "Trim Baseline Figure (No Permanent Gain)",
-    1: "Subtle Permanent Softness (+1.8–4.5 kg Real Tissue)",
-    2: "Plush Permanent Curves (+4.5–8 kg Real Tissue)",
-    3: "Rounded Silhouette & Full Curves (+8–12.5 kg Real Tissue)",
-    4: "Lush, Heavy Chubby Curves (+12.5–18 kg Real Tissue)",
-    5: "Softly Plump & Luxuriantly Curvy (+18–25 kg Real Tissue)",
-    6: "Deeply Plump & Cushion-Curved (+25–33 kg Real Tissue)",
-    7: "Heavily Voluptuous & Doughy-Soft (+33–41 kg Real Tissue)",
-    8: "Lavishly Heavy & Pillowy-Round (+41–50 kg Real Tissue)",
-    9: "Sumptuously Massive & Ultra-Plump (+50+ kg Real Tissue)",
+    0: "Stage 0 · Trim Baseline (At Most a Trace Loss of Sharp Definition)",
+    1: "Stage 1 · Lost Core Definition (Tiny Lower-Belly Pooch Only Near Late End)",
+    2: "Stage 2 · Emerging Soft Curves (Becoming Noticeable More & More, +4.5–8 kg)",
+    3: "Stage 3 · Softly Rounded & Early Chubby-Curvy (+8–12.5 kg Real Tissue)",
+    4: "Stage 4 · Clearly Chubby & Soft-Waisted (+12.5–18 kg Real Tissue)",
+    5: "Stage 5 · Softly Plump & Full-Curved (+18–25 kg Real Tissue)",
+    6: "Stage 6 · Deeply Plump & Cushion-Curved (+25–33 kg Real Tissue)",
+    7: "Stage 7 · Heavily Voluptuous & Doughy-Soft (+33–41 kg Real Tissue)",
+    8: "Stage 8 · Lavishly Heavy & Pillowy-Round (+41–50 kg Real Tissue)",
+    9: "Stage 9 · Sumptuously Massive & Ultra-Plump (+50+ kg Real Tissue)",
 }
 
 
@@ -357,30 +357,34 @@ def get_consumption_limits(char_state: Dict[str, Any]) -> Dict[str, Any]:
     stomach_now = max(0.0, float(char_state.get("stomach_food_kg", 0.0)))
     hangover = min(0.95, max(0.0, float(char_state.get("satiety_hangover", 0.0))))
     raw_last_feast = float(char_state.get("last_feast_raw_hangover", 0.0))
+    is_full_100 = (stomach_now < 0.06) and (hangover < 0.04)
 
     if stomach_now >= (max_push_cap - 0.12) or stomach_now >= (comfortable_cap * 1.32):
         appetite_mult = 0.0
         can_push = False
-        appetite_status = "Stuffed to Push Limit — Can't Fit Another Bite (0% Appetite)"
+        appetite_status = "Stuffed to Max Limit — Needs Tea & Walk or Belly Massage (0% Appetite)"
     elif hangover >= 0.52:
         appetite_mult = round(max(0.10, 0.26 - (hangover - 0.52) * 0.36), 2)
         can_push = False
-        appetite_status = f"Post-Feast Hangover — Not Hungry ({int(round(appetite_mult * 100))}% Appetite)"
-    elif hangover >= 0.14:
-        appetite_mult = round(max(0.30, 1.0 - hangover * 1.25), 2)
-        can_push = hangover < 0.22
-        appetite_status = f"Lingering Post-Feast Fullness — Eats Much Less ({int(round(appetite_mult * 100))}% Appetite)"
+        appetite_status = f"Post-Feast Hangover — Needs Tea & Walk or Belly Massage ({int(round(appetite_mult * 100))}% Appetite)"
+    elif hangover >= 0.04 or stomach_now >= 0.06:
+        stomach_pen = min(0.75, (stomach_now / max(0.5, comfortable_cap)) * 0.72) if stomach_now >= 0.06 else 0.0
+        hang_pen = hangover * 1.15 if hangover >= 0.04 else 0.0
+        appetite_mult = round(min(0.95, max(0.25, 1.0 - max(stomach_pen, hang_pen) - 0.25 * min(stomach_pen, hang_pen))), 2)
+        can_push = False
+        appetite_status = f"Below 100% Appetite — Needs Tea & Walk or Belly Massage ({int(round(appetite_mult * 100))}% Appetite)"
     else:
-        appetite_mult = round(max(0.88, 1.0 - hangover * 0.60), 2)
-        can_push = stomach_now < (comfortable_cap * 1.10)
+        appetite_mult = 1.0
+        can_push = True
         if heavy_res >= 0.65 and raw_last_feast >= 0.45:
             appetite_status = (
                 f"Heavy-Weight Appetite — Feast Hangover {int(round(heavy_res * 100))}% Shrugged Off "
-                f"({int(round(appetite_mult * 100))}% Ready!)"
+                f"(100% Ready — Eats to Max!)"
             )
         else:
-            appetite_status = f"Hungry & Ready ({int(round(appetite_mult * 100))}% Appetite)"
+            appetite_status = "Hungry & Ready — Eats to Max Limit (100% Appetite)"
 
+    readiness_pct = 100 if is_full_100 else min(95, int(round(appetite_mult * 100.0)))
     return {
         "base_cap_kg": round(base_cap, 2),
         "trainable_stretch_cap_kg": trainable_cap,
@@ -394,7 +398,8 @@ def get_consumption_limits(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "heavy_resistance": heavy_res,
         "heavy_resistance_pct": int(round(heavy_res * 100.0)),
         "appetite_mult": appetite_mult,
-        "appetite_readiness_pct": int(round(appetite_mult * 100.0)),
+        "appetite_readiness_pct": readiness_pct,
+        "is_at_full_appetite": is_full_100,
         "can_push_past_limit": can_push,
         "appetite_status_label": appetite_status,
     }
@@ -408,7 +413,7 @@ def get_gastric_capacity_kg(char_state: Dict[str, Any]) -> float:
 def get_effective_hourly_digestion_rates(char_state: Dict[str, Any]) -> Tuple[float, float]:
     """
     Returns (hourly_stomach_rate, hourly_water_rate) tailored to THIS girl's individual physiology AND current weight:
-      1. Personal baseline speed (Saskia 12.5%/hr up to Ione 25.0%/hr).
+      1. Personal baseline speed (Yselle 15.2%/hr up to Ione 21.5%/hr).
       2. Individual weight-gain motility & water-clearance slowdown (`digestion_slowdown_per_kg` up to `digestion_max_slowdown`)
          as gained adipose curves & snug outfits reduce brisk movement (and recovers if she trims back down!).
       3. Live dietary-fat CCK slowing when rich butterfat/ganache (>25g) is currently digesting.
@@ -583,7 +588,7 @@ def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float 
     rem_stomach = round(float(char_state["stomach_food_kg"]) * stomach_ret, 3)
     rem_fat_g = round(float(char_state.get("stomach_fat_g", 0.0)) * stomach_ret, 1)
     rem_kcal = round(float(char_state["current_meal_kcal"]) * stomach_ret, 1)
-    if rem_stomach < 0.05 or rem_kcal < 40.0:
+    if rem_stomach < 0.08 or rem_kcal < 60.0:
         char_state["stomach_food_kg"] = 0.0
         char_state["stomach_fat_g"] = 0.0
         char_state["current_meal_kcal"] = 0.0
@@ -595,10 +600,10 @@ def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float 
     rem_water = round(float(char_state["glycogen_water_kg"]) * water_ret, 3)
     char_state["glycogen_water_kg"] = 0.0 if rem_water < 0.06 else rem_water
 
-    # Warm herbal tea & brisk movement soothe ~45% of lingering post-feast satiety hangover
+    # Warm herbal tea & brisk movement soothe ~72% of lingering post-feast satiety hangover toward 100% readiness
     cur_hang = float(char_state.get("satiety_hangover", 0.0))
     if cur_hang > 0.0:
-        eased_hang = round(cur_hang * 0.55, 3)
+        eased_hang = round(cur_hang * 0.28, 3)
         char_state["satiety_hangover"] = 0.0 if eased_hang < 0.08 else eased_hang
         if char_state["satiety_hangover"] == 0.0:
             char_state["hangover_is_post_sleep"] = False
@@ -612,22 +617,21 @@ def settle_bloat_via_tea_and_walk(char_state: Dict[str, Any], walk_hours: float 
 
 def apply_belly_massage_relief(char_state: Dict[str, Any]) -> Dict[str, float]:
     """
-    Gentle, warm clockwise abdominal massage relieves temporary stomach fullness/bloat (~48%),
-    eases glycogen/sodium water tightness (~42%), and clears ~62% of lingering satiety/hunger
-    hangover—without erasing real permanent tissue or burning away pending surplus calories.
+    Gentle, warm clockwise abdominal massage relieves temporary stomach fullness/bloat (~62%),
+    eases glycogen/sodium water tightness (~50%), and clears ~78% of lingering satiety/hunger
+    hangover—helping restore her back toward 100% appetite without burning pending surplus calories.
     """
     _upgrade_legacy_char_state(char_state)
     before_bloat = float(char_state["stomach_food_kg"]) + float(char_state["glycogen_water_kg"])
     before_hangover = float(char_state.get("satiety_hangover", 0.0))
 
-    # Relieve ~48% of temporary stomach bloat & ~42% of glycogen water retention
-    stomach_ret = 0.52
-    water_ret = 0.58
+    stomach_ret = 0.38
+    water_ret = 0.50
 
     rem_stomach = round(float(char_state["stomach_food_kg"]) * stomach_ret, 3)
     rem_fat_g = round(float(char_state.get("stomach_fat_g", 0.0)) * stomach_ret, 1)
     rem_kcal = round(float(char_state["current_meal_kcal"]) * stomach_ret, 1)
-    if rem_stomach < 0.05 or rem_kcal < 40.0:
+    if rem_stomach < 0.08 or rem_kcal < 60.0:
         char_state["stomach_food_kg"] = 0.0
         char_state["stomach_fat_g"] = 0.0
         char_state["current_meal_kcal"] = 0.0
@@ -639,9 +643,9 @@ def apply_belly_massage_relief(char_state: Dict[str, Any]) -> Dict[str, float]:
     rem_water = round(float(char_state["glycogen_water_kg"]) * water_ret, 3)
     char_state["glycogen_water_kg"] = 0.0 if rem_water < 0.06 else rem_water
 
-    # Relieve ~62% of lingering post-feast satiety/hunger hangover
+    # Relieve ~78% of lingering post-feast satiety/hunger hangover toward 100% readiness
     if before_hangover > 0.0:
-        eased_hang = round(before_hangover * 0.38, 3)
+        eased_hang = round(before_hangover * 0.22, 3)
         char_state["satiety_hangover"] = 0.0 if eased_hang < 0.08 else eased_hang
         if char_state["satiety_hangover"] == 0.0:
             char_state["hangover_is_post_sleep"] = False
@@ -799,8 +803,20 @@ def compute_regional_folds_and_rolls(
                 "folds_stage": 0,
                 "has_bosom_belly_crease": False,
                 "has_lap_belly_overlap": False,
-                "summary_badge": "🎈 Temporary Bloat Waistband Pinch (Zero Permanent Rolls/Love-Handles)",
+                "summary_badge": "🎈 Temporary Bloat Waistband Pinch (Zero Permanent Rolls or Pooch)",
                 "prose_clause": "",
+            }
+        if true_gain_kg >= 0.7:
+            return {
+                "has_permanent_rolls": False,
+                "muffin_top_stage": 0,
+                "love_handles_stage": 0,
+                "rolls_stage": 0,
+                "folds_stage": 0,
+                "has_bosom_belly_crease": False,
+                "has_lap_belly_overlap": False,
+                "summary_badge": "🌿 Stage 0 · Trace Loss of Sharp Ab Definition (Flat Stomach, Zero Pooch)",
+                "prose_clause": "Aside from losing a tiny trace of sharp abdominal surface definition, her stomach stays flat with zero rolls or pooch.",
             }
         return {
             "has_permanent_rolls": False,
@@ -810,8 +826,34 @@ def compute_regional_folds_and_rolls(
             "folds_stage": 0,
             "has_bosom_belly_crease": False,
             "has_lap_belly_overlap": False,
-            "summary_badge": "🌿 Smooth Baseline Silhouette (No Rolls, Folds, or Muffin-Top)",
+            "summary_badge": "🌿 Stage 0 · Crisp Baseline Definition (No Rolls, Folds, or Pooch)",
             "prose_clause": "",
+        }
+
+    if true_gain_kg < 3.6:
+        return {
+            "has_permanent_rolls": False,
+            "muffin_top_stage": 0,
+            "love_handles_stage": 0,
+            "rolls_stage": 0,
+            "folds_stage": 0,
+            "has_bosom_belly_crease": False,
+            "has_lap_belly_overlap": False,
+            "summary_badge": "🌿 Early/Mid Stage 1 · Softened Midriff Definition (No Obvious Tells Yet)",
+            "prose_clause": "She has lost crisp abdominal and oblique muscle definition into a smooth un-toned midsection, without any obvious weight-gain tells or rolls yet.",
+        }
+
+    if true_gain_kg < 4.5:
+        return {
+            "has_permanent_rolls": False,
+            "muffin_top_stage": 0,
+            "love_handles_stage": 0,
+            "rolls_stage": 0,
+            "folds_stage": 0,
+            "has_bosom_belly_crease": False,
+            "has_lap_belly_overlap": False,
+            "summary_badge": "🌱 Late Stage 1 · First Tiny Lower-Belly Pooch (Zero Rolls or Love-Handles)",
+            "prose_clause": "Having lost sharp midriff definition across Stage 1, her first subtle tell has appeared at the late end of Stage 1: a tiny, soft lower-belly pooch just below her navel.",
         }
 
     waist_crest = (0.68 * delta_waist_cm + 0.32 * delta_hips_cm) * compact * bf_soft + (
@@ -822,48 +864,48 @@ def compute_regional_folds_and_rolls(
     bosom_belly_score = (0.54 * delta_bust_cm + 0.46 * delta_waist_cm) * compact * bf_soft
     apron_lap_score = (0.64 * delta_waist_cm + 0.36 * delta_hips_cm) * compact * bf_soft
 
-    # 1. Muffin-top over snug waistbands
-    if live_tension_kg < 1.35 and waist_crest < 8.5:
+    # 1. Gradual Muffin-top over snug waistbands (starts gently only in mid/late Stage 2+ when clothes pinch)
+    if true_gain_kg < 6.0 or (live_tension_kg < 1.55 and waist_crest < 11.0):
         muffin_stage = 0
-    elif waist_crest >= 14.5 and live_tension_kg >= 2.2:
+    elif true_gain_kg >= 20.0 and waist_crest >= 18.0 and live_tension_kg >= 2.2:
         muffin_stage = 3
-    elif waist_crest >= 7.8 and live_tension_kg >= 1.6:
+    elif true_gain_kg >= 12.5 and waist_crest >= 11.0 and live_tension_kg >= 1.7:
         muffin_stage = 2
-    elif waist_crest >= 3.6 and live_tension_kg >= 1.35:
+    elif waist_crest >= 5.8 and live_tension_kg >= 1.55:
         muffin_stage = 1
     else:
         muffin_stage = 0
 
-    # 2. Love-handles at flanks & hip crests
-    if flank_score >= 17.5:
+    # 2. Gradual Love-handles at flanks & hip crests (faint onset at very late Stage 2 / Stage 3)
+    if true_gain_kg >= 22.0 and flank_score >= 19.5:
         lh_stage = 3
-    elif flank_score >= 9.6:
+    elif true_gain_kg >= 13.5 and flank_score >= 12.2:
         lh_stage = 2
-    elif flank_score >= 4.4:
+    elif true_gain_kg >= 7.2 and flank_score >= 7.2:
         lh_stage = 1
     else:
         lh_stage = 0
 
-    # 3. Waist & bra-line back rolls
-    if roll_score >= 25.0:
+    # 3. Gradual Waist & bra-line rolls (no standing rolls in Stage 2; seated crease in Stage 3, standing rolls in Stage 4+)
+    if true_gain_kg >= 33.0 and roll_score >= 28.0:
         rolls_stage = 4
-    elif roll_score >= 15.8:
+    elif true_gain_kg >= 23.0 and roll_score >= 19.5:
         rolls_stage = 3
-    elif roll_score >= 9.6:
+    elif true_gain_kg >= 14.2 and roll_score >= 12.5:
         rolls_stage = 2
-    elif roll_score >= 4.5:
+    elif true_gain_kg >= 9.0 and roll_score >= 8.2:
         rolls_stage = 1
     else:
         rolls_stage = 0
 
-    # 4. Deep belly folds, bosom-meets-belly crease, and belly-covers-lap apron overlap
-    has_bosom_belly = (bosom_belly_score >= 12.2 and true_gain_kg >= 9.5) or true_gain_kg >= 17.5
-    has_lap_overlap = true_gain_kg >= 18.0 or apron_lap_score >= 18.5
-    if true_gain_kg >= 28.0 or apron_lap_score >= 26.0:
+    # 4. Deep belly folds, bosom-meets-belly crease, and belly-covers-lap apron overlap (Stage 4 late / Stage 5+)
+    has_bosom_belly = (bosom_belly_score >= 15.8 and true_gain_kg >= 14.0) or true_gain_kg >= 18.0
+    has_lap_overlap = true_gain_kg >= 20.0 or apron_lap_score >= 21.0
+    if true_gain_kg >= 30.0 or apron_lap_score >= 28.0:
         folds_stage = 3
     elif has_lap_overlap:
         folds_stage = 2
-    elif has_bosom_belly or apron_lap_score >= 12.0:
+    elif has_bosom_belly or (true_gain_kg >= 14.5 and apron_lap_score >= 14.5):
         folds_stage = 1
     else:
         folds_stage = 0
@@ -872,8 +914,8 @@ def compute_regional_folds_and_rolls(
     parts: List[str] = []
 
     if muffin_stage == 1:
-        badges.append("Soft Muffin-Top")
-        parts.append("a soft, pinchable muffin-top cresting over her waistband")
+        badges.append("Gentle Waistband Crest")
+        parts.append("a gentle soft muffin-top curve resting lightly above her snug waistband")
     elif muffin_stage == 2:
         badges.append("Plush Muffin-Top")
         parts.append("a plush, unmistakable muffin-top swelling softly over her pinched waistband")
@@ -882,8 +924,8 @@ def compute_regional_folds_and_rolls(
         parts.append("a deep, pillowy muffin-top spilling heavily over and burying her waistband")
 
     if lh_stage == 1:
-        badges.append("Soft Love-Handles")
-        parts.append("squeezable love-handles padding her hip crests")
+        badges.append("Subtle Flank Padding")
+        parts.append("subtle soft love-handle padding smoothing out her hip crests")
     elif lh_stage == 2:
         badges.append("Plush Love-Handles")
         parts.append("plush, hand-filling love-handles rounding out both flanks")
@@ -892,11 +934,11 @@ def compute_regional_folds_and_rolls(
         parts.append("thick, deeply cushioned love-handles flaring generously over her hips")
 
     if rolls_stage == 1:
-        badges.append("Seated Tummy/Bra Roll")
-        parts.append("a soft seated tummy roll and subtle bra-band back crease whenever she leans")
+        badges.append("Soft Seated Waist Crease")
+        parts.append("a soft natural waist crease when seated and a faint bra-band indentation")
     elif rolls_stage == 2:
-        badges.append("Standing Waist & Bra Rolls")
-        parts.append("permanent pillowy waist rolls and soft bra-line cushions")
+        badges.append("Soft Standing Waist Roll")
+        parts.append("soft standing waist rolls and gentle bra-line cushions")
     elif rolls_stage == 3:
         badges.append("Double-Tiered Waist Rolls")
         parts.append("thick, double-tiered waist and plush back rolls")
@@ -909,12 +951,12 @@ def compute_regional_folds_and_rolls(
             badges.append("Bosom-to-Belly Crease")
             parts.append("a warm crease where her full bosom begins brushing her soft upper belly")
         else:
-            badges.append("Lower-Belly Crease")
-            parts.append("a soft under-navel lower-belly fold")
+            badges.append("Soft Lower-Belly Fold")
+            parts.append("a soft under-navel lower-belly crease")
     elif folds_stage == 2:
         badges.append("Bosom-Belly Fold & Lap Overlap")
         parts.append(
-            "a warm, deep fold where her heavy bosom meets her rounded upper belly and a plush lower-belly overlap draping onto her lap"
+            "a warm fold where her heavy bosom meets her rounded upper belly and a plush lower-belly overlap resting onto her upper lap"
         )
     elif folds_stage == 3:
         badges.append("Deep Bosom-Belly & Apron Lap Folds")
@@ -924,6 +966,11 @@ def compute_regional_folds_and_rolls(
 
     has_any = bool(parts)
     if not has_any:
+        stage2_note = (
+            "Her late-Stage-1 pooch has grown into a noticeably softer lower-tummy curve and fuller hip line, gradually becoming easier to spot without forming deep rolls yet."
+            if true_gain_kg < 8.0
+            else "Her silhouette has rounded out smoothly across her waist, tummy, and hips without deep standing folds yet."
+        )
         return {
             "has_permanent_rolls": False,
             "muffin_top_stage": 0,
@@ -932,8 +979,8 @@ def compute_regional_folds_and_rolls(
             "folds_stage": 0,
             "has_bosom_belly_crease": False,
             "has_lap_belly_overlap": False,
-            "summary_badge": "🍑 Smooth Early Curves (Rolls/Muffin-Top Still Developing for Her Build)",
-            "prose_clause": "",
+            "summary_badge": "🍑 Stage 2 · Emerging Soft Tummy Curve & Fuller Hips (Smooth, No Deep Rolls Yet)",
+            "prose_clause": stage2_note,
         }
 
     if len(parts) == 1:
@@ -1125,6 +1172,7 @@ def get_character_metrics(char_state: Dict[str, Any]) -> Dict[str, Any]:
         "satiety_hangover": limits["satiety_hangover"],
         "heavy_resistance_pct": limits["heavy_resistance_pct"],
         "appetite_readiness_pct": limits["appetite_readiness_pct"],
+        "is_at_full_appetite": limits["is_at_full_appetite"],
         "can_push_past_limit": limits["can_push_past_limit"],
         "appetite_status_label": limits["appetite_status_label"],
         "stomach_fill_pct": round(stomach_fill_pct, 0),
@@ -1274,7 +1322,7 @@ _STOPWORDS_FOR_FLAVOR = {
     "feed", "feeds", "feeding", "give", "gives", "slide", "slides", "serve", "serves",
     "pour", "pours", "hand", "hands", "bring", "brings", "eat", "eats", "drink", "drinks",
     "till", "until", "to", "past", "over", "beyond", "stomach", "capacity", "limit", "stuffed",
-    "delphine", "della", "nessa", "ione", "maelys", "maëlys", "elowen", "yselle", "saskia", "leonie", "léonie",
+    "delphine", "della", "nessa", "ione", "maelys", "maëlys", "elowen", "yselle", "leonie", "léonie",
 }
 
 
@@ -1492,7 +1540,6 @@ def parse_feeding_intent_from_text(
         "maelys": ["maelys", "maëlys", "corven"],
         "elowen": ["elowen"],
         "yselle": ["yselle", "marceau"],
-        "saskia": ["saskia", "bellant"],
         "leonie": ["leonie", "léonie", "serrat"],
     }
     named_targets = [
@@ -1668,14 +1715,20 @@ def apply_cafe_treat(
         servings_left_behind = round(max(0.0, servings_offered - servings_eaten), 1)
 
     else:
-        # Case 4: Hungry & ready (or Heavy-Weight Appetite shrugged off yesterday's feast hangover!)
-        if capacity_mode in ("to_capacity", "over_capacity"):
+        # Case 4: At 100% Appetite Readiness — by default, girls ALWAYS eat all the way to their max push limit!
+        if limits.get("is_at_full_appetite", True) and not explicit_quantity and capacity_mode != "to_capacity":
+            bolus_kg = round(max(0.08, remaining_push_room_kg), 2)
+            servings_eaten = round(bolus_kg / eff_single_mass, 2)
+            servings_offered = servings_eaten
+            kcal = round(servings_eaten * eff_single_kcal)
+            carbs = servings_eaten * eff_single_carbs
+            fat_g = servings_eaten * eff_single_fat
+            limit_outcome = "hit_push_ceiling"
+        elif capacity_mode in ("to_capacity", "over_capacity"):
             sweet_push = max(0.0, (float(spec["sweet_tooth"]) - 0.76) * 0.22)
             if capacity_mode == "over_capacity":
-                # Pushes all the way into her single-meal push ceiling (~138% to live_max_push_kg!)
-                desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.38, 1.66) + sweet_push))
+                desired_stomach_kg = live_max_push_kg
             else:
-                # Fills to comfortable capacity and nudges slightly past (~104% to 122%), bounded by push ceiling
                 desired_stomach_kg = min(live_max_push_kg, stomach_cap_before * (local_rng.uniform(1.04, 1.22) + sweet_push * 0.7))
 
             needed_bolus_kg = max(min(remaining_push_room_kg, eff_single_mass * 0.85), desired_stomach_kg - stomach_before_kg)
@@ -1698,7 +1751,6 @@ def apply_cafe_treat(
             desired_bolus = desired_servings * eff_single_mass
 
             if desired_bolus > remaining_push_room_kg:
-                # Hits her physical push ceiling — eats right up to her max push limit and leaves the rest!
                 bolus_kg = round(remaining_push_room_kg, 2)
                 servings_eaten = round(bolus_kg / eff_single_mass, 2)
                 servings_left_behind = round(max(0.0, req_qty - servings_eaten), 1)
@@ -1714,26 +1766,13 @@ def apply_cafe_treat(
             fat_g = servings_eaten * eff_single_fat
 
         else:
-            girl_rate = spec["consumption_rate"] * stretch_mult
-            desired_servings = girl_rate * pour_mass_jitter
-            base_bolus = max(unit_mass_kg, 0.28 + unit_kcal / 3400.0)
-            desired_bolus = base_bolus * leo_mass_mult * min(1.42, girl_rate) * pour_mass_jitter
-
-            if desired_bolus > remaining_push_room_kg:
-                bolus_kg = round(remaining_push_room_kg, 2)
-                scale_frac = bolus_kg / max(0.08, desired_bolus)
-                servings_eaten = round(desired_servings * scale_frac, 2)
-                servings_left_behind = round(max(0.0, desired_servings - servings_eaten), 1)
-                limit_outcome = "hit_push_ceiling"
-            else:
-                bolus_kg = round(desired_bolus, 2)
-                servings_eaten = round(desired_servings, 2)
-                if (stomach_before_kg + bolus_kg) > (stomach_cap_before * 1.03):
-                    limit_outcome = "pushed_past_limit"
-
-            kcal = round(servings_eaten * unit_kcal * leo_kcal_mult * glaze_kcal_jitter)
-            carbs = servings_eaten * unit_carbs * leo_kcal_mult
-            fat_g = servings_eaten * unit_fat * leo_kcal_mult
+            bolus_kg = round(max(0.08, remaining_push_room_kg), 2)
+            servings_eaten = round(bolus_kg / eff_single_mass, 2)
+            servings_offered = servings_eaten
+            kcal = round(servings_eaten * eff_single_kcal)
+            carbs = servings_eaten * eff_single_carbs
+            fat_g = servings_eaten * eff_single_fat
+            limit_outcome = "hit_push_ceiling"
 
         if heavy_shrugged_off and limit_outcome == "normal":
             limit_outcome = "heavy_shrugged_off"
@@ -2073,7 +2112,7 @@ def simulate_end_of_day_metabolism(
         if not visited_cafe_today:
             focus_boost = 0.28 if cid in focus_set else 0.0
             hang_visit_factor = max(0.28, 1.0 - morning_hangover * 0.75)
-            visit_prob = 1.0 if cid == "ione" else min(
+            visit_prob = min(
                 0.97,
                 ((cstate["cafe_habit"] * 0.68 * regime["visit_mult"]) + focus_boost + weather["craving_mod"]) * hang_visit_factor,
             )

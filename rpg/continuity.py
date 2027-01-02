@@ -454,7 +454,7 @@ def scan_and_record_campaign_beats(
             "first_velvet_mezzanine",
             "🕯️",
             "Lured Into The Vauclair Velvet Mezzanine",
-            "Delphine began luring Leo upstairs alone every night after close in fairly revealing outfits under 'private menu-tasting' excuses.",
+            "Delphine began luring Leo upstairs alone every Monday, Wednesday, and Friday night after close in fairly revealing outfits under 'private menu-tasting' excuses.",
             prio=1,
         )
     if sec.get("lantern_dice"):

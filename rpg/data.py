@@ -12,11 +12,18 @@ SEMESTER_WEEKS = 52          # Full 52-week Canadian year (Labour Day Sept 7 -> 
 AUTUMN_BET_DEADLINE_WEEK = 14
 THANKSGIVING_WEEK = 6        # Canadian October Thanksgiving Long Weekend & Harvest Feast (Week 6, Fri-Mon!)
 DAYS_PER_WEEK = 7
-SLOTS_PER_DAY = ["Daytime Campus & Café Shift", "After-Close Secret Hideaway"]
+SLOTS_PER_DAY = ["Daytime Campus & Café Shift", "After-Close Secret Hideaway (Mon/Wed/Fri)"]
 INTRADAY_SLOT_HOURS = {0: 8.5, 1: 11.5}
 AFTER_CLOSE_SLOT_IDX = 1
+HIDEAWAY_WEEKDAYS = (1, 3, 5)  # Monday (1), Wednesday (3), Friday (5)
 
-# All 8 female characters from Caldemere University (all male NPCs excluded per scenario design).
+
+def is_delphine_hideaway_day(day: int) -> bool:
+    """Returns True iff `day` (1=Mon .. 7=Sun) is Monday (1), Wednesday (3), or Friday (5)."""
+    return int(day) in HIDEAWAY_WEEKDAYS
+
+
+# All 7 female characters from Caldemere University (all male NPCs excluded per scenario design).
 CHARACTERS: Dict[str, Dict[str, Any]] = {
     "delphine": {
         "id": "delphine",
@@ -160,10 +167,10 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "known_secrets": {"bet": False, "heartbreaker": False, "lantern_dice": False, "secret_hideaway": False},
         "bio": (
             "Caldemere's undisputed social queen. Stung by Leo's utter indifference to her charms, she accepted "
-            "a private wager from Nessa Quillan to make him fall hopelessly in love with her. Every single night after close "
-            "she lures Leo alone into her secret candlelit Velvet Mezzanine hideaway in bold lingerie-like outfits (100% of nights), "
-            "and starting near the end of Stage 2 (+6.5+ kg) she launches her breathless belly-rubbing habit, switches into daring "
-            "daytime crop tops, and becomes openly possessive during the day before escalating at Late Stage 4+ into full inside-clothes capture."
+            "a private wager from Nessa Quillan to make him fall hopelessly in love with her. Every Monday, Wednesday, and Friday night "
+            "after close she lures Leo alone into her secret candlelit Velvet Mezzanine hideaway in bold lingerie-like outfits (100% encounter), "
+            "never misses a single Public University Event or Private VIP Invitation (100% encounter), and starting near the end of Stage 2 "
+            "(+6.5+ kg) she launches her breathless belly-rubbing habit, switches into daring crop tops, and escalates at Late Stage 4+ into full inside-clothes capture."
         ),
     },
     "nessa": {
@@ -402,7 +409,7 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "non_cafe_balance_kcal": -35,
         "measurements_base_cm": {"bust": 89.5, "waist": 65.0, "hips": 94.0, "thigh": 57.0},
         "gain_cm_per_kg": {"bust": 0.64, "waist": 0.74, "hips": 1.28, "thigh": 0.88},
-        "base_cafe_visit_prob": 1.00,
+        "base_cafe_visit_prob": 0.52,
         "sweet_tooth": 0.88,
         "denial_archetype": "athlete_muscle_claim",
         "personality_tags": ["friendly", "direct", "energetic", "unpretentious", "competitive in sports"],
@@ -749,119 +756,6 @@ CHARACTERS: Dict[str, Dict[str, Any]] = {
         "bio": (
             "Delphine's razor-tongued academic rival who visits The Gilded Finch for quiet espresso while "
             "rationalizing heavy-cream chouquettes as 'empirically required prefrontal cortex glucose.'"
-        ),
-    },
-    "saskia": {
-        "id": "saskia",
-        "name": "Saskia Bellant",
-        "nickname": "Stargazing Scholarship Student",
-        "age": 20,
-        "height_cm": 160.0,
-        "year": "Second-year",
-        "major": "Astrophysics",
-        "role": "Shy Astrophysicist & Kindred Nerd Spirit",
-        "emoji": "🔭",
-        "hair": "long midnight-blue hair woven into a loose, slightly messy side braid",
-        "eyes": "warm golden-amber eyes behind thin-framed reading glasses",
-        "skin": "soft fair skin that blushes easily",
-        "base_build": "a soft, petite figure with gentle natural curves",
-        "wardrobe": {
-            "campus": "an oversized oatmeal-knit sweater, ankle-length pleated skirt, and an overstuffed canvas backpack",
-            "campus_alt": "a moon-phase embroidered navy cardigan buttoned over a collared chambray shirt and soft corduroy midi-skirt",
-            "campus_winter": "a puffy midnight-blue observatory down parka zipped over a thick cable-knit turtleneck and fleece-lined corduroy pants",
-            "cafe": "a baggy constellation-patterned cardigan over a soft cotton dress and practical flats",
-            "cafe_alt": "a chunky cream waffle-knit sweater tucked loosely into a starry-print pleated skirt",
-            "winter_carnival": "an oversized celestial-patterned wool coat with toggle buttons, a giant hand-knitted scarf, mittens, and warm snow boots",
-            "holiday_festive": "a cozy midnight-and-gold star-knit holiday sweater over a velvet pleated skirt",
-            "casual": "a giant faded observatory sweatshirt and cozy flannel pants",
-            "formal": "a modest midnight-blue velvet dress dusted with tiny silver star embroidery",
-            "formal_winter": "a celestial twilight-velvet A-line gown with silver-embroidered cuffs and a fitted bodice",
-            "fancy_masquerade_gown": "a starry midnight-indigo velvet and gold-tulle masquerade gown with a constellation-embroidered corset bodice and crescent-moon mask",
-            "fancy_cocktail_soiree": "a shyly elegant sapphire-chiffon cocktail dress with celestial silver-beaded waist trim, fitted back zipper, and sheer flutter sleeves",
-            "fancy_opera_symphony": "a deep cosmos-navy satin symphony gown with gold-thread astrolabe embroidery, pearl bodice buttons, and a soft velvet shawl",
-            "fancy_charity_banquet": "a twilight-blue silk-jacquard banquet gown with a cinched stardust-ribbon sash, tailored sweetheart bust seams, and delicate side-zipper",
-            "fancy_garden_gala": "a moonlit periwinkle organza conservatory gala dress embroidered with tiny golden constellations and fitted pearl-button cuffs",
-            "campus_spring": "a soft periwinkle cardigan buttoned over a starry-hemmed white cotton midi-dress",
-            "rainy_day": "a roomy navy hooded raincoat buttoned over a cozy mustard cable-knit sweater and corduroy skirt",
-            "study_library": "a Saturn-embroidered slate crewneck sweater layered over a plaid collared shirt and pleated wool skirt",
-            "cafe_weekend": "a soft lavender chenille button-front cardigan tucked into a high-waisted denim midi-skirt",
-            "lounge_evening": "a moon-and-cloud printed soft cotton sleep shirt tucked into cozy flannel pajama shorts",
-            "daily_1": "a cozy oversized midnight-blue star-embroidered cardigan buttoned over a long cream cotton tee and pleated wool midi skirt",
-            "daily_2": "a soft heather-oatmeal turtleneck sweater layered beneath a warm russet corduroy overall dress with deep pockets",
-            "daily_3": "a generously knit forest-moss cable sweater paired with a flowy dark-plum tiered flannel maxi skirt and thick tights",
-            "daily_4": "a vintage-style cream lace-collar blouse tucked into a high-waist tweed A-line skirt under a long warm brown cardigan",
-            "daily_5": "a plush dusty-teal chenille pullover paired with relaxed charcoal wool-blend trousers and cozy patterned socks",
-            "daily_6": "a soft indigo knit shawl-collar cardigan wrapped snugly over a starry-print cotton day dress and warm leggings",
-            "daily_7": "a cozy mushroom-beige ribbed tunic sweater worn over a pleated olive midi skirt with a woven wool scarf",
-            "daily_8": "a warm burgundy knitted poncho-style pullover layered over a long-sleeve cream Henley and dark-wash relaxed jeans",
-            "daily_9": "a soft lavender-mist brushed wool sweater tucked neatly into a buttoned camel corduroy midi skirt",
-            "daily_10": "a quilted slate-blue cottagecore vest layered over a floral-collared flannel shirt and warm charcoal knit skirt",
-            "saskia_private_1": "a low off-shoulder midnight-blue constellation-knit micro-crop sweater and snug starry booty shorts with knee-high socks",
-            "saskia_private_2": "a plunging twilight-violet wrap bralette top tied under the bust with bare midriff and fitted fleece micro-shorts",
-            "saskia_private_3": "a crescent-clasp indigo velvet plunge camisole paired with a short pleated celestial-print micro-skirt",
-            "saskia_private_4": "a sheer star-mesh navy bolero worn over a silver-piped satin plunge bralette and high-waist velvet lounge shorts",
-            "saskia_private_5": "a backless moonlight-cream halter crop top with a deep keyhole neckline and snug midnight-blue tap shorts",
-            "saskia_private_6": "a sweet cosmic-violet satin babydoll slip top with sheer lace cups and matching ruffled lounge micro-shorts",
-            "saskia_private_7": "an unbuttoned cropped celestial cardigan held by one star pin over a lace plunge demi-top and stretchy shorts",
-            "saskia_private_8": "a deep-scoop dusty-indigo velvet corset crop top paired with sheer-paneled dark-navy lounge leggings",
-            "saskia_private_9": "a strappy crisscross starlight-silver and navy satin crop cami paired with a snug velvet wrap mini-skort",
-            "saskia_private_10": "a loosely wrapped midnight-velvet observatory short robe parted over a twilight-lace plunge bralette and satin shorts",
-            "saskia_private_11": "a silver-buttoned cropped midnight-blue knit cardigan fastened at the top over a star-lace plunge bralette and velvet lounge shorts",
-            "saskia_private_12": "a side-zipped twilight-violet satin sweetheart corset crop top printed with tiny silver stars and snug navy tap shorts",
-            "saskia_private_13": "an off-shoulder moonlight-ivory ribbed wrap crop sweater baring her soft midriff above buttoned indigo corduroy short shorts",
-            "saskia_private_14": "a plunging dusty-indigo velvet camisole with a crescent-moon front clasp and a fitted starry-chiffon mini-skort",
-            "saskia_private_15": "a front-hooked celestial navy floral-lace bustier top under an open cropped oatmeal fleece shrug with satin shorts",
-            "saskia_private_16": "a tie-front cosmic-plum silk-chiffon cropped blouse with a bare waist and form-fitting high-rise midnight lounge leggings",
-            "saskia_private_17": "a half-buttoned cropped starlight-grey waffle henley top paired with snug high-cut violet velvet lounge shorts",
-            "saskia_private_18": "a backless dark-sapphire satin halter crop cami and a tight side-zipped velvet observatory mini-skirt",
-            "saskia_private_19": "a delicate twilight-blue satin short slip dress with translucent star-lace plunge cups and a fitted waist seam",
-            "saskia_private_20": "a ribbon-tied indigo satin plunge bandeau crop top beneath a translucent constellation-mesh bolero and velvet shorts",
-        },
-        "underwear_wardrobe": {
-            "daily_signature": "a midnight-blue soft cotton bralette printed with tiny silver constellations and matching bikini briefs",
-            "cozy_cotton": "an oatmeal-heather ultra-soft jersey lounge bra and full-coverage cozy boyshorts",
-            "romantic_lace": "a twilight-violet star-mesh demi-bra with a tiny crescent charm and satin-bow briefs",
-            "winter_thermal": "a warm navy pointelle-knit thermal bralette and soft high-rise cotton briefs",
-            "formal_sculpt": "a celestial silver-piped velvet-trim balconette bra and soft satin hip-briefs",
-        },
-        "build_archetype": "Petite Soft Bookworm Frame (160 cm)",
-        "gain_focus_short": "Ultra-Soft Belly Cushion, Full Bust & Round Cheeks",
-        "gain_pattern_prose": "true to her compact 160 cm frame and low-burn metabolism, every extra kilogram pools quickly into a doughy-soft belly cushion, plush chest, and round blushing cheeks",
-        "forbes_c": 2.9,
-        "trainable_stretch_cap_kg": 0.68,
-        "base_push_limit_mult": 1.56,
-        "heavy_push_bonus_mult": 0.25,
-        "heavy_cap_bonus_mult": 0.44,
-        "heavy_resistance_midpoint_kg": 14.5,
-        "bloat_waist_mult": 1.25,
-
-        "base_weight_kg": 53.5,
-        "base_bf_pct": 25.8,
-        "metabolic_rate_factor": 0.92,
-        "neat_adaptation_rate": 0.05,
-        "activity_pal": 1.29,
-        "consumption_rate": 1.22,
-        "satiety_displacement": 0.15,
-        "hourly_stomach_digestion_rate": 0.142,
-        "hourly_water_clearance_rate": 0.116,
-        "digestion_slowdown_per_kg": 0.0130,
-        "digestion_max_slowdown": 0.25,
-        "base_stomach_capacity_kg": 0.80,
-        "gastric_stretch_rate": 0.018,
-        "max_gastric_stretch_kg": 0.56,
-        "digestion_label": "Dreamy Slow-Simmer Stargazer Digestion",
-        "thanksgiving_feast_kcal": 4550,
-        "non_cafe_balance_kcal": 15,
-        "measurements_base_cm": {"bust": 86.5, "waist": 64.0, "hips": 91.0, "thigh": 54.0},
-        "gain_cm_per_kg": {"bust": 0.98, "waist": 1.18, "hips": 1.04, "thigh": 0.68},
-        "base_cafe_visit_prob": 0.52,
-        "sweet_tooth": 0.91,
-        "denial_archetype": "absentminded_oversized_sweaters",
-        "personality_tags": ["gentle", "introverted", "curious", "absentminded", "sincere"],
-        "known_secrets": {},
-        "bio": (
-            "A soft-spoken astrophysics scholarship student who gets lost in equations while absentmindedly eating "
-            "every warm pastry Leo slides beside her star charts—hidden even from herself under roomy sweaters."
         ),
     },
     "leonie": {
@@ -1254,23 +1148,23 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "The Gilded Finch (Campus Café)",
         "is_cafe": True,
         "is_event_venue": False,
-        "frequent_girls": ["delphine", "nessa", "elowen", "saskia", "maelys", "leonie", "ione", "yselle"],
+        "frequent_girls": ["delphine", "nessa", "elowen", "maelys", "leonie", "ione", "yselle"],
         "desc": "Warm amber lighting, plush leather booths, fogged windows smelling of browned butter and espresso—and Leo behind the counter drawing round baby animals in steamed cream while studying his ethology flashcards.",
     },
     "vauclair_alcove": {
         "id": "vauclair_alcove",
-        "name": "🕯️ The Vauclair Velvet Mezzanine (Delphine's Secret Hideaway)",
+        "name": "🕯️ The Vauclair Velvet Mezzanine (Delphine's Secret Hideaway — Mon/Wed/Fri)",
         "is_cafe": True,
         "is_event_venue": False,
         "frequent_girls": ["delphine"],
-        "desc": "A hidden, keycard-locked velvet mezzanine and private tasting parlor tucked above The Gilded Finch's roasting loft—draped in warm fairy lights, deep plum cushions, a private espresso & pastry-warming bar, and vanilla candles where Delphine lures Leo alone every night after close to tilt her autumn wager odds.",
+        "desc": "A hidden, keycard-locked velvet mezzanine and private tasting parlor tucked above The Gilded Finch's roasting loft—draped in warm fairy lights, deep plum cushions, a private espresso & pastry-warming bar, and vanilla candles where Delphine lures Leo alone after close every Monday, Wednesday, and Friday night to tilt her autumn wager odds.",
     },
     "maple_harvest_market": {
         "id": "maple_harvest_market",
         "name": "🍁 Maple Courtyard Harvest & Bakery Market (Event Pop-Up)",
         "is_cafe": True,
         "is_event_venue": True,
-        "frequent_girls": ["delphine", "nessa", "elowen", "ione", "leonie", "saskia"],
+        "frequent_girls": ["delphine", "nessa", "elowen", "ione", "leonie", "yselle", "maelys"],
         "desc": "String-lit timber stalls beneath blazing crimson Canadian maples where The Gilded Finch runs an outdoor hot-cider, butter-tart, and Thanksgiving turkey-brioche counter.",
     },
     "campus_ice_rink": {
@@ -1278,7 +1172,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "⛸️ Rideau-Style Campus Skating Loop & Winterlude Chalet",
         "is_cafe": True,
         "is_event_venue": True,
-        "frequent_girls": ["ione", "elowen", "delphine", "nessa", "saskia", "maelys"],
+        "frequent_girls": ["ione", "elowen", "delphine", "nessa", "maelys", "leonie", "yselle"],
         "desc": "A lantern-lit outdoor Canadian skating trail winding around the quad pond, complete with a roaring cedar warming chalet serving piping-hot BeaverTails, poutine bowls, and Leo's whipped white mochas.",
     },
     "holiday_hearth_lounge": {
@@ -1286,7 +1180,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "🎄 Student Union Christmas & Boxing Day Hearth Lounge",
         "is_cafe": True,
         "is_event_venue": True,
-        "frequent_girls": ["delphine", "nessa", "maelys", "yselle", "elowen", "saskia", "leonie", "ione"],
+        "frequent_girls": ["delphine", "nessa", "maelys", "yselle", "elowen", "leonie", "ione"],
         "desc": "Evergreen garlands, crackling stone fireplaces, deep velvet armchairs, and Leo's holiday catering bar stocked with spiced eggnog breve, Bûche de Noël, and BC Nanaimo bar towers.",
     },
     "cabane_a_sucre": {
@@ -1294,7 +1188,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "🥞 St. Laurent Woods Maple Sugar Shack (Cabane à Sucre)",
         "is_cafe": True,
         "is_event_venue": True,
-        "frequent_girls": ["delphine", "elowen", "nessa", "ione", "leonie", "yselle", "saskia"],
+        "frequent_girls": ["delphine", "elowen", "nessa", "ione", "leonie", "yselle", "maelys"],
         "desc": "A steaming cedar sugarhouse at the edge of campus woods where maple sap boils over woodfires, taffy ribbons roll across fresh snow troughs, and long pine tables overflow with tarte au sucre and butter tarts.",
     },
     "founders_quad": {
@@ -1302,7 +1196,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "The Founders' Quadrangle",
         "is_cafe": False,
         "is_event_venue": False,
-        "frequent_girls": ["delphine", "nessa", "elowen", "ione", "maelys"],
+        "frequent_girls": ["delphine", "nessa", "elowen", "ione", "maelys", "yselle", "leonie"],
         "desc": "Gothic stone archways, Canadian maples shifting from autumn crimson to deep winter snowbanks, and the central clock tower where students cross between classes.",
     },
     "marlowe_hall": {
@@ -1310,7 +1204,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "Marlowe Academic Hall ('Animals Are Cute Studies' Wing)",
         "is_cafe": False,
         "is_event_venue": False,
-        "frequent_girls": ["yselle", "delphine", "saskia", "elowen", "ione"],
+        "frequent_girls": ["yselle", "delphine", "elowen", "ione", "nessa", "maelys", "leonie"],
         "desc": "Historic lecture theaters where major seminars meet—including Leo's beloved seminar, ETHO-204: Comparative Mammalian Cuteness & Winter Fluff Adaptations.",
     },
     "ashdown_library": {
@@ -1318,7 +1212,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "Ashdown Library",
         "is_cafe": False,
         "is_event_venue": False,
-        "frequent_girls": ["saskia", "yselle", "leonie", "delphine", "ione"],
+        "frequent_girls": ["yselle", "leonie", "delphine", "ione", "nessa", "maelys", "elowen"],
         "desc": "Towering oak bookshelves, quiet reading lamps, and a ground-floor study lounge where students smuggle in Gilded Finch pastry boxes.",
     },
     "student_commons": {
@@ -1326,7 +1220,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "Caldemere Student Commons",
         "is_cafe": False,
         "is_event_venue": False,
-        "frequent_girls": ["ione", "leonie", "nessa", "elowen", "maelys"],
+        "frequent_girls": ["ione", "leonie", "nessa", "elowen", "maelys", "yselle", "delphine"],
         "desc": "Bustling lounges, club tables, and Grey Cup watch-party screens welcoming every student on campus.",
     },
     "lantern_dice": {
@@ -1342,7 +1236,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "🎭 Valecourt House (Historic Ballroom & Gala Mansion)",
         "is_cafe": True,
         "is_event_venue": True,
-        "frequent_girls": ["delphine", "nessa", "ione", "maelys", "elowen", "yselle", "saskia", "leonie"],
+        "frequent_girls": ["delphine", "nessa", "ione", "maelys", "elowen", "yselle", "leonie"],
         "desc": "Caldemere's crystal-chandeliered historic mansion hosting all-university masquerades and charity balls around The Gilded Finch's catering bar.",
     },
     "caldemere_grand_pavilion": {
@@ -1350,7 +1244,7 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "name": "🏛️✨ Caldemere Grand Ballroom & Chancellor's Conservatory",
         "is_cafe": True,
         "is_event_venue": True,
-        "frequent_girls": ["delphine", "nessa", "ione", "maelys", "elowen", "yselle", "saskia", "leonie"],
+        "frequent_girls": ["delphine", "nessa", "ione", "maelys", "elowen", "yselle", "leonie"],
         "desc": "A soaring glass-domed university ballroom and botanical conservatory where public campus cocktail soirées, symphony galas, charity auctions, and spring balls welcome every student on campus.",
     },
     "vauclair_vip_suite": {
@@ -1364,13 +1258,13 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
     },
     "ione_recovery_loft": {
         "id": "ione_recovery_loft",
-        "name": "⚡🧖‍♀️ Ione's Private Cedar Sauna & Kinesiology Recovery Loft (Ione's Takeover Spot)",
+        "name": "⚡🧖‍♀️ Ione's Private Cedar Sauna & Kinesiology Recovery Loft (Ione's Private Spot)",
         "is_cafe": True,
         "is_event_venue": False,
         "is_ione_private": True,
         "is_private_takeover": True,
         "frequent_girls": ["ione"],
-        "desc": "A warm, keycard-locked top-floor cedar sauna lounge, hydro-spa recovery suite, and private smoothie-and-pastry kitchenette overlooking the athletics complex—where Ione unceremoniously hauls Leo away for the entire daytime shift so she gets him 100% to herself before Delphine's after-close hours.",
+        "desc": "A warm, keycard-locked top-floor cedar sauna lounge, hydro-spa recovery suite, and private smoothie-and-pastry kitchenette overlooking the athletics complex—where Ione unceremoniously hauls Leo away for the entire daytime shift so she gets him 100% to herself.",
     },
     "nessa_psych_parlor": {
         "id": "nessa_psych_parlor",
@@ -1408,15 +1302,6 @@ LOCATIONS: Dict[str, Dict[str, Any]] = {
         "frequent_girls": ["yselle"],
         "desc": "The Debate Society President's key-locked mahogany parlor featuring a tufted leather chesterfield, warm brass lamps, and private silver tea-and-pastry service where Yselle requisitions Leo 1-on-1 all day.",
     },
-    "saskia_observatory_dome": {
-        "id": "saskia_observatory_dome",
-        "name": "🔭✨ Saskia's Private Rooftop Observatory Dome & Star-Chart Nook (Saskia's Private Spot)",
-        "is_cafe": True,
-        "is_event_venue": False,
-        "is_private_takeover": True,
-        "frequent_girls": ["saskia"],
-        "desc": "A keycard-locked copper observatory dome with a heated blanket-and-pillow alcove, brass telescope, and private cocoa-and-pastry counter where shy Saskia keeps Leo 1-on-1 for the entire daytime shift.",
-    },
     "leonie_events_suite": {
         "id": "leonie_events_suite",
         "name": "📋🌿 Léonie's Locked Executive Events Suite & Tasting Lounge (Léonie's Private Spot)",
@@ -1436,18 +1321,16 @@ PRIVATE_LOCKED_LOCATION_IDS = (
     "maelys_media_penthouse",
     "elowen_art_atelier",
     "yselle_debate_chambers",
-    "saskia_observatory_dome",
     "leonie_events_suite",
 )
 
 # Personality-based minimum 1-on-1 private days with Leo required before each girl unlocks
-# and wears her 10 fairly revealing private outfits on private days & private special-event invites (5+ floor):
+# and wears her 20 fairly revealing private outfits on private days & private special-event invites (5+ floor):
 HEROINE_REVEALING_UNLOCK_DAYS: Dict[str, int] = {
     "elowen": 5,   # Bubbly, openly affectionate, playful — loses shyness fastest
     "nessa": 6,    # Mischievous, teasing psychology rationalizer
     "maelys": 7,   # Calculating, velvet-voiced noir opportunist
     "leonie": 8,   # Buttoned-up executive coordinator cracking her professional armor
-    "saskia": 9,   # Shy, blushing astrophysicist bookworm working up courage
     "yselle": 10,  # Ultra-prim aristocratic Debate Society President — highest threshold
 }
 

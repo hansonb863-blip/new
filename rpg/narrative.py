@@ -31,6 +31,7 @@ from rpg.heroine_speech import improvise_heroine_turn_reaction
 from rpg.metabolism import (
     apply_cafe_treat,
     apply_feeding_plan,
+    get_consumption_limits,
     parse_feeding_intent_from_text,
     settle_bloat_via_tea_and_walk,
     apply_belly_massage_relief,
@@ -137,20 +138,6 @@ GIRL_SCENE_ARRIVALS: Dict[str, Dict[str, str]] = {
             "counter insisting she requires only a brief thermal respite—while her violet eyes linger on the warm maple pastries."
         ),
     },
-    "saskia": {
-        "cafe": (
-            "Curled in the cozy lamp-lit nook beside the counter, **Saskia Bellant** peeks shyly over her thin-framed reading "
-            "glasses from behind a stack of astrophysics star charts, her overstuffed backpack resting by her feet."
-        ),
-        "campus": (
-            "**Saskia Bellant** nearly wanders past with her nose buried in an orbital mechanics textbook before blinking "
-            "warmly in recognition and drifting shyly toward Leo's bench."
-        ),
-        "event": (
-            "Bundled cozily against the Canadian weather, **Saskia Bellant** drifts toward the warmth of Leo's festive counter "
-            "with starry eyes and fogged reading glasses, drawn automatically by the smell of maple and hot chocolate."
-        ),
-    },
     "leonie": {
         "cafe": (
             "**Léonie Serrat** marches into the café with her event-planning tablet glowing under one arm, exhaling a long, "
@@ -213,13 +200,16 @@ def select_present_girls(
     active_event: Optional[Dict[str, Any]] = None,
 ) -> List[str]:
     """
-    Selects 1 to 3 female characters naturally present at the chosen location:
-      - After-Close Secret Hideaway (slot_idx == 1) / vauclair_alcove OR Delphine Private VIP Invite / vauclair_vip_suite:
-        ONLY Delphine is generated one-on-one.
+    Selects female characters present at the chosen location:
+      - After-Close Secret Hideaway (Mon/Wed/Fri, slot_idx == 1) / vauclair_alcove OR Delphine Private VIP Invite:
+        100% Delphine 1-on-1.
+      - Daily 1-on-1 Heroine Special Day (`ione_takeover`, `heroine_takeover`, `heroine_private_invite`):
+        100% that day's heroine 1-on-1.
       - Public University Event (`active_event['kind'] == 'public_university'`):
-        ANY of all 8 heroines (`list(CHARACTERS.keys())`) can attend! Draws 3 heroines uniformly at random (zero Delphine boost).
-      - Normal Daytime Shift (slot_idx == 0):
-        Purely uniform random draw across the venue's cast with zero extra spawn boost for Delphine.
+        Delphine is 100% guaranteed encounter, plus 2 random attendees drawn uniformly from the other 6 heroines
+        (Ione has the exact same random appearance rate as every other girl except Delphine).
+      - Fallback Regular Shift (when a scheduled event is manually skipped):
+        Uniform random draw across the 6 non-Delphine heroines with equal appearance probability.
     """
     if (
         int(slot_idx) == AFTER_CLOSE_SLOT_IDX
@@ -239,8 +229,8 @@ def select_present_girls(
     loc = LOCATIONS[safe_loc_id]
 
     if active_event and active_event.get("kind") == "public_university":
-        pool = list(CHARACTERS.keys())
-        selected: List[str] = ["ione"]  # Ione is a daily daytime regular and never misses daytime campus life!
+        pool = [g for g in CHARACTERS.keys() if g in CHARACTERS]
+        selected: List[str] = ["delphine"]  # Delphine is 100% encounter on every Public University Event!
         if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
             selected.append(preferred_girl)
         candidates = [g for g in pool if g not in selected]
@@ -249,26 +239,28 @@ def select_present_girls(
             selected.extend(rng.sample(candidates, k=min(need, len(candidates))))
         return selected
 
-    pool = list(loc["frequent_girls"])
+    pool = [g for g in loc["frequent_girls"] if g in CHARACTERS]
 
     if safe_loc_id == "lantern_dice":
-        selected = ["delphine", "ione"]
+        selected = ["delphine"]
         if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
             selected.append(preferred_girl)
         return selected[:3]
 
-    # Guarantee both Ione and Delphine on 100% of remaining regular daytime shifts so Delphine's daytime crop tops & possessiveness always shine!
-    selected = ["ione", "delphine"]
-    if preferred_girl != "auto" and preferred_girl in CHARACTERS and preferred_girl not in selected:
+    # Equal random appearances across all 6 non-Delphine heroines (Ione has identical random weight to everyone else)
+    selected = []
+    if preferred_girl != "auto" and preferred_girl in CHARACTERS:
         selected.append(preferred_girl)
 
-    candidates = [g for g in pool if g not in selected]
+    candidates = [g for g in pool if g != "delphine" and g not in selected]
+    if not candidates:
+        candidates = [g for g in CHARACTERS.keys() if g != "delphine" and g not in selected]
+
     if safe_loc_id in ("valecourt_house", "caldemere_grand_pavilion") and week in (7, 11, 14, 32):
         target_count = 3
     else:
-        target_count = max(len(selected), 2 if (loc["is_cafe"] or rng.random() < 0.85) else 2)
-        if loc["is_cafe"] and (loc.get("is_event_venue") or rng.random() < 0.55):
-            target_count = 3
+        target_count = 3 if (loc["is_cafe"] and (loc.get("is_event_venue") or rng.random() < 0.55)) else 2
+        target_count = max(len(selected), target_count)
 
     need = max(0, target_count - len(selected))
     if candidates and need > 0:
@@ -726,7 +718,7 @@ def build_scene_opening(
                 f"Flaunting her bare midriff in {d_spot['outfit']} right during the daytime shift, possessive **Delphine** waits until "
                 f"rivals glance away, catches your wrist across the counter, and breathlessly guides your warm palm right onto her "
                 f"soft, crop-top-framed belly to rub and 'check the café draft'—smugly reminding herself she still gets you all to "
-                f"herself in her candlelit mezzanine tonight!"
+                f"herself in her candlelit mezzanine on Monday, Wednesday, and Friday nights!"
             )
     elif (
         location_id in ("ashdown_library", "marlowe_hall")
@@ -987,78 +979,74 @@ def resolve_player_choice(
     ]
 
     if choice_type in ("serve_rich_treat", "serve_to_capacity", "serve_over_capacity"):
-        cap_mode = (
-            "over_capacity"
-            if choice_type == "serve_over_capacity"
-            else ("to_capacity" if choice_type == "serve_to_capacity" else "none")
+        item_for_cap = chosen_item if chosen_item["kcal"] > 100 else next(
+            (m for m in CAFE_MENU if m["id"] == "butter_tart_flight"), CAFE_MENU[0]
         )
-        is_multi = serve_quantity >= 1.75
+        ready_100_ids = [
+            cid for cid in present_ids if get_consumption_limits(char_states[cid]).get("is_at_full_appetite", True)
+        ]
 
-        if cap_mode == "over_capacity":
-            item_for_cap = chosen_item if chosen_item["kcal"] > 100 else next(
-                (m for m in CAFE_MENU if m["id"] == "butter_tart_flight"), CAFE_MENU[0]
-            )
+        if ready_100_ids:
             leo_serve_prose = (
                 f"Completely absorbed in a happy tangent about **{animal_note['animal']}**, you bring out an extravagant, "
-                f"Canadian-holiday-worthy spread of warm **{item_for_cap['name']}** crowned with **{foam_art}** and extra heavy cream—"
-                f"earnestly refilling plates right past comfortable limits until everyone hits whatever their appetite or physical "
-                f"meal ceiling can handle!"
+                f"warm spread of **{item_for_cap['name']}** crowned with **{foam_art}**"
+                + (" and extra swirls of heavy breve cream—" if extra_portion else "—")
+                + "earnestly refilling plates right past comfortable limits until everyone at full appetite eats all the way to "
+                + "her absolute meal ceiling!"
             )
-        elif cap_mode == "to_capacity":
-            item_for_cap = chosen_item if chosen_item["kcal"] > 100 else next(
-                (m for m in CAFE_MENU if m["id"] == "butter_tart_flight"), CAFE_MENU[0]
-            )
-            leo_serve_prose = (
-                f"Lost in an earnest explanation of **{animal_note['animal']}**, you keep sliding warm test-batch plates and "
-                f"refilling **{item_for_cap['name']}** topped with **{foam_art}** every time a saucer looks half-empty—completely "
-                f"oblivious to how many uneven, cream-heavy portions you've set down right up to their consumption limits."
-            )
-        elif is_multi:
-            q_disp = int(round(serve_quantity))
-            leo_serve_prose = (
-                f"Beaming softly over your *ETHO-204* flashcards on **{animal_note['animal']}**, you bring out an entire warm bakery "
-                f"tray of **{q_disp}× {chosen_item['name']}**—each hand-cut a little unevenly and crowned with **{foam_art}**"
-                + (" plus extra swirls of heavy breve cream." if extra_portion else ".")
-            )
-        else:
-            if extra_portion:
-                serve_tpl = draw_from_speech_pool("serve_extra", LEO_SERVE_EXTRA_SPEECH, rng, speech_memory)
-            else:
-                serve_tpl = draw_from_speech_pool("serve_std", LEO_SERVE_STANDARD_SPEECH, rng, speech_memory)
-            leo_serve_prose = serve_tpl.format(
-                item_name=chosen_item["name"],
-                animal=animal_note["animal"],
-                foam_art=foam_art,
+            paragraphs.append(leo_serve_prose)
+            ledger_lines.append(
+                f"Player Action: {leo_serve_prose} (Cute-animal tie-in: {animal_note['animal']} — {animal_note['fact']})"
             )
 
-        paragraphs.append(leo_serve_prose)
-        ledger_lines.append(
-            f"Player Action: {leo_serve_prose} (Cute-animal tie-in: {animal_note['animal']} — {animal_note['fact']})"
-        )
-
-        tailored_aside = pick_girl_tailored_leo_remark(present_ids, rng, speech_memory) if rng.random() < 0.65 else None
-        if tailored_aside:
-            paragraphs.append(tailored_aside)
-            ledger_lines.append(f"Leo Heroine-Tailored Remark: {tailored_aside}")
+            tailored_aside = pick_girl_tailored_leo_remark(ready_100_ids, rng, speech_memory) if rng.random() < 0.65 else None
+            if tailored_aside:
+                paragraphs.append(tailored_aside)
+                ledger_lines.append(f"Leo Heroine-Tailored Remark: {tailored_aside}")
 
         for cid in present_ids:
             spec = CHARACTERS[cid]
             cstate = char_states[cid]
+            is_full_100 = get_consumption_limits(cstate).get("is_at_full_appetite", True)
+            if not is_full_100:
+                per_girl_action_summary[cid] = "Below 100% appetite — walked campus paths sipping herbal tea to settle bloat"
+                walk_res = settle_bloat_via_tea_and_walk(cstate)
+                cstate["affection"] = min(100, cstate["affection"] + 5)
+                spot = _spot(cid)
+                m = spot["metrics"]
+                malf = spot["wardrobe_malfunction"]
+                faded_clause = (
+                    f" (-{walk_res['bloat_faded_kg']:.2f} kg of bloat settled & ~{walk_res['kcal_walked_off']:.0f} kcal walked off)"
+                    if walk_res["bloat_faded_kg"] >= 0.05 or walk_res["kcal_walked_off"] >= 15
+                    else ""
+                )
+                paragraphs.append(
+                    f"Since **{spec['name']}** wasn't back at 100% appetite yet, you brew her a soothing cup of warm herbal tea "
+                    f"and walk with her while chatting about **{animal_note['animal']}** as her fullness settles{faded_clause}."
+                )
+                ledger_lines.append(
+                    f"- {spec['name']} was below 100% appetite and sipped herbal tea on a settling walk{faded_clause}. "
+                    f"State: {m['bloat_vs_gain_badge']} | True Weight: {m['true_weight_kg']:.1f} kg ({m['body_fat_pct']:.1f}% BF)."
+                )
+                continue
+
+            # At 100% appetite: by default she always eats all the way to her max push ceiling!
             res = apply_cafe_treat(
                 cstate,
-                chosen_item,
+                item_for_cap,
                 extra_airheaded_portion=extra_portion,
-                quantity=serve_quantity,
-                capacity_mode=cap_mode,
-                explicit_quantity=is_multi,
+                quantity=1.0,
+                capacity_mode="over_capacity",
+                explicit_quantity=False,
                 rng=rng,
             )
             if res["kcal_added"] > 100:
                 fed_today.append(cid)
-                per_girl_treat_note[cid] = f"Ate {res['item_label']} (+{res['kcal_added']:,} kcal)"
+                per_girl_treat_note[cid] = f"Ate {res['item_label']} to max (+{res['kcal_added']:,} kcal)"
                 per_girl_kcal_note[cid] = int(res["kcal_added"])
-            cstate["affection"] = min(100, cstate["affection"] + (7 if (cap_mode != "none" or is_multi) else 5))
-            cstate["flustered"] = min(100, cstate["flustered"] + (8 if (cap_mode != "none" or is_multi) else 4))
+            per_girl_action_summary[cid] = "At 100% appetite — ate specialty all the way to her max limit"
+            cstate["affection"] = min(100, cstate["affection"] + 7)
+            cstate["flustered"] = min(100, cstate["flustered"] + 8)
 
             spot = _spot(cid)
             m = spot["metrics"]
@@ -1077,7 +1065,7 @@ def resolve_player_choice(
             )
             paragraphs.append(f"{reaction_body} *{spoken_line}*")
             ledger_lines.append(
-                f"- {spec['name']} consumption outcome='{res['limit_outcome']}': {res['item_label']} "
+                f"- {spec['name']} (100% appetite -> ate to max) consumption outcome='{res['limit_outcome']}': {res['item_label']} "
                 f"(ate ~{res['servings_eaten']:.2f} of {res['servings_offered']:.1f} offered, left {res['servings_left_behind']:.1f} behind; "
                 f"+{res['kcal_added']:,} kcal -> +{res['bolus_kg_added']:.2f} kg bolus + +{res['water_kg_added']:.2f} kg water = "
                 f"+{res['total_bloat_kg_added']:.2f} kg bloat; stomach {res['stomach_after_kg']:.2f} / {res['stomach_capacity_kg']:.2f} kg comfortable limit "
@@ -1328,64 +1316,40 @@ def resolve_player_choice(
             g_action = g_cfg.get("choice_type", "no_action")
             g_menu_id = g_cfg.get("menu_item_id", menu_item_id)
             g_item = menu_lookup.get(g_menu_id, chosen_item)
-            g_qty = float(g_cfg.get("serve_quantity", serve_quantity))
             g_extra = bool(g_cfg.get("extra_portion", extra_portion))
+            is_full_100 = get_consumption_limits(cstate).get("is_at_full_appetite", True)
+            if g_action in ("serve_rich_treat", "serve_to_capacity", "serve_over_capacity") and not is_full_100:
+                g_action = "light_tea_and_walk"
 
             if g_action in ("serve_rich_treat", "serve_to_capacity", "serve_over_capacity"):
-                cap_mode = (
-                    "over_capacity"
-                    if g_action == "serve_over_capacity"
-                    else ("to_capacity" if g_action == "serve_to_capacity" else "none")
-                )
-                is_multi = g_qty >= 1.75
                 item_for_disp = (
-                    (g_item if g_item["kcal"] > 100 else next((m for m in CAFE_MENU if m["id"] == "butter_tart_flight"), CAFE_MENU[0]))
-                    if cap_mode != "none"
-                    else g_item
+                    g_item
+                    if g_item["kcal"] > 100
+                    else next((m for m in CAFE_MENU if m["id"] == "butter_tart_flight"), CAFE_MENU[0])
                 )
-                if cap_mode == "over_capacity":
-                    lead_in = (
-                        f"Chatting happily about **{animal_note['animal']}**, you keep refilling **{spec['name']}'s** plate with "
-                        f"warm **{item_for_disp['name']}** crowned with **{foam_art}** right past her comfortable limit!"
-                    )
-                    per_girl_action_summary[cid] = "Pushed past limit in a holiday-sized feast"
-                elif cap_mode == "to_capacity":
-                    lead_in = (
-                        f"Lost in your **{animal_note['animal']}** flashcards, you keep sliding **{spec['name']}** uneven portions "
-                        f"of **{item_for_disp['name']}** topped with **{foam_art}** right up to her comfortable limit."
-                    )
-                    per_girl_action_summary[cid] = "Fed right up to comfortable stomach limit"
-                elif is_multi:
-                    q_disp = int(round(g_qty))
-                    lead_in = (
-                        f"Beaming over your *ETHO-204* notes on **{animal_note['animal']}**, you serve **{spec['name']}** a warm tray "
-                        f"of **{q_disp}× {item_for_disp['name']}** crowned with **{foam_art}**"
-                        + (" and extra swirls of heavy breve cream." if g_extra else ".")
-                    )
-                    per_girl_action_summary[cid] = "Shared Gilded Finch treats"
-                else:
-                    lead_in = (
-                        f"Smiling warmly over a flashcard on **{animal_note['animal']}**, you serve **{spec['name']}** "
-                        f"**{item_for_disp['name']}** decorated with **{foam_art}**"
-                        + (" and extra whipped breve cream." if g_extra else ".")
-                    )
-                    per_girl_action_summary[cid] = "Shared Gilded Finch treats"
+                lead_in = (
+                    f"Chatting happily about **{animal_note['animal']}**, you keep refilling **{spec['name']}'s** plate with "
+                    f"warm **{item_for_disp['name']}** crowned with **{foam_art}**"
+                    + (" and extra swirls of heavy breve cream" if g_extra else "")
+                    + " until she eats all the way to her max limit!"
+                )
+                per_girl_action_summary[cid] = "At 100% appetite — ate specialty all the way to her max limit"
 
                 res = apply_cafe_treat(
                     cstate,
-                    g_item,
+                    item_for_disp,
                     extra_airheaded_portion=g_extra,
-                    quantity=g_qty,
-                    capacity_mode=cap_mode,
-                    explicit_quantity=is_multi,
+                    quantity=1.0,
+                    capacity_mode="over_capacity",
+                    explicit_quantity=False,
                     rng=rng,
                 )
                 if res["kcal_added"] > 100:
                     fed_today.append(cid)
-                    per_girl_treat_note[cid] = f"Ate {res['item_label']} (+{res['kcal_added']:,} kcal)"
+                    per_girl_treat_note[cid] = f"Ate {res['item_label']} to max (+{res['kcal_added']:,} kcal)"
                     per_girl_kcal_note[cid] = int(res["kcal_added"])
-                cstate["affection"] = min(100, cstate["affection"] + (7 if (cap_mode != "none" or is_multi) else 5))
-                cstate["flustered"] = min(100, cstate["flustered"] + (8 if (cap_mode != "none" or is_multi) else 4))
+                cstate["affection"] = min(100, cstate["affection"] + 7)
+                cstate["flustered"] = min(100, cstate["flustered"] + 8)
 
                 spot = _spot(cid)
                 m = spot["metrics"]

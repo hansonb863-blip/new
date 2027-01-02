@@ -901,7 +901,7 @@ LEO_SPEECH_CADENCES: List[Dict[str, str]] = [
 
 
 # ---------------------------------------------------------------------------
-# HEROINE-SPECIFIC OBLIVIOUS LEO BANTER (24 TAILORED LINES ACROSS ALL 8 GIRLS)
+# HEROINE-SPECIFIC OBLIVIOUS LEO BANTER (21 TAILORED LINES ACROSS ALL 7 GIRLS)
 # ---------------------------------------------------------------------------
 LEO_GIRL_SPECIFIC_BANTER: Dict[str, List[str]] = {
     "delphine": [
@@ -933,11 +933,6 @@ LEO_GIRL_SPECIFIC_BANTER: Dict[str, List[str]] = {
         "Leo aligns Yselle's porcelain saucer at a respectful ninety-degree angle beside her color-coded index cards. \"Pikas organize their winter wildflower pantries by stem type and nutritional density too. Seeing neat stacks honestly calms my brain right down.\"",
         "\"Our ethology reading says foraging mammals make much sounder decisions when blood glucose stays steady,\" Leo remarks earnestly, placing a warm pearl-sugar chouquette beside Yselle's fountain pen. \"So pastry cream is basically peer-reviewed debate prep.\"",
         "As Yselle stiffly argues that her straining plum waistcoat button is merely 'wool fiber contraction,' Leo blinks admiringly. \"Whoa, that sounded so logical. Emperor penguins rely on dense down compression to hold warmth during long speeches—well, penguin calls—too.\"",
-    ],
-    "saskia": [
-        "Leo tiptoes over to Saskia's lamp-lit nook and slides a warm plate onto the one clear corner of her star charts without disturbing a single ruler. \"Nocturnal bushbabies have big amber eyes made for starlight too—and they never skip sweet acacia sap during night shifts.\"",
-        "\"Wait—is that Ursa Minor?\" Leo whispers softly, pointing near Saskia's sleeve-covered hand. \"Little Bear! Real bear cubs spend all autumn eating wild blueberries until they roll down hills like furry bowling balls before winter.\"",
-        "When Saskia blushes in confusion over why her oversized constellation cardigan suddenly hugs her waist even before ordering, Leo smiles gently. \"Arctic hares look twice as round whenever they curl into loaf-mode to conserve warmth for deep thinking.\"",
     ],
     "leonie": [
         "Seeing Léonie scrolling event budgets at breakneck speed, Leo quietly sets a warm maple-glazed brioche and pre-buttered napkin right within blind reach of her free hand. \"Alpine pikas make fourteen thousand trips before winter banquets too, Léonie. Even pikas pause on sunny rocks to snack.\"",

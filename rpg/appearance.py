@@ -228,26 +228,6 @@ WARDROBE_LABELS: Dict[str, str] = {
     "yselle_private_18": "⚖️ Yselle Revealing Private #18: Half-Zipped Midnight Satin Corset Crop & Plum Velvet Shorts",
     "yselle_private_19": "⚖️ Yselle Revealing Private #19: Off-Shoulder Burgundy Lace-Plunge Short Silk Slip Dress",
     "yselle_private_20": "⚖️ Yselle Revealing Private #20: Ribbon-Laced Imperial-Violet Velvet Bustier & Ivory Silk Robe",
-    "saskia_private_1": "🔭 Saskia Revealing Private #1: Low Off-Shoulder Constellation Micro-Crop & Starry Booty Shorts",
-    "saskia_private_2": "🔭 Saskia Revealing Private #2: Plunging Twilight-Violet Tie-Under-Bust Top & Micro-Shorts",
-    "saskia_private_3": "🔭 Saskia Revealing Private #3: Crescent-Clasp Indigo Velvet Plunge Cami & Celestial Micro-Skirt",
-    "saskia_private_4": "🔭 Saskia Revealing Private #4: Sheer Star-Mesh Bolero, Satin Plunge Bralette & Velvet Shorts",
-    "saskia_private_5": "🔭 Saskia Revealing Private #5: Backless Moonlight Keyhole Halter Crop & Midnight Tap Shorts",
-    "saskia_private_6": "🔭 Saskia Revealing Private #6: Cosmic-Violet Sheer-Lace Babydoll Slip & Ruffled Micro-Shorts",
-    "saskia_private_7": "🔭 Saskia Revealing Private #7: Single-Star-Pin Cropped Cardigan, Lace Plunge Demi & Shorts",
-    "saskia_private_8": "🔭 Saskia Revealing Private #8: Deep-Scoop Indigo Velvet Corset Crop & Sheer-Panel Leggings",
-    "saskia_private_9": "🔭 Saskia Revealing Private #9: Strappy Crisscross Starlight Satin Crop & Velvet Mini-Skort",
-    "saskia_private_10": "🔭 Saskia Revealing Private #10: Parted Midnight-Velvet Observatory Robe & Twilight Lace Plunge Set",
-    "saskia_private_11": "🔭 Saskia Revealing Private #11: Silver-Button Midnight Crop Cardigan, Star-Lace Bra & Velvet Shorts",
-    "saskia_private_12": "🔭 Saskia Revealing Private #12: Side-Zipped Starry Twilight-Violet Corset Crop & Tap Shorts",
-    "saskia_private_13": "🔭 Saskia Revealing Private #13: Off-Shoulder Moonlight Wrap Crop & Buttoned Corduroy Shorts",
-    "saskia_private_14": "🔭 Saskia Revealing Private #14: Crescent-Clasp Indigo Velvet Plunge Cami & Starry Mini-Skort",
-    "saskia_private_15": "🔭 Saskia Revealing Private #15: Front-Hooked Celestial Lace Bustier, Fleece Shrug & Satin Shorts",
-    "saskia_private_16": "🔭 Saskia Revealing Private #16: Tie-Front Cosmic-Plum Chiffon Crop & Midnight Lounge Leggings",
-    "saskia_private_17": "🔭 Saskia Revealing Private #17: Half-Buttoned Starlight Waffle Crop Henley & Violet Velvet Shorts",
-    "saskia_private_18": "🔭 Saskia Revealing Private #18: Backless Sapphire Satin Halter Crop & Side-Zip Velvet Mini-Skirt",
-    "saskia_private_19": "🔭 Saskia Revealing Private #19: Twilight-Blue Star-Lace Plunge Short Satin Slip Dress",
-    "saskia_private_20": "🔭 Saskia Revealing Private #20: Ribbon-Tied Indigo Satin Bandeau, Constellation Shrug & Shorts",
     "leonie_private_1": "📋 Léonie Revealing Private #1: Knotted Emerald Satin Blouse, Sheer Lace Plunge Bra & Micro-Shorts",
     "leonie_private_2": "📋 Léonie Revealing Private #2: Deep-V Forest-Green Off-Shoulder Wrap Crop & High-Cut Shorts",
     "leonie_private_3": "📋 Léonie Revealing Private #3: Boned Black Satin Plunge Bustier & Tight Pine-Velvet Micro-Skirt",
@@ -745,68 +725,6 @@ CHARACTER_POSTURES: Dict[str, List[Dict[str, Any]]] = {
             "prose": (
                 "pauses mid-stride at an exact 90-degree perpendicular side profile along the open snowy walkway with her chest and "
                 "midsection facing cleanly across the frame, briefcase held low at her side and her face turned gently toward the camera"
-            ),
-        },
-    ],
-    "saskia": [
-        {
-            "id": "booth_lounge",
-            "angle_deg": 60,
-            "label": "60° Front-Three-Quarter Lamp-Lit Armchair Sit",
-            "stress_zone": "hips",
-            "prose": (
-                "sits angled forward at a 60-degree front-three-quarter view toward the camera in an open lamp-lit armchair with her "
-                "star charts on a side table beside her, nudging her thin-framed glasses up with one finger while her front and side tummy stay clear"
-            ),
-        },
-        {
-            "id": "forward_lean",
-            "angle_deg": 90,
-            "label": "90° Side-Profile Shy Stargazer Stance",
-            "stress_zone": "waist",
-            "prose": (
-                "stands free at an exact 90-degree perpendicular side profile across the floor with her chest and round tummy facing "
-                "cleanly sideways across the frame, notebook held low by her thigh as she glances shyly toward the viewer through her glasses"
-            ),
-        },
-        {
-            "id": "standing_poise",
-            "angle_deg": 45,
-            "label": "45° Front-Three-Quarter Quiet Aisle Stance",
-            "stress_zone": "bust",
-            "prose": (
-                "stands shyly in open café space angled forward at a 45-degree front-three-quarter view toward the camera with her hands "
-                "loosely clasped behind her lower waist and her toes angled slightly inward, looking warmly toward the viewer"
-            ),
-        },
-        {
-            "id": "counter_perch",
-            "angle_deg": 90,
-            "label": "90° Side-Profile Quiet Stool Perch",
-            "stress_zone": "waist",
-            "prose": (
-                "perches quietly at an exact 90-degree perpendicular side profile across an open backless stool with her chest and tummy "
-                "facing sideways across the frame and both hands resting on the seat rim beside her thighs"
-            ),
-        },
-        {
-            "id": "side_cross",
-            "angle_deg": 75,
-            "label": "75° Front-Side Window-Light Chair Sit",
-            "stress_zone": "hips",
-            "prose": (
-                "sits angled forward at a 75-degree front-side angle toward the camera on an open cushioned chair near the tall window, "
-                "hands resting softly on her outer thighs so her front cardigan placket and side tummy curve remain in clear view"
-            ),
-        },
-        {
-            "id": "outdoor_winter",
-            "angle_deg": 60,
-            "label": "60° Front-Three-Quarter Stargazer Stance",
-            "stress_zone": "zipper",
-            "prose": (
-                "stands angled forward at a 60-degree front-three-quarter view toward the camera on the open snowy quad, holding her "
-                "warm mocha low at her side so her front and side winter silhouette stays completely unobstructed"
             ),
         },
     ],
@@ -1341,7 +1259,6 @@ def evaluate_wardrobe_malfunction(
         "maelys": "her structured designer handbag",
         "elowen": "her oversized Art History sketchbook",
         "yselle": "her color-coded constitutional brief folder",
-        "saskia": "her thick astrophysics star-chart binder",
         "leonie": "her glowing event-planning tablet",
     }[cid]
 
@@ -1755,9 +1672,9 @@ HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
             "badge": "👑 Daytime Crop-Top Possessiveness (Late Stage 2+): Claiming Leo's Counter & Guiding Belly Rubs",
             "prose": (
                 "**Delphine's Daytime Crop-Top Possessiveness (Tier 1):** Starting near the end of Stage 2, Delphine refuses to "
-                "leave daytime shifts to her rivals—flaunting daring midriff-baring crop tops in broad daylight, pulling Campus "
+                "cede a single inch to her rivals—flaunting daring midriff-baring crop tops or fitted couture, pulling Campus "
                 "Queen rank to claim the stool right in front of Leo's espresso bar, and catching his wrist over the counter to "
-                "make him brush her soft bare waist while smugly knowing she still owns his guaranteed evening hideaway tonight!"
+                "make him brush her soft waist while smugly knowing she still owns her Monday, Wednesday, and Friday secret hideaway nights!"
             ),
         },
         {
@@ -1766,20 +1683,20 @@ HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
             "min_private_days": 999,
             "badge": "👑 Daytime Crop-Top Possessiveness (Tier 2): Dismissing Rivals & Demanding Hand-Fed Pastries",
             "prose": (
-                "**Delphine's Daytime Crop-Top Possessiveness (Tier 2):** Boldly showing off her plush belly rolls beneath tight "
-                "daytime crop tops, she haughtily waves rival girls away from Leo's station, hooks her arm around his sleeve, and "
-                "insists he hand-feed her warm test-batch pastries in front of the entire café before luring him upstairs tonight!"
+                "**Delphine's Daytime Crop-Top Possessiveness (Tier 2):** Boldly showing off her plush curves, she haughtily "
+                "waves rival girls away from Leo's station, hooks her arm around his sleeve, and insists he hand-feed her warm "
+                "test-batch pastries in front of everyone while counting down to her Mon/Wed/Fri mezzanine hideaway nights!"
             ),
         },
         {
             "tier": 3,
             "min_gain_kg": 17.0,
             "min_private_days": 999,
-            "badge": "👑🔥 Daytime Crop-Top Monopoly (Tier 3): Corner Booth Ambushes & Total Daytime-Plus-Evening Claim",
+            "badge": "👑🔥 Daytime Crop-Top Monopoly (Tier 3): Corner Booth Ambushes & Total Event-Plus-Hideaway Claim",
             "prose": (
-                "**Delphine's Daytime Crop-Top Possessiveness (Tier 3):** Even before her guaranteed candlelit lingerie evening "
-                "begins after close, she dominates daytime shifts in straining micro-crop tops—glaring down every rival heroine, "
-                "monopolizing Leo's hands and lap in secluded booth corners, and acting like his undisputed fiancée 24/7!"
+                "**Delphine's Daytime Crop-Top Possessiveness (Tier 3):** Alongside her guaranteed Mon/Wed/Fri candlelit lingerie "
+                "evenings and VIP dates, she dominates every room she enters—glaring down every rival heroine, monopolizing Leo's "
+                "hands and lap in secluded corners, and acting like his undisputed fiancée 24/7!"
             ),
         },
     ],
@@ -1787,7 +1704,7 @@ HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
         {
             "tier": 1,
             "min_gain_kg": 4.0,
-            "min_private_days": 6,
+            "min_private_days": 4,
             "badge": "⚡ Tier 1 Possessive Spark: Hip-Checking Rivals Off Leo's Counter",
             "prose": (
                 "**Ione's Out-of-the-Ordinary Possessiveness (Tier 1):** Unusually territorial for the laid-back varsity star, "
@@ -1798,7 +1715,7 @@ HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
         {
             "tier": 2,
             "min_gain_kg": 11.0,
-            "min_private_days": 18,
+            "min_private_days": 7,
             "badge": "⚡ Tier 2 Jealous Claiming: Hauling Leo Close & Mutual Hand-Feeding",
             "prose": (
                 "**Ione's Out-of-the-Ordinary Possessiveness (Tier 2):** Dropping all chill athlete pretense, she hooks an arm "
@@ -1809,7 +1726,7 @@ HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
         {
             "tier": 3,
             "min_gain_kg": 22.0,
-            "min_private_days": 35,
+            "min_private_days": 11,
             "badge": "⚡ Tier 3 Shameless Monopoly: Plopping Across Leo's Lap & Blocking All Rivals",
             "prose": (
                 "**Ione's Out-of-the-Ordinary Possessiveness (Tier 3):** Completely shameless at her heavy, plush athlete curves, "
@@ -1955,41 +1872,6 @@ HEROINE_POSSESSIVE_TIERS: Dict[str, List[Dict[str, Any]]] = {
                 "**Léonie's Out-of-the-Ordinary Possessiveness (Tier 3):** Completely abandoning professional decorum, she wedges "
                 "Leo into the booth corner beneath her heavy, blazer-straining curves—or sits right across his lap with her tablet—"
                 "declaring him '100% booked under executive exclusivity' while demanding hand-fed tarts!"
-            ),
-        },
-    ],
-    "saskia": [
-        {
-            "tier": 1,
-            "min_gain_kg": 3.5,
-            "min_private_days": 5,
-            "badge": "🔭 Tier 1 Possessive Spark: Shyly Clutching Leo's Apron Hem",
-            "prose": (
-                "**Saskia's Out-of-the-Ordinary Possessiveness (Tier 1):** Shockingly bold for the shy astrophysicist, she keeps "
-                "a white-knuckled grip on the corner of Leo's apron whenever louder girls approach and hides extra star-stickers "
-                "inside his flashcard binder so he remembers her first."
-            ),
-        },
-        {
-            "tier": 2,
-            "min_gain_kg": 9.0,
-            "min_private_days": 9,
-            "badge": "🔭 Tier 2 Jealous Claiming: Sharing One Blanket & Begging for Hand-Fed Brioche",
-            "prose": (
-                "**Saskia's Out-of-the-Ordinary Possessiveness (Tier 2):** Wrapping her oversized starry scarf or blanket around "
-                "BOTH herself and Leo to wall out rival girls, she peers fiercely over her glasses at intruders while shyly "
-                "opening her mouth for Leo to hand-feed her warm cinnamon brioche."
-            ),
-        },
-        {
-            "tier": 3,
-            "min_gain_kg": 18.5,
-            "min_private_days": 13,
-            "badge": "🔭 Tier 3 Shameless Monopoly: Planted Stubbornly on Leo's Lap Refusing to Budge",
-            "prose": (
-                "**Saskia's Out-of-the-Ordinary Possessiveness (Tier 3):** With crimson cheeks but immovable bookworm resolve, she "
-                "plants her soft, doughy-petite curves right onto Leo's lap, buries her face against his chest whenever rivals "
-                "protest, and refuses to move an inch while nibbling pastries straight from his fingers!"
             ),
         },
     ],
@@ -2207,29 +2089,6 @@ CHARACTER_SLICE_OF_LIFE: Dict[str, Dict[str, Any]] = {
             "her rounded stomach, smoothing her tight skirt down her fuller thighs with austere dignity"
         ),
     },
-    "saskia": {
-        "idle_habit": (
-            "curls up in the quietest lamp-lit nook beside the counter with star charts spread across the table, nudging her "
-            "thin-framed glasses up her nose while her midnight-blue side braid rests over her shoulder"
-        ),
-        "eating_habit": (
-            "reaches blindly with her left hand toward whatever warm pastry plate is near her elbow while scribbling equations "
-            "with her right, blinking in shy surprise whenever her fingers touch an empty crumb-dusted saucer"
-        ),
-        "micro_early": "pulls her oversized sweater sleeves halfway over her hands in a shy, cozy cocoon",
-        "micro_bloat_only": (
-            "blinks down shyly and rests one sleeve-covered palm over her warm, round post-mocha tummy beneath her loose cardigan, "
-            "her petite frame otherwise completely unchanged"
-        ),
-        "micro_mid": (
-            "rests her heavy astrophysics binder comfortably against a noticeably softer, rounder lap, blinking vaguely "
-            "at how her once-baggy cardigan now drapes snugly across her fuller chest and hips"
-        ),
-        "micro_late": (
-            "tugs distractedly at the front of her constellation cardigan when the buttons strain over her plump tummy, "
-            "her soft cheeks flushing warm pink as she shifts her cushioned hips deeper into the armchair"
-        ),
-    },
     "leonie": {
         "idle_habit": (
             "balances her event-planning tablet on one palm while scrolling venue budgets at high speed, her dark emerald "
@@ -2365,10 +2224,6 @@ LOCATION_VISUAL_BACKDROPS: Dict[str, str] = {
         "inside Yselle's locked mahogany Debate President's Parlour — rich wood paneling, tufted oxblood leather chesterfield sofa, "
         "warm brass banker's lamps, and a private silver tea-and-pastry service"
     ),
-    "saskia_observatory_dome": (
-        "inside Saskia's private rooftop copper Observatory Dome & Star-Chart Nook — gleaming brass telescope, celestial star maps, "
-        "a cozy heated blanket-and-pillow alcove with warm fairy lights, and a private cocoa-and-pastry bar"
-    ),
     "leonie_events_suite": (
         "inside Léonie's locked top-floor Executive Events Suite & Tasting Lounge — arched conservatory windows, plush emerald velvet sofa, "
         "warm golden chandelier bokeh, and a full private bakery tasting cart"
@@ -2408,7 +2263,6 @@ _QWEN3_CLEAN_PROPER_NOUNS: Tuple[Tuple[str, str], ...] = (
     ("Maëlys's", "a private"),
     ("Elowen's", "a sunlit"),
     ("Yselle's", "a mahogany"),
-    ("Saskia's", "a rooftop"),
     ("Léonie's", "an executive"),
     ("Leo's", "the viewer's"),
     ("Leo", "the viewer"),
@@ -2446,103 +2300,143 @@ _QWEN3_HEROINE_IDENTITY: Dict[str, str] = {
         "statuesque, tall 22-year-old adult woman (172 cm stature) with waist-length ruler-straight silver-white hair, "
         "cool piercing violet-purple anime eyes, and porcelain-pale skin"
     ),
-    "saskia": (
-        "petite, short-statured 20-year-old adult woman (160 cm stature) with long midnight-blue hair woven into a loose slightly messy side braid, "
-        "warm golden-amber anime eyes behind thin-framed reading glasses, and soft fair skin"
-    ),
     "leonie": (
         "tall, briskly poised 21-year-old adult woman (169 cm stature) with long dark emerald-green hair pulled into a high ponytail, "
         "sharp golden-amber anime eyes, and lightly tanned skin"
     ),
 }
 
-# 14 garment-neutral anatomical body-weight bands calibrated for Qwen Image 3 Pro
-# (Bust/hip ratio specifics are injected dynamically per heroine archetype so pear/athletic/top-curvy builds stay accurate,
-# and waistband overhang is never hardcoded onto one-piece gowns or freshly upsized Tier-0 outfits.)
-_QWEN3_WEIGHT_BANDS: Tuple[Tuple[float, str, str, str], ...] = (
+# 18 fine-grained, slow-progression anatomical body-weight bands calibrated for Venice AI Qwen Image 3 Pro:
+#   - Stage 0 (< 1.8 kg): Band 1 crisp baseline -> Band 2 at most a tiny loss of sharp surface definition (flat stomach, zero pooch).
+#   - Stage 1 (1.8 - 4.5 kg): Band 3-4 lose ab/oblique definition with no huge tells -> Band 5 (3.6 - 4.5 kg) debuts a tiny lower-belly pooch.
+#   - Stage 2 (4.5 - 8.0 kg): Band 6-8 gradually reveal soft curves more and more across lower tummy, waist taper, hips, and thighs.
+#   - Stages 3-9 (8.0 - 50+ kg): Band 9-18 step smoothly through early chubby-curvy -> soft waist creases -> standing rolls -> plus-size plumpness.
+_QWEN3_WEIGHT_BANDS: Tuple[Tuple[float, str, str, str, str], ...] = (
     (
-        1.0,
-        "Band 1/14 · Trim Baseline",
-        "a sleek defined jawline and slender neck",
-        "a trim baseline figure with slender upper arms, a flat smooth waist and stomach, and neat baseline curves",
+        0.7,
+        "Band 1/18 · Stage 0 Crisp Baseline (+0.0–0.7 kg)",
+        "Stage 0 (Crisp Baseline): Sharp natural waist/collarbone definition completely intact; flat stomach and zero body-size change.",
+        "a sleek, crisply defined jawline, slender neck, and delicate collarbone contour",
+        "a trim, crisply defined baseline figure with slender upper arms, a taut flat waist and stomach with clean natural contour lines, and neat baseline curves",
     ),
     (
-        2.4,
-        "Band 2/14 · Early Stage 1 Subtle Softness",
-        "a smooth youthful jawline with a subtle hint of softness in her cheeks",
-        "a healthy feminine build with a subtle touch of softness along her natural waistline, gently rounded hips, and lightly filled-out thighs",
+        1.8,
+        "Band 2/18 · Late Stage 0 Trace Definition Loss (+0.7–1.8 kg)",
+        "Stage 0 (Late End): Still completely trim and flat-stomached — at most a tiny trace of sharp abdominal surface definition has softened.",
+        "a sleek defined jawline, slender neck, and clean collarbone line",
+        "a trim baseline figure that remains slender through her arms, hips, and flat stomach, having lost only a tiny bit of razor-sharp surface definition along her lower abdomen and oblique line with zero pooch or rolls",
     ),
     (
-        4.0,
-        "Band 3/14 · Late Stage 1 Softly Filled Out",
-        "gently softened cheeks above a clean recognizable anime jawline",
-        "a softly filled-out curvy figure with smooth lightly cushioned upper arms, a gentle lower-tummy curve, and softly rounded hips and thighs",
+        2.8,
+        "Band 3/18 · Early Stage 1 Lost Core Definition (+1.8–2.8 kg)",
+        "Early Stage 1: Crisp ab/oblique tone has smoothed out, but there are no huge tells yet — her stomach still reads nearly flat.",
+        "a clean, youthful jawline and slender neck with no facial fullness",
+        "a slim, healthy feminine build where crisp abdominal and oblique muscle definition has faded into a smooth, un-toned skin contour along her natural waist, without any obvious weight-gain tells, pooch, or limb thickening yet",
     ),
     (
-        5.8,
-        "Band 4/14 · Early Stage 2 Curvy & Slightly Soft",
-        "softly rounded rosy cheeks framing her anime face",
-        "a curvy, slightly chubby feminine build with soft smooth arms, a visibly rounded soft lower belly, softened waist, and full curvy hips and thighs",
+        3.6,
+        "Band 4/18 · Mid Stage 1 Smooth Un-Toned Waist (+2.8–3.6 kg)",
+        "Mid Stage 1: Midsection definition is smoothly gone with a slightly gentler waist taper, still prior to any noticeable belly pooch.",
+        "a clean, recognizable anime jawline with smooth natural cheeks",
+        "a smooth, un-toned feminine silhouette where athletic core lines and hip-dip hollows have filled in flush and smooth with a subtly gentler inward waist taper, still reading slim-curvy with no prominent stomach projection",
     ),
     (
-        7.8,
-        "Band 5/14 · Late Stage 2 Noticeably Curvy-Plump",
-        "rounder rosy cheeks with a subtle soft contour beneath her chin",
-        "a noticeably curvy-plump figure with softly cushioned upper arms, a clearly rounded soft tummy and thicker waist, and wide hips with thick soft thighs",
+        4.5,
+        "Band 5/18 · Late Stage 1 First Tiny Pooch (+3.6–4.5 kg)",
+        "Late Stage 1: Having lost core definition, her first subtle tell finally appears — a tiny, gentle lower-belly pooch just below the navel.",
+        "a clean anime jawline with the faintest healthy smoothness in her cheeks",
+        "a slim-curvy feminine build with slender arms and completely lost abdominal definition, now showing her first subtle late-Stage-1 tell in side profile: a tiny, soft lower-belly pooch curving gently outward just below her navel while her upper waist stays trim",
     ),
     (
-        10.0,
-        "Band 6/14 · Stage 3 Softly Plump",
-        "plump rosy cheeks and a gentle soft curve under her chin",
-        "a visibly plump, softly chubby feminine build with cushioned upper arms, a prominent soft round belly curving outward in side profile, soft flank curves, and wide full hips and thighs",
+        5.7,
+        "Band 6/18 · Early Stage 2 Emerging Soft Curves (+4.5–5.7 kg)",
+        "Early Stage 2: You start seeing the gain a little more — her tiny pooch rounds into a small soft lower tummy alongside subtly fuller hips and thighs.",
+        "smooth, gently rounded cheeks above a clean anime jawline",
+        "an emerging soft-curvy figure where her late-Stage-1 pooch has grown into a small, clearly visible soft lower-tummy curve in side profile, paired with a slightly thicker smooth waist and subtly fuller hips and upper thighs",
+    ),
+    (
+        6.9,
+        "Band 7/18 · Mid Stage 2 Noticeably Softer Waist & Hips (+5.7–6.9 kg)",
+        "Mid Stage 2: Becoming more and more noticeable — continuous soft tummy curve, thicker smooth waist indentation, and fuller thighs/bust.",
+        "softly rounded cheeks above a smooth, clean jawline",
+        "a noticeably softer, fuller curvy build where weight gain shows more and more across a smooth rounded lower-to-mid tummy contour, a thicker softened waist taper, lightly filled-out upper arms, and visibly fuller hips and thighs",
+    ),
+    (
+        8.0,
+        "Band 8/18 · Late Stage 2 Filled-Out Soft-Curvy (+6.9–8.0 kg)",
+        "Late Stage 2: Unmistakably softer and curvier from bust to thighs, right on the cusp of early chubbiness without deep rolls yet.",
+        "gently rounded rosy cheeks framing a smooth youthful jawline",
+        "a clearly filled-out, soft-curvy feminine build with lightly cushioned upper arms, a distinct soft rounded tummy curve in profile, subtle early flank padding above her hips, and full, smoothly rounded hips and thighs",
+    ),
+    (
+        10.2,
+        "Band 9/18 · Early Stage 3 Early Chubby-Curvy (+8.0–10.2 kg)",
+        "Early Stage 3: Stepping gradually into early chubby-curvy fullness — soft rounded tummy, gentle hip-crest padding, and touching upper thighs.",
+        "softly rounded rosy cheeks with a subtle gentle fullness along her lower jaw",
+        "an early chubby-curvy feminine build with softly cushioned upper arms, a softly rounded tummy projecting modestly forward in profile, gentle early love-handle padding at her hip crests, and full curvy hips with soft touching upper thighs",
     ),
     (
         12.5,
-        "Band 7/14 · Early Stage 4 Plush Chubby-Curvy",
-        "full plump rosy cheeks and a clear soft under-chin cushion",
-        "a plush chubby-curvy figure with soft rounded shoulders and upper arms, a full round soft stomach projecting forward, cushioned flanks, and wide plush hips with thick thighs",
+        "Band 10/18 · Late Stage 3 Pinchably Soft & Rounded (+10.2–12.5 kg)",
+        "Late Stage 3: Clearly rounded and pinchably soft across waist, tummy, and thighs, with a faint natural waist crease when seated.",
+        "rounder rosy cheeks and a faint soft contour beneath her chin",
+        "a clearly rounded, softly chubby feminine figure with plush upper arms, a fuller soft round belly showing a faint natural crease when seated, soft flank love-handles, and wide rounded hips with thick soft thighs",
     ),
     (
         15.2,
-        "Band 8/14 · Mid Stage 4 Visibly Chubby",
-        "round plump rosy cheeks and a soft double-chin contour framing her expressive anime face",
-        "a clearly chubby, richly rounded build with plush upper arms, a prominent round soft belly, cushioned waist flanks, and wide full hips with thick thighs pressing softly together",
+        "Band 11/18 · Early Stage 4 Visibly Chubby (+12.5–15.2 kg)",
+        "Early Stage 4: Visibly chubby silhouette with rounder cheeks, cushioned arms, soft horizontal waist crease, and squeezable love-handles.",
+        "plump rosy cheeks and a gentle soft under-chin cushion",
+        "a visibly chubby, plushly curved feminine build with soft rounded shoulders and upper arms, a round soft stomach projecting clearly forward in side profile, squeezable flank love-handles, and wide plush hips with thick thighs",
     ),
     (
-        18.2,
-        "Band 9/14 · Late Stage 4 / Early Stage 5 Chubby & Soft-Rolled",
-        "full round rosy cheeks and a distinct soft double-chin curve",
-        "a heavily chubby, plushly cushioned figure with thick soft upper arms, a big round soft belly with natural horizontal waist softness, wide cushioned flanks, and broad hips with thick plush thighs",
+        18.0,
+        "Band 12/18 · Late Stage 4 Plush Chubby & Soft Waist Roll (+15.2–18.0 kg)",
+        "Late Stage 4: Richly chubby figure with soft under-chin contour, emerging standing waist roll, plush flanks, and heavy-curvy hips.",
+        "full plump rosy cheeks and a clear soft under-chin contour framing her anime face",
+        "a richly chubby, plushly cushioned build with thick soft upper arms, a prominent doughy-soft round belly with a soft standing horizontal waist roll, plush flank love-handles, and wide hips with thick thighs pressing softly together",
     ),
     (
         21.5,
-        "Band 10/14 · Late Stage 5 Plush Rounded",
+        "Band 13/18 · Early Stage 5 Softly Plump (+18.0–21.5 kg)",
+        "Early Stage 5: Graduating into softly plump proportions — full cheeks, soft double-chin curve, and heavy rounded belly brushing upper lap.",
+        "full round rosy cheeks and a soft double-chin contour",
+        "a softly plump, heavily cushioned feminine figure with thick soft arms, a large round soft belly whose lower curve begins brushing her upper lap while her full bust meets her upper belly, framed by plush waist rolls and wide hips",
+    ),
+    (
+        25.0,
+        "Band 14/18 · Late Stage 5 Plump & Cushioned Rolls (+21.5–25.0 kg)",
+        "Late Stage 5: Clearly plump all over with plush waist rolls, soft double chin, and rounded lower belly resting onto her upper lap.",
         "very full rosy cheeks and a soft rounded double chin",
-        "a deeply plump, plush chubby build with thick cushioned arms, a large heavy round creased belly, plush waist rolls, and broad hips with very thick thighs",
+        "a clearly plump, deeply cushioned build with thick plush upper arms, a large heavy round belly resting softly onto her upper lap, distinct horizontal waist rolls, wide cushioned flanks, and broad hips with very thick thighs",
     ),
     (
-        25.5,
-        "Band 11/14 · Stage 6 Deeply Plush Chubby",
+        33.0,
+        "Band 15/18 · Stage 6 Deeply Plump Plus-Size (+25.0–33.0 kg)",
+        "Stage 6: Deeply plump plus-size silhouette with double-tiered soft waist rolls and heavy rounded lower-belly lap overlap.",
         "chubby rosy cheeks and a soft cushioned double chin while preserving her recognizable anime eyes and features",
-        "a very chubby, deeply cushioned plus-size anime figure with thick plush upper arms, a heavy round overhanging belly, stacked soft horizontal waist rolls, and wide plush hips and thighs",
+        "a deeply plump, cushioned plus-size anime figure with thick plush upper arms, a heavy round lower-belly fold resting across her upper lap, double-tiered soft horizontal waist rolls, and wide plush hips and thighs",
     ),
     (
-        30.0,
-        "Band 12/14 · Stage 7 Generously Heavy Plus-Size",
+        41.0,
+        "Band 16/18 · Stage 7 Heavily Voluptuous & Doughy-Soft (+33.0–41.0 kg)",
+        "Stage 7: Heavily voluptuous, doughy-soft plus-size build with broad cushioned arms, stacked waist rolls, and wide draping belly fold.",
         "full pillowy rosy cheeks and a clear soft double chin",
-        "a generously fat, heavily cushioned plus-size anime figure with thick soft arms, a large wide overhanging round belly, deep double-tiered waist rolls, and broad cushioned hips and thighs",
+        "a heavily voluptuous, doughy-soft plus-size anime figure with broad cushioned shoulders and arms, a large wide overhanging round belly draping across her upper thighs, deep double-tiered waist rolls, and expansive cushioned hips",
     ),
     (
-        35.5,
-        "Band 13/14 · Stage 8 Heavily Cushioned Plus-Size",
+        50.0,
+        "Band 17/18 · Stage 8 Lavishly Heavy & Pillowy-Round (+41.0–50.0 kg)",
+        "Stage 8: Lavishly heavy, pillowy-round plus-size figure with deep multi-tiered torso rolls and broad soft overhanging belly apron.",
         "very full pillowy rosy cheeks and a prominent soft double chin",
-        "a heavily cushioned, very fat plus-size anime silhouette with broad soft shoulders, thick plush arms, a large wide overhanging lower-belly fold, deep stacked waist rolls, and expansive plush hips and thighs",
+        "a lavishly heavy, pillowy-round plus-size anime silhouette with broad soft shoulders, thick doughy arms, a wide overhanging lower-belly apron resting deeply across her lap, deep multi-tiered stacked waist rolls, and very wide plush hips and thighs",
     ),
     (
         999.0,
-        "Band 14/14 · Stage 9+ Sumptuously Soft Plus-Size",
+        "Band 18/18 · Stage 9+ Sumptuously Massive Plus-Size (+50.0+ kg)",
+        "Stage 9+: Sumptuously massive, ultra-plump plus-size figure with deep stacked rolls and expansive heavy curves.",
         "full pillowy rosy anime cheeks and a prominent soft double chin framing her expressive anime eyes",
-        "a sumptuously massive, deeply cushioned plus-size anime figure with thick doughy-soft upper arms, a wide heavy overhanging apron belly, deep stacked waist rolls, and very wide plush hips and thighs",
+        "a sumptuously massive, ultra-plump plus-size anime figure with thick doughy-soft upper arms, a wide heavy overhanging apron belly draping deeply over her lap, deep stacked waist rolls, and breathtakingly wide plush hips and thighs",
     ),
 )
 
@@ -2577,13 +2471,13 @@ def _clean_for_qwen3(text: str) -> str:
     return cleaned
 
 
-def _select_qwen3_weight_band(true_gain_kg: float) -> Tuple[str, str, str]:
+def _select_qwen3_weight_band(true_gain_kg: float) -> Tuple[str, str, str, str]:
     g = max(0.0, float(true_gain_kg))
-    for max_kg, label, face_desc, body_desc in _QWEN3_WEIGHT_BANDS:
+    for max_kg, label, progress_note, face_desc, body_desc in _QWEN3_WEIGHT_BANDS:
         if g < max_kg:
-            return label, face_desc, body_desc
-    _, label, face_desc, body_desc = _QWEN3_WEIGHT_BANDS[-1]
-    return label, face_desc, body_desc
+            return label, progress_note, face_desc, body_desc
+    _, label, progress_note, face_desc, body_desc = _QWEN3_WEIGHT_BANDS[-1]
+    return label, progress_note, face_desc, body_desc
 
 
 def _build_qwen3_regional_proportion_clause(
@@ -2593,74 +2487,143 @@ def _build_qwen3_regional_proportion_clause(
     bvg: str,
 ) -> str:
     """
-    Translates each heroine's exact `build_archetype` and live `bust_cm` / `resting_waist_cm` / `hips_cm`
-    into build-accurate regional proportions so pear, athletic, hourglass, and top-curvy heroines remain distinct.
+    Translates each heroine's exact `build_archetype` across slow, realistic stage tiers so Stage 0 only loses
+    a tiny bit of definition, Stage 1 softens core definition before getting a tiny pooch at the late end,
+    Stage 2 gradually reveals build-specific curves more and more, and Stages 3+ scale smoothly.
     """
-    if bvg in ("baseline_clean", "bloat_only") and gain_kg < 1.0:
-        baseline_map = {
-            "delphine": "She has a poised voluptuous hourglass silhouette with a naturally full bust, trim defined waist, and balanced curvy hips.",
-            "nessa": "She has a relaxed, softly curvy feminine silhouette with a natural medium-full bust, trim waist, and rounded hips.",
-            "ione": "She has a toned athletic hourglass frame with shapely shoulders, a natural bust, firm flat waist, and strong athletic hips and thighs.",
-            "maelys": "She has a slender fine-boned pear silhouette with delicate narrow shoulders, a modest bust, slender upper waist, and smoothly curved hips.",
-            "elowen": "She has a petite top-curvy silhouette with a naturally full bust, neat narrow waist, and softly rounded hips.",
-            "yselle": "She has a tall statuesque long-torso silhouette with a poised bust, trim structured waist, and long sleek hips and legs.",
-            "saskia": "She has a compact petite silhouette with gentle natural bust and hip curves and a soft trim waist.",
-            "leonie": "She has a shapely executive athletic frame with a balanced full bust, neat waist, and toned hips and legs.",
-        }
-        return baseline_map.get(cid, "She has balanced, natural baseline feminine proportions.")
+    if bvg == "bloat_only" and gain_kg < 0.7:
+        gain_kg = 0.0
 
-    heavy = gain_kg >= 18.0
-    mid = gain_kg >= 8.0
+    if gain_kg < 0.7:
+        baseline_map = {
+            "delphine": "She retains her crisp baseline voluptuous hourglass proportions with a naturally full bust, taut defined narrow waist, flat midriff, and balanced curvy hips.",
+            "nessa": "She retains her crisp baseline softly curvy proportions with a medium-full bust, clean defined natural waist, flat stomach, and neat rounded hips.",
+            "ione": "She retains her crisp athletic hourglass definition with toned shoulders, visible firm abdominal and oblique tone, a flat taut waist, and strong athletic thighs.",
+            "maelys": "She retains her slender fine-boned pear baseline with delicate narrow shoulders, modest bust, crisp narrow upper waist, flat abdomen, and sleek curved hips.",
+            "elowen": "She retains her petite top-curvy baseline with a naturally full bust, crisp narrow waist indentation, flat tummy, and neat softly rounded hips.",
+            "yselle": "She retains her tall 172 cm statuesque baseline with a poised bust, crisply defined long waist, flat abdomen, and long sleek hips and legs.",
+            "leonie": "She retains her crisp executive athletic baseline with a balanced full bust, firm defined waist, flat midriff, and toned hips and legs.",
+        }
+        return baseline_map.get(cid, "She retains her crisp, defined baseline feminine proportions with a flat stomach.")
+
+    if gain_kg < 1.8:
+        s0_late_map = {
+            "delphine": "Her hourglass waist and flat stomach remain completely trim at baseline size, losing only a faint trace of sharp oblique definition while keeping her narrow waist pinch.",
+            "nessa": "Her relaxed curvy frame stays at baseline size with a flat stomach, showing at most a tiny softening of sharp lower-abdominal surface definition.",
+            "ione": "Her fit athletic frame stays lean and flat-stomached, losing only the sharpest edge of six-pack ab etching while keeping firm athletic tone everywhere else.",
+            "maelys": "Her slender pear frame stays trim and flat-stomached, with only a faint trace of sharp hip-bone and lower-ab surface definition smoothing slightly.",
+            "elowen": "Her petite top-curvy frame stays trim and flat-tummied, losing only a tiny bit of sharp ribcage-to-waist surface definition.",
+            "yselle": "Her tall statuesque frame remains sleek and flat-stomached, with only a tiny trace of sharp abdominal line definition softening along her long torso.",
+            "leonie": "Her toned executive frame remains trim and flat-stomached, losing only a faint trace of sharp oblique edge along her waist.",
+        }
+        return s0_late_map.get(cid, "Her frame stays at baseline size, losing at most a tiny bit of sharp abdominal definition.")
+
+    if gain_kg < 3.6:
+        s1_early_map = {
+            "delphine": "Her hourglass figure has lost crisp abdominal definition for a velvety-smooth midriff and subtly fuller bust/hip contour, though her narrow waist still shows no obvious belly pooch yet.",
+            "nessa": "Her midsection has lost its firm definition into a smooth, relaxed un-toned waist with lightly smoothed hip dips, without any prominent tummy pooch or obvious tells yet.",
+            "ione": "Her visible ab lines have faded into a smooth, un-toned athletic core with slightly fuller quad/glute curves, though her stomach still looks nearly flat without huge tells yet.",
+            "maelys": "Her slender upper waist has lost sharp bone/muscle definition while a subtle, smooth layer fills in her lower hip curve, still without an obvious tummy pooch yet.",
+            "elowen": "Her petite torso has lost sharp waist tone into a soft, smooth un-toned midriff beneath her full bust, with no huge weight-gain tells yet.",
+            "yselle": "Her long statuesque midsection has lost crisp abdominal definition into a smooth satin-like contour with subtly smoother thighs, still free of obvious tells.",
+            "leonie": "Her toned core has lost sharp oblique definition into a smoother, slightly thicker executive waist line, though no obvious belly pooch stands out yet.",
+        }
+        return s1_early_map.get(cid, "She has lost crisp midriff definition into a smooth un-toned waist without obvious weight-gain tells yet.")
+
+    if gain_kg < 4.5:
+        s1_late_map = {
+            "delphine": "While her hourglass waist stays clearly narrower than her full bust and hips, lost core definition now culminates in a tiny, subtle lower-belly pooch just below her navel.",
+            "nessa": "At the late end of Stage 1, her smooth un-toned waist now shows a tiny, soft lower-belly pooch below her navel alongside slightly softer hips.",
+            "ione": "With her athletic ab definition smoothed away, the late end of Stage 1 shows a tiny, cute lower-belly pooch below her navel above strong, slightly fuller thighs.",
+            "maelys": "Keeping narrow shoulders and a modest bust, her late-Stage-1 softening shows as a tiny lower-belly pooch paired with a gentle early smoothing along her pear-shaped lower hips.",
+            "elowen": "On her petite top-curvy frame, late Stage 1 brings a fuller-looking bust and a tiny, soft lower-tummy pooch curving subtly below her navel.",
+            "yselle": "Along her tall frame, late Stage 1 replaces sharp waist definition with a tiny, understated lower-belly pooch and subtly fuller outer hip curves.",
+            "leonie": "Her high-stress torso gain shows its first subtle late-Stage-1 tell as a tiny lower-belly pooch and slightly less pinched natural waist.",
+        }
+        return s1_late_map.get(cid, "Having lost midriff definition, she now shows a tiny, subtle lower-belly pooch just below her navel.")
+
+    if gain_kg < 8.0:
+        late_s2 = gain_kg >= 6.3
+        s2_map = {
+            "delphine": (
+                "Across Stage 2 her voluptuous hourglass gain becomes progressively more visible, blooming into a noticeably fuller bust, wider curvy hips, and a clear soft lower-tummy curve framing a still-defined hourglass waist."
+                if late_s2 else
+                "Entering Stage 2, her hourglass curves start showing subtle gradual fullness in a slightly plumper bust, smoother hip flare, and a small, gentle soft lower-tummy curve."
+            ),
+            "nessa": (
+                "By late Stage 2 her gain is increasingly easy to spot as a soft, clearly rounded tummy curve, subtle early flank softness, and fuller, cozier hips and thighs."
+                if late_s2 else
+                "Entering Stage 2, you start seeing her gain bit by bit as her tiny pooch rounds into a small soft tummy curve and her waist and hips gradually fill out."
+            ),
+            "ione": (
+                "By late Stage 2 her athletic lower body looks noticeably thicker through her thighs, glutes, and hips, paired with a clearly softened, gently rounded midsection."
+                if late_s2 else
+                "Entering Stage 2, her athletic build gradually softens further with fuller thighs and glutes and a small, noticeably soft lower-abdomen curve."
+            ),
+            "maelys": (
+                "By late Stage 2 her pear-shaped distribution becomes clearly noticeable—keeping slender shoulders and a modest bust while fuller, wider hips, thicker thighs, and a soft lower tummy stand out more and more."
+                if late_s2 else
+                "Entering Stage 2, her bottom-heavy pear build gradually reveals extra softness in noticeably rounder lower hips, fuller upper thighs, and a small soft lower-belly curve."
+            ),
+            "elowen": (
+                "By late Stage 2 her compact petite frame shows unmistakable progressive fullness in a lush heavy bust, softly rounded upper arms, and a cute, clearly rounded little tummy."
+                if late_s2 else
+                "Entering Stage 2, her petite top-curvy build starts showing gradual fullness more and more in a fuller bust and a small, softly rounded lower tummy."
+            ),
+            "yselle": (
+                "By late Stage 2 even her tall 172 cm frame clearly reveals progressive softness across wider regal hips, fuller touching upper thighs, a fuller bust, and a gentle rounded tummy."
+                if late_s2 else
+                "Entering Stage 2, her tall statuesque frame begins showing gradual, evenly distributed softness along her hips, thighs, and a small soft lower-belly curve."
+            ),
+            "leonie": (
+                "By late Stage 2 her torso-focused gain is clearly noticeable in a fuller bust, a visibly thicker softened waist, and a rounded soft tummy above filled-out hips."
+                if late_s2 else
+                "Entering Stage 2, her executive frame gradually shows more midsection softness with a thicker waist taper, slightly fuller bust, and a small rounded lower tummy."
+            ),
+        }
+        return s2_map.get(cid, "Across Stage 2, her emerging soft tummy curve and fuller hips become progressively more noticeable.")
+
+    heavy = gain_kg >= 20.0
+    mid = gain_kg >= 13.0
     if cid == "maelys":
         bust_tier = "fuller rounded bust" if heavy else ("gently fuller bust" if mid else "modest softly filled-out bust")
-        return (
-            f"Her weight follows a pronounced bottom-heavy pear distribution where her shoulders and upper ribcage stay comparatively narrower with a {bust_tier}, "
-            "while heavy plush fullness concentrates dramatically into wide pear-shaped hips, a full rounded seat, thick thighs, and a soft lower belly."
+        hip_tier = "very wide, heavy plush pear-shaped hips, thick thighs, and a heavy rounded lower belly" if heavy else (
+            "wide, chubby pear-shaped hips, thick soft thighs, and a rounded soft lower belly" if mid else
+            "noticeably wider pear-shaped hips, thick touching thighs, and a softly rounded lower tummy"
         )
+        return f"Her weight follows a bottom-heavy pear distribution where her shoulders and upper ribcage stay comparatively narrower with a {bust_tier}, while fullness concentrates into {hip_tier}."
     if cid == "ione":
         bust_tier = "full heavy chest" if heavy else ("fuller shapely bust" if mid else "shapely medium-full bust")
-        core_tier = "thick plushly cushioned midsection" if heavy else ("visibly softened rounded midsection" if mid else "lightly softened athletic midsection")
-        return (
-            f"Her weight follows an athletic lower-body-dominant distribution with a {bust_tier}, {core_tier}, "
-            "and extra mass packed into thick powerful thighs, full rounded glutes, and wide curvy hips."
-        )
+        core_tier = "thick plushly cushioned midsection" if heavy else ("chubby rounded midsection" if mid else "softly rounded midsection")
+        leg_tier = "very thick plush thighs, heavy rounded glutes, and wide cushioned hips" if heavy else "thick powerful-turned-soft thighs, full rounded glutes, and wide curvy hips"
+        return f"Her weight follows an athletic lower-body-dominant distribution with a {bust_tier}, {core_tier}, and {leg_tier}."
     if cid == "elowen":
-        bust_tier = "very large heavy bust" if heavy else ("lush full heavy bust" if mid else "noticeably fuller rounded bust")
-        return (
-            f"On her compact petite frame, her weight concentrates in a top-curvy cherubic silhouette with a {bust_tier}, "
-            "soft cushioned upper arms, and a prominent round cherub tummy above soft rounded hips and thighs."
-        )
+        bust_tier = "very large heavy bust" if heavy else ("lush heavy bust" if mid else "large full rounded bust")
+        belly_tier = "plump overhanging cherub belly" if heavy else ("chubby round cherub tummy" if mid else "softly rounded tummy")
+        return f"On her compact petite frame, her weight concentrates in a top-curvy cherubic silhouette with a {bust_tier}, cushioned upper arms, and a {belly_tier} above soft rounded hips and thighs."
     if cid == "delphine":
-        bust_tier = "massive heavy voluptuous bust" if heavy else ("large lush voluptuous bust" if mid else "fuller voluptuous bust")
-        return (
-            f"Her weight follows a lush voluptuous hourglass distribution with a {bust_tier} and wide dramatic plush hips and thighs "
-            "framing a thick, softly cushioned hourglass midsection."
+        bust_tier = "massive heavy voluptuous bust" if heavy else ("large lush voluptuous bust" if mid else "full voluptuous bust")
+        waist_tier = "thick, deeply cushioned hourglass midsection and wide plush hips" if heavy else (
+            "chubby, softly rolled hourglass waist and wide lush hips" if mid else "softly thickened hourglass waist and wide curvy hips"
         )
-    if cid == "saskia":
-        bust_tier = "heavy full bust" if heavy else ("plush full chest" if mid else "softly fuller chest")
-        return (
-            f"On her short 160 cm petite frame, every kilogram shows prominently as a {bust_tier}, "
-            "a deep doughy-soft round belly cushion, and plush hips and thighs."
-        )
+        return f"Her weight follows a voluptuous hourglass distribution with a {bust_tier} and {waist_tier}."
     if cid == "nessa":
         bust_tier = "large full bust" if heavy else ("fuller soft bust" if mid else "softly fuller bust")
-        return (
-            f"Her weight settles warmly into her midsection and hips with a {bust_tier}, "
-            "a prominent pillowy round tummy, cushioned flank love-handles, and wide cozy hips and thighs."
+        mid_tier = "heavy pillowy round belly and deep cushioned love-handles" if heavy else (
+            "plush chubby round tummy and squeezable flank love-handles" if mid else "softly rounded tummy and gentle flank love-handles"
         )
+        return f"Her weight settles warmly into her midsection and hips with a {bust_tier}, a {mid_tier}, and wide cozy hips and thighs."
     if cid == "yselle":
         bust_tier = "large full bust" if heavy else ("fuller structured bust" if mid else "gently fuller bust")
-        return (
-            f"Along her tall 172 cm statuesque frame, her weight packs into wide regal hips, thick plush thighs, a {bust_tier}, "
-            "and a rounded softened midsection."
+        hip_tier = "broad cushioned hips, thick plush thighs, and a heavy rounded belly" if heavy else (
+            "wide chubby-curvy hips, thick soft thighs, and a rounded belly" if mid else "wide regal hips, full soft thighs, and a softly rounded midsection"
         )
+        return f"Along her tall 172 cm statuesque frame, her weight distributes into a {bust_tier} and {hip_tier}."
     if cid == "leonie":
         bust_tier = "heavy full bust" if heavy else ("fuller bust" if mid else "noticeably fuller bust")
-        return (
-            f"Her weight concentrates strongly across her torso and waist with a {bust_tier}, "
-            "a thick prominently rounded midsection, and curvy filled-out hips and thighs."
-        )
-    return "Her fullness distributes naturally across a softer bust, rounded midsection, and wider curvy hips and thighs."
+        mid_tier = "thick, heavily rounded waist and belly" if heavy else ("chubby rounded midsection and thicker waist" if mid else "softly rounded waist and tummy")
+        return f"Her weight concentrates across her torso and waist with a {bust_tier}, a {mid_tier}, and curvy filled-out hips and thighs."
+    return "Her fullness distributes gradually across a softer bust, rounded midsection, and wider curvy hips and thighs."
 
 
 def _is_one_piece_without_waistband(outfit_low: str) -> bool:
@@ -2767,21 +2730,42 @@ def _clean_posture_for_qwen3(raw_pose_prose: str) -> str:
 
 def _build_qwen3_dynamic_negative_prompt(gain_kg: float, bvg: str, one_piece: bool = False) -> str:
     """
-    Plain natural-language Negative Prompt for Venice AI's `Qwen Image 3 Pro` / `Qwen Image 3`
-    (blocks photorealism/3D, blocks character-sheet/infographic text headers, and locks stage-true body mass).
+    Stage-calibrated Negative Prompt for Venice AI's `Qwen Image 3 Pro` enforcing slow, accurate body progression
+    (blocks premature obesity/rolls in Stages 0-2 while preventing flat-board regression in later stages).
     """
     base = VENICE_FLUX3_DEFAULT_NEGATIVE_PROMPT
     garment_guard = ", separate skirt waistband, two-piece outfit" if one_piece else ""
     if bvg == "bloat_only":
         return f"{base}{garment_guard}, chubby face, double chin, fat arms, thick fat thighs, obese body, back fat rolls, flat concave stomach"
-    if gain_kg < 1.5 and bvg == "baseline_clean":
-        return f"{base}{garment_guard}, fat body, obese, chubby belly, protruding stomach, stomach rolls, muffin top, double chin, bloated stomach"
-    if gain_kg < 4.5:
-        return f"{base}{garment_guard}, emaciated, skeletal ribs, anorexic, morbidly obese, huge overhanging apron belly, pregnant"
-    if gain_kg < 11.0:
+    if gain_kg < 1.8:
+        # Stage 0: prevent any premature pooch, rolls, chubbiness, or obesity
         return (
-            f"{base}{garment_guard}, skinny body, slim narrow waist, flat stomach, concave belly, bony collarbone, "
-            "thin stick arms, thin stick legs, thigh gap, athletic six-pack abs, pregnant"
+            f"{base}{garment_guard}, fat body, chubby body, obese, belly pooch, protruding stomach, stomach rolls, "
+            "muffin top, love handles, double chin, chubby cheeks, thick fat arms, bloated stomach, pregnant"
+        )
+    if gain_kg < 3.6:
+        # Early/Mid Stage 1: lost ab definition, but NO big belly, NO rolls, NO chubby face
+        return (
+            f"{base}{garment_guard}, ripped six-pack abs, sharp muscular abs, skeletal ribs, fat body, obese, "
+            "large protruding belly, stomach rolls, overhanging belly, heavy muffin top, double chin, chubby face, pregnant"
+        )
+    if gain_kg < 4.5:
+        # Late Stage 1: tiny lower-belly pooch allowed, block both shredded abs AND big chubby/obese bellies
+        return (
+            f"{base}{garment_guard}, ripped six-pack abs, sharp muscular abs, concave sunken stomach, skeletal ribs, "
+            "obese, huge fat belly, stacked fat rolls, overhanging apron belly, double chin, fat arms, pregnant"
+        )
+    if gain_kg < 8.0:
+        # Stage 2: emerging soft tummy & curves — block shredded abs/emaciation AND block Stage-5+ heavy rolls/double-chin/obesity
+        return (
+            f"{base}{garment_guard}, athletic six-pack abs, sharp ab muscles, concave sunken stomach, skeletal ribs, "
+            "thin stick limbs, morbidly obese, huge overhanging apron belly, deep stacked fat rolls, double chin, pregnant"
+        )
+    if gain_kg < 15.0:
+        # Stage 3 - Early Stage 4: softly chubby-curvy — block flat/skinny body AND block extreme morbid obesity
+        return (
+            f"{base}{garment_guard}, skinny body, flat board stomach, concave belly, bony collarbone, "
+            "thin stick arms, thigh gap, athletic six-pack abs, huge overhanging apron belly, pregnant"
         )
     return (
         f"{base}{garment_guard}, skinny body, slim waist, flat stomach, slender fashion model, thin arms, "
@@ -2824,17 +2808,28 @@ def _build_qwen3_outfit_and_malfunction(
 
     crop_clause = ""
     if is_cropped and not one_piece:
-        if gain_kg >= 3.8 or bloat_cm >= 1.8:
+        if gain_kg >= 8.0 or bloat_cm >= 3.0:
             crop_clause = (
                 " The short cropped hem rides high beneath her fuller bust, leaving an expanse of bare soft midriff "
                 "and navel curving visibly outward above her snug lower waistband."
+            )
+        elif gain_kg >= 4.5 or bloat_cm >= 1.5:
+            crop_clause = (
+                " The short cropped hem frames her smooth, un-toned bare midriff and gently curved lower tummy above her waistband."
+            )
+        elif gain_kg >= 3.6:
+            crop_clause = (
+                " The short cropped hem shows her smooth un-toned midriff and a tiny, subtle lower-belly pooch just below her navel."
             )
         else:
             crop_clause = " The short cropped hem leaves a neat band of smooth bare midriff and navel visible above her waistband."
 
     hosiery_clause = ""
-    if any(k in low for k in ("thigh-high", "stockings", "garter", "knee-high socks", "over-the-knee socks")) and gain_kg >= 3.8:
-        hosiery_clause = " The elastic cuffs of her stockings press a visible soft plush indentation into her full thighs."
+    if any(k in low for k in ("thigh-high", "stockings", "garter", "knee-high socks", "over-the-knee socks")):
+        if gain_kg >= 8.0:
+            hosiery_clause = " The elastic cuffs of her stockings press a visible soft plush indentation into her full thighs."
+        elif gain_kg >= 5.2:
+            hosiery_clause = " The elastic tops of her stockings hug gently against her softly filled-out thighs."
 
     peeking_cues = (
         "plunging", "keyhole", "sheer", "lace", "translucent", "chiffon",
@@ -3069,39 +3064,55 @@ def build_venice_flux3_prompt_bundle(
     )
     identity_desc = _QWEN3_HEROINE_IDENTITY.get(cid, fallback_id)
 
-    # 2. 14-Band Garment-Neutral Body Progression + Heroine-Specific Archetype Proportions
-    if bvg in ("baseline_clean", "bloat_only") and gain_kg < 1.0:
-        band_label, face_desc, body_desc = _select_qwen3_weight_band(0.0)
+    # 2. 18-Band Slow-Progression Body Anatomy + Heroine-Specific Stage Proportions
+    if bvg == "bloat_only" and gain_kg < 0.7:
+        band_label, progress_summary, face_desc, body_desc = _select_qwen3_weight_band(0.0)
     else:
-        band_label, face_desc, body_desc = _select_qwen3_weight_band(gain_kg)
+        band_label, progress_summary, face_desc, body_desc = _select_qwen3_weight_band(gain_kg)
     regional_clause = _build_qwen3_regional_proportion_clause(cid=cid, metrics=metrics, gain_kg=gain_kg, bvg=bvg)
 
-    # 3. Live Post-Meal Bloat vs. Settled Real Curves
+    # 3. Live Post-Meal Bloat vs. Settled Gradual Body Progression
     if bvg == "bloat_only":
         if fill_pct >= 95.0 or bloat_cm >= 4.2:
             belly_state = (
-                "While her cheeks, neck, arms, shoulders, and hips remain slim at her baseline size, her stomach projects prominently forward in side profile "
+                "While her cheeks, neck, arms, shoulders, and hips remain at her Stage-0 baseline size, her stomach projects prominently forward in side profile "
                 "as a round, taut, dome-like post-feast food-baby belly pressing firmly outward against her clothes."
             )
         else:
             belly_state = (
-                "While her limbs, face, and hips stay trim, her lower stomach curves outward in a smooth, rounded post-meal tummy swell clearly visible in side profile."
+                "While her limbs, face, and hips stay at baseline trimness, her lower stomach curves outward in a smooth, rounded post-meal tummy swell clearly visible in side profile."
             )
     elif bvg in ("gain_plus_bloat", "actual_gain_plus_bloat"):
         if fill_pct >= 95.0 or bloat_cm >= 4.2:
             belly_state = (
-                "On top of her permanent soft body fat, her stomach pushes firmly further outward in side profile with a full, round, taut post-feast belly distending her midsection."
+                "Layered atop her current permanent physique stage, her stomach pushes firmly outward in side profile with a full, round, taut post-feast belly distending her midsection."
             )
         else:
             belly_state = (
-                "Her permanently soft midsection carries added rounded post-meal tummy fullness projecting clearly forward in side profile."
+                "Layered atop her current permanent physique stage, her midsection carries added rounded post-meal tummy fullness projecting forward in side profile."
             )
     elif bvg == "actual_gain_unbloated":
-        belly_state = (
-            "Her fullness is entirely soft, relaxed, natural permanent body fat settling smoothly with gravity in side profile rather than stiff bloating."
-        )
+        if gain_kg < 3.6:
+            belly_state = (
+                "Her stomach is completely unbloated right now, showing only her smooth, un-toned permanent midriff line without artificial stiffness."
+            )
+        elif gain_kg < 4.5:
+            belly_state = (
+                "Her stomach is completely unbloated right now, leaving only her natural tiny late-Stage-1 lower-belly pooch softly visible below the navel in side profile."
+            )
+        elif gain_kg < 8.0:
+            belly_state = (
+                "Her stomach is completely unbloated right now, so her gentle Stage-2 tummy curve and softened waist drape naturally and softly in side profile."
+            )
+        else:
+            belly_state = (
+                "Her fullness is entirely soft, relaxed, natural permanent body fat settling smoothly with gravity in side profile rather than stiff bloating."
+            )
     else:
-        belly_state = "Her waist and stomach keep a smooth, flat natural line in profile."
+        if gain_kg >= 0.7:
+            belly_state = "Her stomach stays flat and unbloated in profile, with only the sharpest edge of abdominal muscle definition softened."
+        else:
+            belly_state = "Her waist and stomach keep a taut, flat, crisply defined natural line in profile."
 
     # 4. Complete Garment- & Posture-Aware Folds / Muffin-Top / Love-Handles / Bosom-Belly / Lap-Overlap
     muf_s = int(anatomy_folds.get("muffin_top_stage", 0))
@@ -3211,11 +3222,13 @@ def build_venice_flux3_prompt_bundle(
     return {
         "qwen3_model": "Qwen Image 3 Pro",
         "qwen3_pro_v2": "true",
+        "qwen3_pro_v3": "true",
         "angle_45_90_locked": "true",
         "flux_unified_prompt": unified_prompt,
         "flux_subtle_prompt": unified_prompt,
         "flux_negative_prompt": dynamic_neg,
         "flux_band_label": band_label,
+        "flux_progress_summary": progress_summary,
         "flux_fit_mode_badge": fit_mode_badge,
         "flux_budget_badge": f"{c_len:,} / 10,000 chars · {angle_deg}° Front-Side Lock",
     }
@@ -3465,19 +3478,22 @@ def describe_female_character(
         gain_sentence = f" {gain_pattern[0].upper()}{gain_pattern[1:]}." if gain_pattern else ""
         thigh_note = f" ({metrics['thigh_cm']:.0f} cm thighs)"
         if stage <= 1:
+            s1_detail = (
+                "having lost her sharp midriff definition with a tiny, subtle lower-belly pooch just starting to show near the late end of Stage 1"
+                if metrics["true_gain_kg"] >= 3.6
+                else "having lost her crisp abdominal definition into a smooth un-toned midsection without any huge tells yet"
+            )
             physique_prose = (
                 f"At a permanent tissue weight of {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, "
-                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), a subtle, lasting seasonal softness has "
-                f"rounded her cheeks, hips, and {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm "
-                f"empty-stomach silhouette{thigh_note}.{gain_sentence}{folds_sentence}"
+                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), she sits at {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm "
+                f"empty-stomach proportions{thigh_note}—{s1_detail}.{gain_sentence}{folds_sentence}"
             )
         elif stage == 2:
             physique_prose = (
                 f"Tipping a permanent {metrics['true_weight_kg']:.1f} kg ({metrics['true_weight_lbs']:.1f} lbs, "
-                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), weeks of Gilded Finch surpluses have "
-                f"given her permanently rounder cheeks, fuller thighs, and lush "
-                f"{metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm resting curves{thigh_note} that stay "
-                f"with her even first thing in the morning.{gain_sentence}{folds_sentence}"
+                f"+{metrics['true_gain_kg']:.1f} kg real tissue | {bf_str}, {bf_delta_str}), her gradual gain is becoming more and more visible across "
+                f"a soft rounded lower-tummy curve, fuller thighs, and {metrics['bust_cm']:.0f}-{metrics['resting_waist_cm']:.0f}-{metrics['hips_cm']:.0f} cm "
+                f"resting curves{thigh_note} that stay with her even first thing in the morning.{gain_sentence}{folds_sentence}"
             )
         elif stage == 3:
             physique_prose = (

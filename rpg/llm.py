@@ -143,18 +143,27 @@ def _describe_stage_for_novelist(
     bvg = m["bloat_vs_gain_state"]
     bf_note = f"{m['body_fat_pct']:.1f}% body fat ({m['delta_bf_pct']:+.1f}% from September)"
 
+    gain_now = m["true_gain_kg"]
     permanent_body_notes_map = {
         0: (
-            f"PERMANENT PHYSIQUE (STAGE 0: NO ACTUAL GAIN YET — {m['true_weight_kg']:.1f} kg, {bf_note}): "
-            f"Her cheeks, jawline, arms, hips, and legs are still completely at her baseline {spec['base_build']}."
+            f"PERMANENT PHYSIQUE (STAGE 0: BASELINE / TRACE DEFINITION LOSS [<1.8 kg] — {m['true_weight_kg']:.1f} kg, +{gain_now:.1f} kg permanent tissue, {bf_note}): "
+            + (
+                f"Her cheeks, jawline, arms, flat stomach, hips, and legs are still completely at her crisp baseline {spec['base_build']} with zero pooch or rolls."
+                if gain_now < 0.7
+                else f"At most she has lost a tiny trace of razor-sharp surface ab definition, while her stomach remains flat and trim at her {spec['base_build']} with zero pooch, love-handles, or rolls."
+            )
         ),
         1: (
-            f"PERMANENT PHYSIQUE (STAGE 1: SUBTLE REAL GAIN [+1.8–4.5 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
-            f"A subtle, lasting softness has rounded her cheeks, hips, and baseline waist—present even first thing in the morning."
+            f"PERMANENT PHYSIQUE (STAGE 1: LOST DEFINITION, TINY POOCH ONLY NEAR LATE END [+1.8–4.5 kg] — {m['true_weight_kg']:.1f} kg, +{gain_now:.1f} kg permanent tissue, {bf_note}): "
+            + (
+                f"She has lost crisp abdominal and oblique definition into a smooth, un-toned midsection, with no huge outward tells and no belly pooch or waist rolls yet."
+                if gain_now < 3.6
+                else f"Now at the later end of Stage 1, she has lost core definition and shows her very first subtle tell—a tiny lower-belly pooch just below the navel—with zero standing waist rolls or double chin."
+            )
         ),
         2: (
-            f"PERMANENT PHYSIQUE (STAGE 2: PLUSH REAL GAIN [+4.5–8 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "
-            f"Weeks of café surpluses have given her permanently rounder cheeks, fuller hips and thighs, and a soft midsection curve that never disappears overnight."
+            f"PERMANENT PHYSIQUE (STAGE 2: EMERGING SOFT CURVES BECOMING NOTICEABLE MORE & MORE [+4.5–8 kg] — {m['true_weight_kg']:.1f} kg, +{gain_now:.1f} kg permanent tissue, {bf_note}): "
+            f"You can gradually start seeing the gain more and more—her tiny lower-belly pooch has grown into a soft lower-tummy curve, her waist taper is subtly thicker, and her hips, thighs, and bust have filled out bit by bit without heavy standing rolls."
         ),
         3: (
             f"PERMANENT PHYSIQUE (STAGE 3: FULL ROUNDED GAIN [+8–12.5 kg] — {m['true_weight_kg']:.1f} kg, +{m['true_gain_kg']:.1f} kg permanent tissue, {bf_note}): "

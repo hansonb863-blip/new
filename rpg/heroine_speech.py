@@ -127,24 +127,6 @@ HEROINE_SPEECH_PROFILES: Dict[str, Dict[str, Any]] = {
             "\"To infer adipose gain from a snug morning waistcoat commits a textbook post-hoc fallacy; the campus tailor manifestly mismeasured the seam allowance.\"",
         ],
     },
-    "saskia": {
-        "voice_short": "Shy Trailing Ellipses & Star Nerd",
-        "voice_label": "Hushed Trailing Ellipses, Gentle Stammers & Starry Tangents",
-        "cadence_rules": (
-            "Soft, hesitant, trailing sentences full of '...' pauses, gentle self-corrections ('Oh... um,', 'I—I think maybe...'), "
-            "which abruptly brighten into earnest astrophysics metaphors whenever she forgets to be self-conscious."
-        ),
-        "verbal_tics": (
-            "Uses 'Oh... um,', 'Wait...', 'Huh...?', 'Maybe...'; drifts into physics/astronomy analogies "
-            "('thermal expansion', 'orbital drag', 'gravitational lensing', 'equilibrium'); NEVER sounds snarky or loud."
-        ),
-        "addresses_leo": "a soft, shy 'um, Leo...' or 'Leo'",
-        "flustered_shift": "Hides behind her sleeves, whispers in trailing ellipses, and wonders aloud if sweater yarn shrinks in night humidity.",
-        "signature_denial_quotes": [
-            "\"Oh... um, did I really finish the whole saucer already...? No wonder my stomach feels so round and warm under my cardigan...\"",
-            "\"Um... wait... why is my biggest observatory sweater sitting snug before I have even had breakfast...? Did... did the knit shrink in the damp air...?\"",
-        ],
-    },
     "leonie": {
         "voice_short": "Brisk Clipboard Bullet-Tempo",
         "voice_label": "Rapid-Fire Multitasking Bullet-Speech & Harried Executive Sighs",
@@ -518,44 +500,6 @@ _IMPROV_BANKS: Dict[str, Dict[str, List[str]]] = {
             "I refuse to concede sartorial defeat merely because {treat} added acute fullness atop {garment} already suffering from autumn wool shrinkage.",
         ],
     },
-    "saskia": {
-        "openers": [
-            "Oh... um,",
-            "Wait... um, Leo...",
-            "Huh...? Oh, goodness...",
-            "I—I think maybe...",
-            "Um... funny thing...",
-            "Oh, dear...",
-            "Um... pardon me...",
-        ],
-        "baseline_clean": [
-            "{garment} still hangs nice and roomy over my wrists today... it makes crunching orbital tables feel like hiding in a warm blanket...",
-            "I barely noticed anything besides the brown-butter smell... {garment} feels light and cozy in this little lamp nook...",
-            "um... everything fits nice and loose in {garment} right now... thank you for never minding when I spread star charts everywhere, Leo...",
-            "{garment} is still oversized enough to curl right up in while I check my problem set...",
-        ],
-        "bloat_only": [
-            "my tummy feels so warm and round under {garment} all of a sudden... I was reading equations and {treat} just... disappeared...",
-            "um... {garment} only pulls right across my middle because {treat} sat so heavy... the sleeves and shoulders still feel totally normal, I think...",
-            "resting my hand here just feels cozy... {treat} gave me such a full little stomach under {garment}, though it usually flattens out while I sleep...",
-            "oh... did I drink all of {treat} without looking up...? No wonder {garment} feels snugger around my waist than it did an hour ago...",
-            "it is just temporary thermal and fluid volume from {treat} pressing against {garment}... like a tiny local gravity well right in my lap...",
-            "um... {garment} feels a tiny bit tight over my stomach after {treat}... good thing temporary mocha fullness fades by morning...",
-        ],
-        "actual_gain_unbloated": [
-            "I have not even eaten anything yet today and {garment} is already hugging my hips and chest... did... did the yarn shrink in the misty night walk...?",
-            "um... {garment} used to hang super baggy in the morning, Leo... how does afternoon pastry fullness stay around your lap *after* you wake up...?",
-            "wait... my stomach is completely settled right now, so why are the buttons on {garment} pulling like little binary stars under tension...?",
-            "maybe sleeping curled up in observatory chairs shrinks {garment}...? Because it felt awfully snug before breakfast too...",
-            "oh... I reached for my roomiest outfit today and even {garment} sits softly snug everywhere... surely damp library air puffs wool fibers up...?",
-        ],
-        "gain_plus_bloat": [
-            "{garment} was *already* mysteriously snug when I got dressed this morning... and absentmindedly finishing {treat} just made the front buttons pull even tighter...",
-            "oh, um... my binder barely hides how round {garment} looks right now... half of it is {treat}, and the other half... um... must be damp cardigan wool...?",
-            "I thought {garment} felt cozy-tight before I walked in, and then {treat} smelled so good that now my whole middle feels softly stuffed...",
-            "um, Leo... can carbohydrate water retention last all month *and* stack right on top of {treat}...? Asking for {garment}...",
-        ],
-    },
     "leonie": {
         "openers": [
             "Right—quick note:",
@@ -745,10 +689,6 @@ def improvise_heroine_turn_reaction(
             "yselle": [
                 f"\"Your analogy to a {short_animal} lacks taxonomic rigor, Leo; any perceived tension in {garment} is strictly transient hydration variance.\"",
                 f"\"I fail to see what a {short_animal} has to do with human tailoring, though your earnestness is... empirically difficult to rebuke.\"",
-            ],
-            "saskia": [
-                f"\"Oh... um, a {short_animal} really gets that round before winter...? Wait... you were not looking at {garment} when you thought of that, were you, Leo...?\"",
-                f"\"Um... a {short_animal} sounds awfully cozy... almost makes me forget {garment} feels a tiny bit snugger after {treat}...\"",
             ],
             "leonie": [
                 f"\"Right—if you compare me to a {short_animal} while I'm juggling six gala spreadsheets and {garment} is pinching, I'm confiscating another brioche, Leo.\"",
